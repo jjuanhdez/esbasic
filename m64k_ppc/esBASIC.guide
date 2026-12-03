@@ -1,0 +1,185 @@
+@database "esBASIC.guide"
+@$VER: esBASIC.guide 0.8.4 (03.12.2026)
+@author "J.Juan Hdez."
+(c) "2026 The es>BASIC Development Team - Licencia MIT"
+@wordwrap
+
+@node "Main" "es>BASIC v0.8.4 - Manual de Referencia"
+@{b}es>BASIC v0.8.4 - Educative & Scientific BASIC@{ub}
+Copyright (c) 2026 J.Juan Hdez. - Distribuido bajo Licencia MIT
+Web oficial: https://aquiesta.org/esbasic
+
+@{b}es>BASIC@{ub} es un intérprete de scripts BASIC rápido y ligero diseñado para computación científica y portabilidad entre plataformas clásicas y modernas. Combina la sencillez del BASIC clásico con aritmética racional exacta, números complejos nativos, álgebra matricial y programación estructurada.
+
+@{b}Índice de Contenidos:@{ub}
+
+  @{" 1. Instalación y Ejecución en CLI   " link "Uso"}
+  @{" 2. Tipos de Datos y Constantes      " link "Tipos"}
+  @{" 3. Operadores y Precedencia         " link "Operadores"}
+  @{" 4. Control de Flujo y Subrutinas    " link "Control"}
+  @{" 5. Arrays, Diccionarios y TYPE      " link "Estructuras"}
+  @{" 6. Álgebra Matricial (MX*)          " link "Matrices"}
+  @{" 7. Funciones Integradas             " link "Funciones"}
+  @{" 8. Licencia MIT                     " link "Licencia"}
+@endnode
+
+@node "Uso" "1. Instalación y Ejecución en CLI"
+@{b}1. Instalación y Ejecución desde Shell / CLI@{ub}
+
+@{b}es>BASIC@{ub} es un intérprete por línea de comandos compilado sin dependencias POSIX (-noixemul) para sistemas Amiga clásicos y modernos:
+
+@{b}Requisitos de sistema:@{ub}
+- @{b}AmigaOS 3.x:@{ub} Procesador Motorola 68020 o superior (FPU no requerida).
+- @{b}MorphOS:@{ub} Procesador PowerPC (G3 / G4 / G5).
+
+@{b}Instalación:@{ub}
+1. Extrae el archivo .lha en tu partición de trabajo (ej. Work:esBASIC/).
+2. En @{b}MorphOS@{ub}, puedes ejecutar el script Install_MorphOS incluido.
+3. En @{b}AmigaOS 3.x@{ub}, si se pierde el bit de ejecución tras descomprimir, ejecuta en Shell:
+   protect esBASIC +e
+
+@{b}Uso desde Shell / CLI:@{ub}
+   esBASIC [--batch | -b] ruta/script.ebs
+
+- @{b}--batch / -b:@{ub} Modo desatendido sin banner inicial ni pausas de teclado (ideal para ejecutar baterías de pruebas o redireccionar salida).
+- @{b}Pila recomendada:@{ub} Si ejecutas scripts con recursividad profunda o expresiones muy anidadas en AmigaOS 3.x, ejecuta @{b}STACK 32768@{ub} antes de lanzar esBASIC.
+
+@{" Volver al Índice " link "Main"}
+@endnode
+
+@node "Tipos" "2. Tipos de Datos y Constantes"
+@{b}2. Tipos de Datos Nativos y Constantes@{ub}
+
+es>BASIC utiliza tipado estático por sufijo en el nombre de la variable:
+
+- @{b}Numérico (sin sufijo):@{ub} Punto flotante de doble precisión (Double). Ej: x = 10
+- @{b}Cadena (sufijo $):@{ub} Texto dinámico entre comillas dobles. Ej: nombre$ = "Amiga"
+- @{b}Booleano:@{ub} Literales @{b}true@{ub} y @{b}false@{ub} (compatibles como 1 y 0 en cálculo).
+- @{b}Racional exacto (sufijo r o rat(p, q)):@{ub} Fracciones irreducibles sobre enteros de 64 bits sin pérdida de precisión decimal. Ej: 1/3r + 1/6r = 1/2
+- @{b}Complejo (sufijo i/j o complex(re, im)):@{ub} Aritmética compleja en doble precisión. Ej: z = 3 + 4i
+
+@{b}Constantes integradas de solo lectura:@{ub}
+  pi, tau (2*pi), euler (e), epsilon, null, inf, nan
+
+@{b}Secuencias de escape en cadenas:@{ub}
+  \\a (pitido), \\b (retroceso), \\f (salto página), \\n (nueva línea),
+  \\r (retorno carro), \\t (tabulador), \\v (tab vertical), \\' \\" \\\\ \\0
+
+@{" Volver al Índice " link "Main"}
+@endnode
+
+@node "Operadores" "3. Operadores y Precedencia"
+@{b}3. Operadores y Precedencia@{ub}
+
+Jerarquía de evaluación de mayor a menor prioridad:
+
+  1. ()                     Agrupación por paréntesis
+  2. -                      Negación unaria
+  3. ^  **                  Potencia (asociativa por la derecha)
+  4. *  /                   Multiplicación y división real
+  5. \\  div  mod  %         División entera y resto entero
+  6. +  -  &                Suma, resta y concatenación estricta de cadenas (&)
+  7. =  <  >  <=  >=  <>    Operadores relacionales
+  8. not                    Negación lógica
+  9. and                    Conjunción lógica
+ 10. xor                    Disyunción exclusiva lógica
+ 11. or                     Disyunción inclusiva lógica
+
+@{b}Asignaciones compuestas e incremento:@{ub}
+  =, +=, -=, *=, /=, \\=, ^=, &=, var++, var--, INC var [, n], DEC var [, n]
+
+@{" Volver al Índice " link "Main"}
+@endnode
+
+@node "Control" "4. Control de Flujo y Subrutinas"
+@{b}4. Control de Flujo y Programación Modular@{ub}
+
+- @{b}Condicionales:@{ub}
+  IF cond THEN ... [ELSEIF cond THEN ...] [ELSE ...] END IF
+  SELECT CASE expr ... CASE v1, v2 TO v3, IS < v4 ... CASE ELSE ... END SELECT
+
+- @{b}Bucles:@{ub}
+  FOR i = ini TO fin [STEP paso] ... NEXT
+  FOR item IN array ... NEXT
+  WHILE cond ... WEND
+  DO [WHILE|UNTIL cond] ... LOOP [WHILE|UNTIL cond]
+  BREAK [n] (sale de n bucles) y CONTINUE [n] / CYCLE [n]
+
+- @{b}Subrutinas y Funciones:@{ub}
+  SUB nombre(params) ... [LOCAL v1, ...] ... [EXIT SUB] ... END SUB
+  FUNCTION nombre(params) ... [LOCAL v1, ...] ... [EXIT FUNCTION] ... END FUNCTION
+  Soporta recursividad simple, ramificada y mutua con marcos de pila aislados.
+
+- @{b}Sintaxis clásica y módulos:@{ub}
+  Números de línea, etiquetas (inicio:), GOTO, GOSUB / RETURN, DATA / READ / RESTORE, IMPORT "libreria.ebs", END, STOP y SYSTEM [codigo].
+
+@{" Volver al Índice " link "Main"}
+@endnode
+
+@node "Estructuras" "5. Arrays, Diccionarios y TYPE"
+@{b}5. Estructuras de Datos Modernas@{ub}
+
+- @{b}Arrays 1D / 2D y Listas Dinámicas:@{ub}
+  DIM a(N), DIM a(ini TO fin), DIM a() = {1, 2, 3}, DIM m(filas, cols)
+  REDIM [PRESERVE] a(N), ERASE a, SWAP a, b, SPLIT txt$, sep$, arr$()
+  Operaciones de lista: PUSH / APPEND, POP, INSERT, DELETE, SORT, REVERSE, FIND.
+
+- @{b}Diccionarios Clave-Valor:@{ub}
+  DICT d, DSET d, clave$, valor, DGET$(d, clave$ [, def$]), DGET(d, clave$ [, def])
+  KEYEXISTS(d, clave$) / DHAS, KEYREMOVE / DDEL, DCLEAR, DLEN(d), DKEYS d, arr$().
+
+- @{b}Registros Personalizados (TYPE):@{ub}
+  TYPE Punto ... END TYPE
+  Soporta instancias escalares (DIM p AS Punto), arrays de registros (DIM ruta(5) AS Punto) y copia directa entre estructuras (p2 = p1).
+
+@{" Volver al Índice " link "Main"}
+@endnode
+
+@node "Matrices" "6. Álgebra Matricial (MX*)"
+@{b}6. Operaciones Matriciales Integradas@{ub}
+
+Motor nativo de álgebra lineal sobre arrays 2D y vectores 1D:
+
+- @{b}Creación e inicialización:@{ub}
+  mxdim, mxones, mxid, mxrnd, mxcopy, mxequal
+- @{b}Aritmética y operaciones elemento a elemento:@{ub}
+  mxadd, mxsub, mxscale, mxprod, mxhadamard, mxdivel, mxpowel
+- @{b}Vectores, descomposiciones y sistemas lineales:@{ub}
+  mxdot, mxcross, mxtrans, mxinv, mxsolve (Ax = b), mxlu, mxqr, mxdiag, mxrow, mxcol
+- @{b}Propiedades, estadística e impresión:@{ub}
+  mxrows, mxcols, mxorder, mxrank, mxtrace, mxdet, mxnorm, mxisum, mxiprod, mxmin, mxmax, mxmean y MAT PRINT M [, formato$].
+
+@{" Volver al Índice " link "Main"}
+@endnode
+
+@node "Funciones" "7. Referencia de Funciones Integradas"
+@{b}7. Referencia Rápida de Funciones y Comandos@{ub}
+
+- @{b}Cadenas y bases:@{ub}
+  len, empty, left$, right$, mid$, instr, rinstr, ucase$, lcase$, trim$, ltrim$, rtrim$, chr$, asc, val, str$, word$, replace$, slice$, join$, format$, string$, space$, bin$, hex$, oct$, base$
+  Mutación directa: LEFT$(s$, n) = txt$, MID$(s$, ini [, n]) = txt$, RIGHT$(s$, n) = txt$
+
+- @{b}Matemáticas y trigonometría:@{ub}
+  sqr, abs, sgn, int, floor, ceil, fix, frac, round, remainder, min, max, rnd, isnan, isinf, sin, cos, tan, asin, acos, atan, atan2, sinh, cosh, tanh, log, log10, exp
+
+- @{b}Racionales y Complejos:@{ub}
+  rat, num, den, rinv, rabs, real, imag, complex, rect, cabs, carg, conj, cexp, clog, clog10, csqrt, csin, ccos, ctan, csinh, ccosh, ctanh, casin, cacos, catan
+
+- @{b}Archivos (canales #1..#32):@{ub}
+  freefile, open ... for input|output|append|binary as #n, close, print #, input #, line input #, seek #n, pos, tell(n), loc(n), seek(n), eof(n), lof(n), fileexists, name ... as ..., kill
+
+- @{b}Consola y sistema:@{ub}
+  print, mat print, input, cls, clear, color, locate, inverse, normal, alert, beep, sound, playsound, sleep, wait, pause, nop, iif, date$, time$, timer, inkey$
+
+@{" Volver al Índice " link "Main"}
+@endnode
+
+@node "Licencia" "8. Licencia MIT"
+@{b}Licencia MIT@{ub}
+
+Copyright (c) 2026 J.Juan Hdez. - The es>BASIC Development Team
+
+Se concede permiso, de forma gratuita, a cualquier persona que obtenga una copia de este software y de los archivos de documentación asociados (el "Software"), para utilizar el Software sin restricción, incluyendo sin limitación los derechos a usar, copiar, modificar, fusionar, publicar, distribuir, sublicenciar y/o vender copias del Software, bajo los términos completos incluidos en el archivo LICENSE de la distribución.
+
+@{" Volver al Índice " link "Main"}
+@endnode

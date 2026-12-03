@@ -1,0 +1,146 @@
+================================================================================
+                    es>BASIC v0.8.4 - MANUAL DE REFERENCIA
+                        Educative & Scientific BASIC 
+================================================================================
+
+1. EJECUCION Y ESTRUCTURA DE UN PROGRAMA
+--------------------------------------------------------------------------------
+Uso desde linea de comandos:
+  esbasic [--batch | -b] archivo.ebs
+  (--batch / -b: modo desatendido sin banner ni bloqueos de teclado)
+
+Sintaxis basica:
+  - Comentarios: Comilla simple (') hasta el final de la linea.
+  - Multiples sentencias en una linea: Separadas por dos puntos (:).
+  - Numeros de linea o etiquetas: Opcionales (ej. 10 PRINT "Hola" o inicio:).
+  - Modulos externos: IMPORT "ruta/libreria.ebs" (evita inclusiones circulares).
+
+2. TIPOS DE DATOS Y LITERALES
+--------------------------------------------------------------------------------
+  - Numerico (Double): Sin sufijo (ej. x = 10, pi = 3.14159). Por defecto: 0.
+  - Cadena (String):   Sufijo $ (ej. nombre$ = "Juan"). Por defecto: "".
+  - Booleano:          Literales true y false (equivalentes a 1 y 0 en calculo).
+  - Racional exacto:   Sufijo r o rat(p, q) (ej. 1/3r, 0.1r + 0.2r = 0.3r).
+  - Complejo:          Sufijo i / j o complex(re, im) (ej. z = 3 + 4i).
+
+Constantes integradas (solo lectura):
+  pi, tau (2*pi), euler (e), epsilon, null, inf, nan
+
+Secuencias de escape en cadenas:
+  \a (pitido), \b (retroceso), \f (salto pagina), \n (nueva linea),
+  \r (retorno carro), \t (tabulador), \v (tab vertical), \' \" \\ \0
+
+3. OPERADORES (DE MAYOR A MENOR PRECEDENCIA)
+--------------------------------------------------------------------------------
+  1. ()                     Parentesis
+  2. -                      Negacion unaria
+  3. ^  **                  Potencia (asociativa por la derecha)
+  4. *  /                   Multiplicacion y division real
+  5. \  div  mod  %         Division entera y resto entero
+  6. +  -  &                Suma, resta y concatenacion estricta de cadenas (&)
+  7. =  <  >  <=  >=  <>    Operadores relacionales
+  8. not                    Negacion logica
+  9. and                    Conjuncion logica
+ 10. xor                    Disyuncion exclusiva logica
+ 11. or                     Disyuncion inclusiva logica
+
+Asignaciones compuestas y paso:
+  =, +=, -=, *=, /=, \=, ^=, &=, var++, var--, INC var [, n], DEC var [, n]
+
+4. SENTENCIAS DE ENTRADA / SALIDA, CADENAS Y PANTALLA
+--------------------------------------------------------------------------------
+  PRINT [USING fmt$;] expr1 [; | , expr2 ...]  (soporta TAB(n), SPC(n), COLOR())
+  MAT PRINT matriz [, fmt$] / MXPRINT matriz [, fmt$]
+  INPUT [;] ["mensaje" ; | ,] var1 [, var2 ...]
+  LEFT$(s$, n) = txt$           Sustituye primeros n caracteres en s$
+  MID$(s$, ini [, n]) = txt$    Sustituye caracteres desde ini (base 1) en s$
+  RIGHT$(s$, n) = txt$          Sustituye ultimos n caracteres en s$
+  CLS                           Limpia la pantalla
+  CLEAR                         Borra todas las variables y arrays
+  COLOR fg [, bg]               Cambia color texto/fondo (0..15 o nombre)
+  LOCATE fila, col / AT(f, c)   Posiciona el cursor (base 1)
+  INVERSE / NORMAL              Activa o desactiva video inverso
+  BEEP / BELL                   Pitido del sistema
+  SOUND freq_hz, dur_ms         Emite un tono por frecuencia y duracion
+  PLAYSOUND archivo$ [,"async"] Reproduce audio WAV/MP3 (no disponible en WASM)
+  ALERT mensaje$                Muestra cuadro destacado y espera tecla
+  SLEEP [ms] / WAIT / PAUSE     Pausa en milisegundos o espera tecla
+  NOP                           No operacion
+
+5. CONTROL DE FLUJO Y SUBRUTINAS
+--------------------------------------------------------------------------------
+  IF cond THEN ... [ELSEIF cond THEN ...] [ELSE ...] END IF
+  SELECT CASE expr ... CASE v1, v2 TO v3, IS < v4 ... CASE ELSE ... END SELECT
+  FOR i = ini TO fin [STEP paso] ... NEXT
+  FOR item IN array ... NEXT
+  WHILE cond ... WEND
+  DO [WHILE|UNTIL cond] ... LOOP [WHILE|UNTIL cond]
+  BREAK [n]                     Sale de 1 o n bucles anidados
+  CONTINUE [n] / CYCLE [n]      Salta a la siguiente iteracion
+  GOTO etiqueta|linea           Salto incondicional
+  GOSUB etiqueta|linea / RETURN Llamada y retorno de subrutina clasica
+  SUB nombre(params) ... [LOCAL v1, ...] ... [EXIT SUB] ... END SUB
+  FUNCTION nombre(params) ... [LOCAL v1, ...] ... [EXIT FUNCTION] ... END FUNCTION
+  END / STOP / SYSTEM [codigo]  Finaliza el programa (SYSTEM devuelve codigo)
+
+6. ARRAYS, LISTAS, DICCIONARIOS Y ESTRUCTURAS
+--------------------------------------------------------------------------------
+  DIM a(N) | DIM a(i TO f) | DIM a() = {1, 2, 3} | DIM m(filas, cols)
+  REDIM [PRESERVE] a(N)         Redimensiona conservando datos opcionalmente
+  ERASE a, b$                   Libera arrays de memoria
+  SWAP a, b                     Intercambia variables, elementos o arrays
+  SPLIT txt$, sep$, arr$()      Divide una cadena en un array
+  PUSH / APPEND lista, val      Anade al final de lista 1D
+  POP lista [, var]             Extrae el ultimo elemento
+  INSERT lista, idx, val        Inserta en indice
+  DELETE lista, idx             Elimina elemento en indice
+  SORT lista [, ini, fin [,col]]Ordena 1D o filas de matriz 2D (ini>fin: desc.)
+  REVERSE lista                 Invierte el orden de una lista 1D
+
+  DICT d                        Crea diccionario clave-valor
+  DSET d, k$, val               Asigna clave
+  KEYREMOVE / DDEL d, k$        Elimina clave
+  DCLEAR d                      Vacia diccionario
+  DKEYS d, arr$()               Extrae claves a array 1D
+
+  TYPE Nombre ... END TYPE      Define estructura/registro personalizado
+  DATA v1, v2 ...               Define datos estaticos
+  READ var1, ...                Lee datos estaticos
+  RESTORE [etiqueta|linea]      Reinicia puntero de lectura DATA
+
+7. ARCHIVOS (CANALES #1 A #32)
+--------------------------------------------------------------------------------
+  FREEFILE                      Devuelve primer canal libre
+  OPEN f$ FOR INPUT|OUTPUT|APPEND|BINARY AS #n
+  PRINT #n, ...              |  INPUT #n, ...  |  LINE INPUT #n, var$
+  PUT #n, [pos], expr|arr()  |  GET #n, [pos], var|arr()
+  SEEK #n, pos               |  TELL(n) / LOC(n) / SEEK(n)
+  EOF(n)                     |  LOF(n)
+  CLOSE [#n]                 |  FILEEXISTS(f$) | NAME viejo$ AS nuevo$ | KILL f$
+
+8. FUNCIONES INTEGRADAS PRINCIPALES
+--------------------------------------------------------------------------------
+  Cadenas:     len, empty, left$, right$, mid$, instr, rinstr (instrrev),
+               ucase$, lcase$, trim$, ltrim$, rtrim$, chr$, asc, val (cnum),
+               str$, word$ (token$), replace$, slice$, join$, format$,
+               string$, space$ (spc$), bin$, hex$, oct$, base$
+  Matematicas: sqr (sqrt), abs, sgn, int, floor, ceil, fix, frac, round,
+               remainder, min, max, rnd, isnan, isinf, sin, cos, tan,
+               asin, acos, atan (atn), atan2, sinh, cosh, tanh, log (ln),
+               log10, exp
+  Arrays/Cond: ubound, lbound, find, sum, avg, iif(cond, verdadero, falso)
+  Diccionario: dget$, dget, keyexists, dhas, dlen
+  Matrices:    mxdim, mxzeros, mxones, mxid, mxrnd, mxlinspace, mxvander,
+               mxcopy, mxreshape, mxequal, mxsym, mxadd, mxsub, mxscale,
+               mxprod, mxpow, mxouter, mxhadamard, mxdivel, mxpowel, mxdot,
+               mxcross, mxtrans, mxinv, mxsolve, mxdiag, mxrow, mxcol, mxlu,
+               mxqr, mxcholesky, mxjacobi, mxrows, mxcols (mxcolumns),
+               mxorder, mxrank, mxtrace, mxdet, mxnorm, mxisum, mxiprod,
+               mxmin, mxmax, mxmean, mxprint
+  Racionales:  rat, num, den, rinv, rabs, real
+  Complejos:   complex (cmplx), rect, real, imag, cabs, carg, conj, cexp,
+               clog, clog10, csqrt, csin, ccos, ctan, csinh, ccosh, ctanh,
+               casin, cacos, catan
+  Sistema:     date$, time$, timer, inkey$
+
+================================================================================

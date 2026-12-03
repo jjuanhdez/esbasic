@@ -1,0 +1,216 @@
+' ============================================================================
+' SUPER-TEST DE ARRAYS, LISTAS DINÁMICAS Y TABLAS 2D - es>BASIC v0.8.3
+' ============================================================================
+
+cls
+t0 = timer
+errores = 0
+
+print color(lightcyan); string$(68, "=")
+print color(yellow, blue); "   SUPER-TEST DE ARRAYS, LISTAS Y TABLAS 2D - es>BASIC   "; color(white, black)
+print color(lightcyan); string$(68, "="); color(white, black)
+print
+
+' ----------------------------------------------------------------------------
+' 1. LISTAS DINÁMICAS (PUSH, INSERT, SORT, FIND, POP, DELETE, REVERSE)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Listas Dinamicas (PUSH, INSERT, SORT, FIND, POP, DELETE, REVERSE):"; color(white)
+dim tareas$() = {"disenar", "compilar", "probar"}
+
+push tareas$, "documentar"
+insert tareas$, 1, "depurar"
+sort tareas$
+
+print "Lista ordenada ("; (ubound(tareas$) + 1); " elementos):"
+for t$ in tareas$
+    print " - "; t$
+next
+
+pos_probar = find(tareas$, "probar")
+pos_inexistente = find(tareas$, "no_existe")
+print "Posicion de 'probar'     : "; pos_probar; " | Inexistente: "; pos_inexistente
+if pos_probar <> 4 or pos_inexistente <> -1 then
+    print color(lightred); "  [!] ERROR en FIND"; color(white) : errores = errores + 1
+end if
+
+pop tareas$, ultima$
+print "Elemento extraido (POP)  : "; ultima$
+if ultima$ <> "probar" then
+    print color(lightred); "  [!] ERROR en POP"; color(white) : errores = errores + 1
+end if
+
+delete tareas$, 0
+reverse tareas$
+res1$ = join$(tareas$, " -> ")
+print "Tras DELETE 0 y REVERSE  : "; res1$
+if res1$ <> "documentar -> disenar -> depurar" then
+    print color(lightred); "  [!] ERROR en DELETE/REVERSE"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 2. COLA VACÍA, VACIADO COMPLETO, REDIM, REDIM PRESERVE Y SWAP
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Lista Vacia, Vaciado, REDIM, REDIM PRESERVE y SWAP:"; color(white)
+dim cola$()
+push cola$, "ana"
+push cola$, "carlos"
+insert cola$, 1, "beatriz"
+sort cola$
+print "Cola ordenada            : "; join$(cola$, ", "); " | Posicion 'carlos': "; find(cola$, "carlos")
+
+pop cola$, ultimo$
+delete cola$, 0
+reverse cola$
+print "Tras POP('"; ultimo$; "'), DELETE 0 y REVERSE: "; join$(cola$, ", ")
+
+' Vaciar el último elemento restante y comprobar que vuelve a estar vacía
+pop cola$, ultimo$
+print "Cola vaciada tras ultimo POP? : "; empty(cola$)
+if not empty(cola$) then
+    print color(lightred); "  [!] ERROR: cola deberia estar vacia"; color(white) : errores = errores + 1
+end if
+
+' Ampliación y reducción con REDIM PRESERVE
+dim nums() = {10, 20}
+redim preserve nums(4)
+nums(2) = 30
+swap nums(0), nums(2)
+print "Tras REDIM PRESERVE(4) y SWAP(0,2): nums(0)="; nums(0); ", nums(1)="; nums(1); ", nums(2)="; nums(2)
+
+redim preserve nums(1)
+print "Tras reducir REDIM PRESERVE(1)    : ubound="; ubound(nums); ", nums(0)="; nums(0); ", nums(1)="; nums(1)
+if ubound(nums) <> 1 or nums(0) <> 30 or nums(1) <> 20 then
+    print color(lightred); "  [!] ERROR al reducir con REDIM PRESERVE"; color(white) : errores = errores + 1
+end if
+
+' REDIM destructivo (reinicia contenido)
+redim nums(2)
+print "Tras REDIM destructivo(2)         : nums(0)="; nums(0); ", nums(1)="; nums(1); ", nums(2)="; nums(2)
+if nums(0) <> 0 or nums(1) <> 0 then
+    print color(lightred); "  [!] ERROR: REDIM destructivo no puso a 0"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 3. ORDENACIÓN MULTICOLUMNA EN TABLAS 2D (ESTILO JUST BASIC)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Ordenacion Multicolumna en Tablas 2D (Ascendente y Descendente):"; color(white)
+dim registro$(3, 2)
+registro$(1, 1) = "Tom Maloney" : registro$(1, 2) = "1993-01-09"
+registro$(2, 1) = "Mary Burns"  : registro$(2, 2) = "1993-01-10"
+registro$(3, 1) = "Ed Dole"     : registro$(3, 2) = "1993-01-08"
+
+print "Ordenado por fecha ascendente (col 2):"
+sort registro$(), 1, 3, 2
+for r = 1 to 3
+    print "  "; registro$(r, 1); " -> "; registro$(r, 2)
+next
+if registro$(1, 1) <> "Ed Dole" or registro$(3, 1) <> "Mary Burns" then
+    print color(lightred); "  [!] ERROR en SORT 2D ascendente"; color(white) : errores = errores + 1
+end if
+
+print "Ordenado por nombre descendente (col 1):"
+sort registro$(), 3, 1, 1
+for r = 1 to 3
+    print "  "; registro$(r, 1); " -> "; registro$(r, 2)
+next
+if registro$(1, 1) <> "Tom Maloney" or registro$(3, 1) <> "Ed Dole" then
+    print color(lightred); "  [!] ERROR en SORT 2D descendente"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 4. CONSULTAS DE ESTADO Y ESTADÍSTICAS (EMPTY, SUM, AVG, MIN, MAX)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Consultas de Estado y Estadisticas (EMPTY, SUM, AVG, MIN, MAX):"; color(white)
+dim vacia()
+dim notas() = {7.5, 8.0, 9.5, 6.0}
+
+print "vacia esta vacia?  : "; empty(vacia()); " | notas esta vacia? : "; empty(notas())
+print "cadena """" vacia?   : "; empty(""); " | cadena ""ok"" vacia? : "; empty("ok")
+print "Suma de notas      : "; sum(notas()); " | Media de notas : "; avg(notas())
+print "Minimo de notas    : "; min(notas()); " | Maximo de notas: "; max(notas())
+print "Suma directa       : "; sum(10, 20, 30, 40); " | Media directa  : "; avg(10, 20, 30, 40)
+
+if sum(notas()) <> 31 or avg(notas()) <> 7.75 or min(notas()) <> 6.0 or max(notas()) <> 9.5 then
+    print color(lightred); "  [!] ERROR en funciones estadisticas"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 5. RANGOS PERSONALIZADOS (ÍNDICES NEGATIVOS, BASE 1 Y LBOUND/UBOUND 2D)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Rangos Personalizados (-3 TO 3, Base 1 y LBOUND/UBOUND 2D):"; color(white)
+dim eje(-3 to 3)
+for i = lbound(eje) to ubound(eje)
+    eje(i) = i * 10
+next
+
+print "lbound(eje) = "; lbound(eje); ", ubound(eje) = "; ubound(eje); " -> ";
+for v in eje
+    print v; " ";
+next
+print
+
+dim ranking$(1 to 3, 1 to 2)
+ranking$(1, 1) = "Ana"    : ranking$(1, 2) = "095"
+ranking$(2, 1) = "Carlos" : ranking$(2, 2) = "120"
+ranking$(3, 1) = "Luis"   : ranking$(3, 2) = "105"
+
+print "Dimensiones 2D -> Dim1: "; lbound(ranking$, 1); ".."; ubound(ranking$, 1); " | Dim2: "; lbound(ranking$, 2); ".."; ubound(ranking$, 2)
+
+print "Ranking 2D (1 to 3, 1 to 2) ordenado descendente por puntuacion:"
+sort ranking$(), 3, 1, 2
+mat print ranking$
+print
+
+' ----------------------------------------------------------------------------
+' 6. INICIALIZACIÓN CON DATA / READ EN TABLAS 2D Y COPIA DE ARRAYS
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Carga de Tabla 2D con DATA / READ y Copia:"; color(white)
+data 100, 200, 300, 400, 500, 600
+dim tabla(1 to 2, 1 to 3)
+dim copia(1 to 2, 1 to 3)
+
+for r = 1 to 2
+    for c = 1 to 3
+        read tabla(r, c)
+        copia(r, c) = tabla(r, c)
+    next
+next
+
+print "Tabla 2D leida con DATA/READ:"
+mat print tabla
+print "Copia exacta tabla(2,3) = "; copia(2, 3)
+if copia(2, 3) <> 600 then
+    print color(lightred); "  [!] ERROR en DATA/READ o copia de tabla"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 7. CONVERSIÓN TEXTO <-> ARRAY (SPLIT / JOIN$) Y LIBERACIÓN (ERASE)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Conversion Texto <-> Array (SPLIT / JOIN$) y ERASE:"; color(white)
+split "Rojo|Verde|Azul|Amarillo", "|", paleta$()
+print "Elementos tras SPLIT : "; (ubound(paleta$) + 1)
+print "Unido con JOIN$      : "; join$(paleta$, " - ")
+
+erase vacia, notas, eje, ranking$, paleta$, tabla, copia
+print "Arrays temporales liberados con ERASE correctamente."
+print
+
+' ----------------------------------------------------------------------------
+' RESUMEN FINAL
+' ----------------------------------------------------------------------------
+dt = round(timer - t0, 4)
+print color(lightcyan); string$(68, "="); color(white)
+if errores = 0 then
+    print color(lightgreen); "SUPER-TEST DE ARRAYS COMPLETADO SIN ERRORES EN "; dt; " SEGUNDOS"; color(white)
+else
+    print color(lightred); "SUPER-TEST FINALIZADO CON "; errores; " ERROR(ES) EN "; dt; " SEGUNDOS"; color(white)
+end if
+print color(lightcyan); string$(68, "="); color(white, black)
+
+beep
+end

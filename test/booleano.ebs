@@ -1,0 +1,28 @@
+'cls
+print "Fecha actual : "; date$
+print "Hora actual  : "; time$
+inicio = timer
+
+print
+print "true xor false = "; (true xor false)
+print "true xor true  = "; (true xor true)
+print "null           = "; null
+print "inf            = "; inf; " (isinf: "; isinf(inf); ")"
+print "nan            = "; nan; " (isnan: "; isnan(nan); ")"
+
+sleep 500
+transcurrido = round(timer - inicio, 3)
+print "Tiempo transcurrido: "; transcurrido; " segundos"
+
+'cls
+print "Literal true  : "; true
+print "Literal false : "; false
+print "true xor false: "; (true xor false)
+print "true xor true : "; (true xor true)
+print "10 > 5        : "; (10 > 5)
+print "true + 4      : "; (true + 4)
+
+activo = true
+if activo and not false then
+    print "La bandera booleana esta activa"
+end if

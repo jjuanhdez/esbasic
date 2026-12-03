@@ -1,0 +1,29 @@
+cls
+colour "yellow", "blue"  '14, 1
+print "=== PRUEBA DE COLOR Y SONIDO ES>BASIC ==="
+colour 7, 0
+print
+
+for c = 1 to 15
+    color c
+    print "Color "; c; "  ";
+    if c mod 5 = 0 then print
+next
+colour "gray", "black"  '7, 0
+print
+
+' Escala musical Do - Mi - Sol - Do agudo (frecuencia en Hz, duración en ms)
+print "Tocando arpegio..."
+sound 262, 200
+sound 330, 200
+sound 392, 200
+sound 523, 400
+beep
+
+'
+linea$ = string$(40, "=")
+margen$ = space$(4)
+
+print color(lightcyan); linea$
+print margen$; color(white); "Estado: "; color(lightgreen); "OK"; color(white); " | Errores: "; color(lightred); 0
+print color(lightcyan); linea$; color(white, black)

@@ -1,0 +1,25 @@
+dict perfil
+dset perfil, "nombre", "Elena"
+dset perfil, "edad", 29
+dset perfil, "ratio", 3/4r
+dset perfil, "activo", true
+
+print "Nombre: "; dget$(perfil, "nombre")
+print "Edad  : "; dget(perfil, "edad")
+print "Ratio : "; dget(perfil, "ratio")
+print "Tiene email?: "; dhas(perfil, "email")
+print "Estado : "; dget(perfil, "activo")
+print
+
+if keyexists(perfil, "activo") then
+    print "Eliminando clave 'activo'..."
+    keyremove perfil, "activo"
+end if
+
+print "Sigue existiendo?: "; keyexists(perfil, "activo")   ' false
+print
+
+dkeys perfil, claves$()
+for k$ in claves$
+    print " - "; k$; " => "; dget$(perfil, k$)
+next

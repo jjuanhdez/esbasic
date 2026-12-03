@@ -1,0 +1,23 @@
+'cls
+dim lista(5), nombres$(3)
+
+' Rellenar lista numérica
+for i = 0 to 5
+    lista(i) = i * 10
+next
+
+' Rellenar lista de cadenas
+nombres$(1) = "Ana"
+nombres$(2) = "Carlos"
+nombres$(3) = "Elena"
+
+print "Contenido de lista:"
+for i = 0 to 5
+    print "lista("; i; ") = "; lista(i)
+next
+
+print
+print "Nombres registrados:"
+for i = 1 to 3
+    print i; ". "; nombres$(i)
+next

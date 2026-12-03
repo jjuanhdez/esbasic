@@ -1,0 +1,259 @@
+' ============================================================================
+' SUPER-TEST DE ENTRADA/SALIDA Y GESTIÓN DE FICHEROS - es>BASIC v0.8.3
+' ============================================================================
+
+cls
+t0 = timer
+errores = 0
+
+print color(lightcyan); string$(66, "=")
+print color(yellow, blue); "     SUPER-TEST DE ENTRADA/SALIDA DE FICHEROS - es>BASIC   "; color(white, black)
+print color(lightcyan); string$(66, "="); color(white, black)
+print
+
+archivo_datos$   = "test_alumnos.csv"
+archivo_informe$ = "test_informe.txt"
+archivo_final$   = "informe_definitivo.txt"
+archivo_binario$ = "test_datos.bin"
+
+' Limpiar archivos de ejecuciones previas si existieran
+if fileexists(archivo_datos$) then kill archivo_datos$
+if fileexists(archivo_informe$) then kill archivo_informe$
+if fileexists(archivo_final$) then kill archivo_final$
+if fileexists(archivo_binario$) then kill archivo_binario$
+
+if fileexists("") or fileexists("inexistente_999.tmp") then
+    print color(lightred); "  [!] ERROR en FILEEXISTS con ruta vacia o inexistente"; color(white) : errores = errores + 1
+end if
+
+' ----------------------------------------------------------------------------
+' 1. ESCRITURA SECUENCIAL EN FICHERO (FREEFILE + OPEN ... FOR OUTPUT)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " 1. Creacion y escritura inicial (OUTPUT):"; color(white)
+ch1 = freefile()
+open archivo_datos$ for output as #ch1
+print #ch1, "Ana,9.5,3/4r"
+print #ch1, "Luis,6.8,1/2r"
+print #ch1, "Carlos,4.5,1/4r"
+close #ch1
+print "  -> Fichero '"; archivo_datos$; "' creado en canal #"; ch1; " (existe? "; fileexists(archivo_datos$); ")"
+
+if ch1 <> 1 or not fileexists(archivo_datos$) then
+    print color(lightred); "  [!] ERROR al crear archivo o asignar canal #1"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 2. AÑADIR REGISTROS AL FINAL (OPEN ... FOR APPEND)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " 2. Adicion de registros al final (APPEND):"; color(white)
+open archivo_datos$ for append as #ch1
+print #ch1, "Elena,10.0,1r"
+print #ch1, "Marta,8.2,4/5r"
+close #ch1
+print "  -> Anadidos 2 registros adicionales mediante APPEND."
+print
+
+' ----------------------------------------------------------------------------
+' 3. LECTURA ESTRUCTURADA (INPUT #) + ESCRITURA SIMULTÁNEA EN CANAL #2
+' ----------------------------------------------------------------------------
+print color(lightgreen); " 3. Lectura (INPUT #) y generacion simultanea de informe:"; color(white)
+chIn  = freefile()
+open archivo_datos$ for input as #chIn
+
+chOut = freefile()
+open archivo_informe$ for output as #chOut
+
+print #chOut, "=== INFORME DE CALIFICACIONES es>BASIC ==="
+print #chOut, string$(42, "-")
+
+total_alumnos = 0
+suma_notas    = 0
+aprobados     = 0
+
+while not eof(chIn)
+    input #chIn, nombre$, nota, peso$
+    total_alumnos++
+    suma_notas += nota
+    estado$ = iif(nota >= 5.0, "APROBADO", "SUSPENSO")
+    if nota >= 5.0 then aprobados++
+    
+    ' Mostrar en consola
+    print "  "; total_alumnos; ". "; nombre$; tab(14); "Nota: "; format$(nota, "0.0"); " | Peso: "; peso$; " -> ";
+    if nota >= 5.0 then
+        print color(lightgreen); estado$; color(white)
+    else
+        print color(lightred); estado$; color(white)
+    end if
+    
+    ' Escribir simultáneamente formateado en #chOut
+    col_nombre$ = left$(nombre$ & space$(10), 10)
+    print #chOut, col_nombre$; " | Nota: "; format$(nota, "00.0"); " | "; estado$
+wend
+
+media = round(suma_notas / total_alumnos, 2)
+print #chOut, string$(42, "-")
+print #chOut, "Total alumnos: "; total_alumnos; " | Aprobados: "; aprobados; " | Media: "; media
+
+if chIn <> 1 or chOut <> 2 or total_alumnos <> 5 or aprobados <> 4 or media <> 7.8 then
+    print color(lightred); "  [!] ERROR en lectura INPUT # o calculos agregados"; color(white) : errores = errores + 1
+end if
+
+' Cierre simultáneo de ambos canales
+close #chIn, #chOut
+print "  -> Canales #"; chIn; " y #"; chOut; " cerrados simultaneamente."
+print
+
+' ----------------------------------------------------------------------------
+' 4. POSICIONAMIENTO Y TAMAÑO DE ARCHIVO (LOF, SEEK, TELL, LOC)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " 4. Acceso por posicion (LOF, SEEK, TELL, LOC) y LINE INPUT #:"; color(white)
+chRnd = freefile()
+open archivo_informe$ for input as #chRnd
+tamInforme = lof(chRnd)
+print "  -> Tamano total del informe LOF(chRnd): "; tamInforme; " bytes"
+
+' Saltar la cabecera (primeros 45 bytes) y leer desde ahí
+seek #chRnd, 45
+posTell = tell(chRnd)
+posLoc  = loc(chRnd)
+print "  -> Puntero SEEK en byte: TELL = "; posTell; " | LOC = "; posLoc
+
+if tamInforme <= 100 or posTell <> 45 or posLoc <> 45 then
+    print color(lightred); "  [!] ERROR en LOF, SEEK, TELL o LOC"; color(white) : errores = errores + 1
+end if
+
+num_linea = 0
+while not eof(chRnd)
+    line input #chRnd, linea_texto$
+    num_linea++
+    print color(lightcyan); "  [L"; num_linea; "] "; color(white); linea_texto$
+wend
+
+if num_linea < 7 then
+    print color(lightred); "  [!] ERROR en lectura secuencial LINE INPUT #"; color(white) : errores = errores + 1
+end if
+
+' Cierre global sin parámetros
+close
+print
+
+' ----------------------------------------------------------------------------
+' 5. ACCESO BINARIO (BINARY + SEEK + PRINT # / INPUT #) Y REUTILIZACIÓN FREEFILE
+' ----------------------------------------------------------------------------
+print color(lightgreen); " 5. Acceso Binario (BINARY, SEEK) y Reutilizacion FREEFILE:"; color(white)
+chA = freefile()
+open archivo_datos$ for input as #chA
+chB = freefile()
+open archivo_informe$ for input as #chB
+chC = freefile()
+open archivo_binario$ for binary as #chC
+
+' Cerrar canal intermedio (#2) y comprobar que FREEFILE lo reutiliza
+close #chB
+chReutilizado = freefile()
+print "  -> Canales abiertos: #"; chA; ", #"; chB; ", #"; chC; " -> Tras cerrar #"; chB; ", FREEFILE = #"; chReutilizado
+if chReutilizado <> chB then
+    print color(lightred); "  [!] ERROR en reutilizacion de canal FREEFILE"; color(white) : errores = errores + 1
+end if
+
+' Escritura en modo BINARY y sobreescritura parcial con SEEK
+print #chC, "EBS83"
+seek #chC, 4
+print #chC, "99"
+tamBin = lof(chC)
+close #chC
+
+chVer = freefile()
+open archivo_binario$ for input as #chVer
+line input #chVer, marcaLeida$
+close #chVer
+
+print "  -> Binario leido tras parche SEEK: '"; marcaLeida$; "' | LOF = "; tamBin
+if marcaLeida$ <> "EBS99" or tamBin <> 7 then
+    print color(lightred); "  [!] ERROR en acceso binario con SEEK"; color(white) : errores = errores + 1
+end if
+
+close
+print
+
+' ----------------------------------------------------------------------------
+' 6. RENOMBRADO (NAME ... AS) Y BORRADO (KILL) EN DISCO
+' ----------------------------------------------------------------------------
+print color(lightgreen); " 6. Gestion de archivos en disco (NAME y KILL):"; color(white)
+name archivo_informe$ as archivo_final$
+print "  -> Renombrado '"; archivo_informe$; "' -> '"; archivo_final$; "'"
+print "     Existe antiguo? "; fileexists(archivo_informe$); " | Existe nuevo? "; fileexists(archivo_final$)
+
+if fileexists(archivo_informe$) or not fileexists(archivo_final$) then
+    print color(lightred); "  [!] ERROR en NAME ... AS"; color(white) : errores = errores + 1
+end if
+
+' Limpiar todos los archivos temporales de prueba
+kill archivo_datos$
+kill archivo_final$
+kill archivo_binario$
+print "  -> Archivos temporales eliminados con KILL (existen? "; fileexists(archivo_final$); " / "; fileexists(archivo_binario$); ")"
+
+if fileexists(archivo_datos$) or fileexists(archivo_final$) or fileexists(archivo_binario$) then
+    print color(lightred); "  [!] ERROR al eliminar archivos temporales con KILL"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 7. E/S BINARIA ESTRUCTURADA CON PUT # Y GET # (v0.8.4)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " 7. E/S Binaria estructurada (PUT # y GET #):"; color(white)
+archivo_putget$ = "test_putget.bin"
+if fileexists(archivo_putget$) then kill archivo_putget$
+
+chBin = freefile()
+open archivo_putget$ for binary as #chBin
+put #chBin, , "EBS1"
+put #chBin, , 3.14159265
+dim vec_out() = {100, 200, 300}
+put #chBin, , vec_out()
+tamPutGet = lof(chBin)
+close #chBin
+
+' Lectura secuencial y acceso directo por byte (base 1)
+chBin = freefile()
+open archivo_putget$ for binary as #chBin
+cab_leida$ = space$(4)
+get #chBin, 1, cab_leida$
+get #chBin, , pi_leido
+dim vec_in(2)
+get #chBin, , vec_in()
+
+' Parche aleatorio sobre el 2o elemento del array (offset: 4 + 8 + 8 + 1 = byte 21)
+put #chBin, 21, 999
+get #chBin, 21, elem_parcheado
+close #chBin
+
+print "  -> Cabecera: '"; cab_leida$; "' | PI: "; pi_leido; " | LOF: "; tamPutGet; " bytes"
+print "  -> Array leido: "; vec_in(0); ", "; vec_in(1); ", "; vec_in(2); " | Parche byte 21: "; elem_parcheado
+
+if cab_leida$ <> "EBS1" or abs(pi_leido - 3.14159265) > 0.000001 or tamPutGet <> 36 then
+    print color(lightred); "  [!] ERROR en PUT # / GET # escalar o tamano LOF"; color(white) : errores = errores + 1
+end if
+if vec_in(0) <> 100 or vec_in(1) <> 200 or vec_in(2) <> 300 or elem_parcheado <> 999 then
+    print color(lightred); "  [!] ERROR en PUT # / GET # de array o acceso aleatorio"; color(white) : errores = errores + 1
+end if
+
+kill archivo_putget$
+print
+
+' ----------------------------------------------------------------------------
+' RESUMEN FINAL
+' ----------------------------------------------------------------------------
+dt = round(timer - t0, 4)
+print color(lightcyan); string$(66, "="); color(white)
+if errores = 0 then
+    print color(lightgreen); "SUPER-TEST DE FICHEROS COMPLETADO SIN ERRORES EN "; dt; " SEGUNDOS"; color(white)
+else
+    print color(lightred); "SUPER-TEST DE FICHEROS FINALIZADO CON "; errores; " ERROR(ES) EN "; dt; " SEGUNDOS"; color(white)
+end if
+print color(lightcyan); string$(66, "="); color(white, black)
+
+beep
+end

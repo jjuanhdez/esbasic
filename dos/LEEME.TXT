@@ -1,0 +1,24 @@
+========================================================================
+  es>BASIC - Interprete de scripts BASIC (Edicion MS-DOS / FreeDOS)
+========================================================================
+
+1. REQUISITOS DEL SISTEMA
+   - Procesador Intel 80386 o superior.
+   - Extensor DPMI (CWSDPMI.EXE incluido en este paquete).
+   - MS-DOS 5.0+, FreeDOS 1.x o DOSBox / DOSBox-X.
+
+2. INSTALACION Y USO
+   Descomprime todo el contenido en una carpeta (por ejemplo, C:\ESBASIC).
+   Para ejecutar un script .ebs:
+
+     ESBASIC.EXE --batch test\ejemplo.ebs
+
+   Si deseas ejecutarlo desde cualquier directorio, anade la carpeta a tu
+   variable PATH en AUTOEXEC.BAT:
+
+     SET PATH=%PATH%;C:\ESBASIC
+
+3. DOCUMENTACION Y LICENCIA
+   - Consulta BASIC_MANUAL.TXT para la referencia completa del lenguaje.
+   - Distribuido bajo Licencia MIT (ver LICENSE).
+========================================================================

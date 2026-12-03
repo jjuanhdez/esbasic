@@ -1,0 +1,23 @@
+﻿resource app_signature "application/x-vnd.edBASIC";
+
+/* 1. Icono principal de la aplicación edBASIC */
+resource vector_icon array {
+    import "edBASIC.hvif"
+};
+
+/* 2. Declarar qué tipos de archivo soporta la app */
+resource file_types message {
+    "types" = "text/x-edbasic"
+};
+
+/* 3. Registrar el tipo MIME .ebs junto con su propio icono */
+resource(1, "text/x-edbasic") message('MIMS') {
+    "META:TYPE" = "text/x-edbasic",
+    "META:S:DESC" = "Archivo fuente edBASIC",
+    "META:L:DESC" = "Código fuente para edBASIC",
+    "META:PREF_APP" = "application/x-vnd.edBASIC",
+    "META:EXTENS" = "ebs",
+    "META:ICON" = array {
+        import "edBASIC_doc.hvif"
+    }
+};

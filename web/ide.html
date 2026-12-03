@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>es&gt;BASIC — WebAssembly IDE (Educative &amp; Scientific BASIC)</title>
+    <meta name="description" content="Ejecuta código es>BASIC directamente en tu navegador mediante WebAssembly: racionales exactos, números complejos, matrices y programación estructurada sin instalar nada.">
+    <meta name="theme-color" content="#0d1117">
+
+    <!-- URL Canónica y Favicon -->
+    <link rel="canonical" href="https://aquiesta.org/esbasic">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+    <!-- Open Graph / Redes Sociales -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="es>BASIC">
+    <meta property="og:url" content="https://aquiesta.org/esbasic">
+    <meta property="og:title" content="es>BASIC — IDE Online WebAssembly">
+    <meta property="og:description" content="Prueba es>BASIC (Educative & Scientific BASIC) directamente en tu navegador sin instalación.">
+    <meta property="og:image" content="https://aquiesta.org/esbasic">
+
+    <!-- Twitter / X Cards -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="es>BASIC — IDE Online WebAssembly">
+    <meta name="twitter:description" content="Prueba es>BASIC (Educative & Scientific BASIC) directamente en tu navegador sin instalación.">
+    <meta name="twitter:image" content="https://aquiesta.org/esbasic">
+
+    <!-- Estilos -->
+    <link rel="stylesheet" href="style.css?v=0.8.4">
+</head>
+
+<body class="ide-page">
+  <!-- Cabecera superior -->
+  <header class="wasm-topbar">
+    <a href="index.html" class="wasm-back-btn" title="Volver al inicio" aria-label="Volver al inicio">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5M12 19l-7-7 7-7"/>
+      </svg>
+      <span>Inicio</span>
+    </a>
+
+    <a href="referencia.html" target="_blank" class="wasm-back-btn" title="Abrir Manual y Referencia Completa" aria-label="Manual Completo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+      </svg>
+      <span>Manual</span>
+    </a>
+
+    <div class="nav-links">
+<select onchange="loadExample(this.value)">
+  <optgroup label="Fundamentos del Lenguaje">
+    <option value="math">Demo 1: Racionales y Complejos</option>
+    <option value="procs">Demo 2: Subrutinas y Recursión</option>
+    <option value="types">Demo 3: Estructuras TYPE y DATA</option>
+    <option value="matrix">Demo 4: Álgebra Matricial (MX*)</option>
+  </optgroup>
+  <optgroup label="Ciencia e Ingeniería">
+    <option value="fourier">Demo 5: Circuito RLC y Fasores</option>
+    <option value="regression">Demo 6: Regresión por Mínimos Cuadrados</option>
+	<option value="newton">Demo 7: Newton-Raphson y Fracciones</option>
+    <option value="mandelbrot">Demo 8: Fractal de Mandelbrot ANSI</option>
+	<option value="linspace_sym">Demo 9: Mallas (MXLINSPACE) y Simetría (MXSYM)</option>
+	<option value="eigen_vander">Demo 10: Vandermonde, Cholesky y Autovalores (MXJACOBI)</option>
+  </optgroup>
+</select>
+
+      <button type="button" id="btnRun" class="run" onclick="runBasic()" disabled>▶ Ejecutar (F5)</button>
+      <!-- <button type="button" id="btnManual" class="btn-doc-mobile-hide" onclick="openDocModal('manual')">📖 Manual</button>
+      <button type="button" id="btnEbnf" class="btn-doc-mobile-hide" onclick="openDocModal('ebnf')">📐 EBNF</button>  -->
+    </div>
+
+    <div class="wasm-right-group">
+      <span id="status" class="status loading">Cargando WASM...</span>
+      <span class="wasm-brand">
+        <img src="favicon.svg" alt="" width="22" height="22" aria-hidden="true">
+        <span>es&gt;BASIC</span>
+      </span>
+    </div>
+  </header>
+
+
+  <div class="workspace">
+    <div class="pane">
+      <div class="pane-header">
+        <span>Editor de c&oacute;digo (.ebs)</span>
+<!-- Ejemplo: el botón y el desplegable de ejemplos quedan libres, solo el texto lleva la clase -->
+<span class="wasm-shortcuts-hint">Tabulador soportado · F5 o Ctrl+Enter para ejecutar</span>
+      </div>
+      <textarea id="editor" spellcheck="false"></textarea>
+    </div>
+    <div class="pane">
+      <div class="pane-header">
+        <span>Salida de consola</span>
+        <span class="hint">16 colores ANSI/QB</span>
+      </div>
+      <div id="console"></div>
+    </div>
+  </div>
+
+  <!-- Ventana modal flotante para Manual, README.md y ebnf.md -->
+ <div id="docModal" class="modal-backdrop" onclick="if(event.target===this) closeDocModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong id="modalTitle">Manual Rápido de es&gt;BASIC v0.8.3</strong>
+        <button type="button" onclick="closeDocModal()">✕ Cerrar</button>
+      </div>
+      <div id="modalBody" class="modal-content"></div>
+    </div>
+  </div>
+
+   <script src="esbasic.js?v=0.8.4"></script>
+   <script src="app.js?v=0.8.4"></script>
+</body>
+</html>

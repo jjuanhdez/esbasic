@@ -1,0 +1,22 @@
+x = 2
+
+' 1. Sentencia directa en una línea (con y sin ELSE)
+if x = 2 then print "x VALE DOS"
+if x > 5 then print "MAYOR" else print "MENOR O IGUAL"
+
+' 2. Salto clásico a etiqueta
+if x = 2 then SALTO
+print "ESTO NO SE IMPRIME"
+
+SALTO:
+' 3. Bloque multilínea con ELSEIF, ELSE y END IF
+if x = 1 then
+    print "UNO"
+elseif x = 2 then
+    print "DOS"
+    if x > 0 then
+        print "Y ADEMAS ES POSITIVO"
+    end if
+else
+    print "OTRO NUMERO"
+end if

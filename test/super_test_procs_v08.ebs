@@ -1,0 +1,229 @@
+' ============================================================================
+' SUPER-TEST DE SUB, FUNCTION, LOCAL Y RECURSIVIDAD - ES>BASIC v0.8
+' ============================================================================
+
+errores = 0
+
+' --- 1. Definición de tipos de usuario (TYPE) ---
+type Vector2D
+    x
+    y
+end type
+
+' --- 2. Variables globales que NO deben verse alteradas por LOCAL ---
+i = 777
+resultado = -1
+mensaje$ = "GLOBAL_INTACTA"
+
+print "=== 1. PRUEBA DE SUB Y AMBITO LOCAL ==="
+call imprimirLinea("Inicio de pruebas", 3)
+imprimirLinea "Invocacion sin CALL", 2
+
+if i <> 777 or mensaje$ <> "GLOBAL_INTACTA" then
+    print "[FAIL] Variable global corrompida por SUB"
+    errores += 1
+else
+    print "[OK] Variables globales aisladas correctamente (i="; i; ", mensaje$="; mensaje$; ")"
+end if
+
+print !"\n=== 2. RECURSIVIDAD SIMPLE Y DOBLE (FACTORIAL Y FIBONACCI) ==="
+f5 = factorial(5)
+f10 = factorial(10)
+fib10 = fibonacci(10)
+
+print "factorial(5)  = "; f5
+print "factorial(10) = "; f10
+print "fibonacci(10) = "; fib10
+
+if f5 <> 120 or f10 <> 3628800 or fib10 <> 55 then
+    print "[FAIL] Error en calculo recursivo"
+    errores++
+else
+    print "[OK] Recursividad simple y doble verificada"
+end if
+
+print !"\n=== 3. RECURSIVIDAD MUTUA (ES_PAR / ES_IMPAR) ==="
+print "esPar(8)   = "; esPar(8)
+print "esImpar(8) = "; esImpar(8)
+print "esPar(7)   = "; esPar(7)
+
+if esPar(8) <> true or esImpar(8) <> false or esPar(7) <> false then
+    print "[FAIL] Error en recursion mutua o retorno booleano"
+    errores += 1
+else
+    print "[OK] Recursion mutua y booleanos verificados"
+end if
+
+print !"\n=== 4. RACIONALES EXACTOS, COMPLEJOS Y CADENAS EN FUNCTION ==="
+h6 = armonico(6)
+zProd = multiplicarComplejos(3 + 4i, 1 - 2i)
+rep$ = repetirConIndice$("ed", 4)
+
+print "Serie armonica H(6) = "; h6
+print "(3+4i) * (1-2i)     = "; zProd
+print "Cadena generada     = "; rep$
+
+if h6 <> 49/20r or zProd <> (11 - 2i) or rep$ <> "[1:ed][2:ed][3:ed][4:ed]" then
+    print "[FAIL] Error en retorno de racional, complejo o cadena"
+    errores++
+else
+    print "[OK] Tipos avanzados (racional, complejo, string$) verificados"
+end if
+
+print !"\n=== 5. EXIT SUB / EXIT FUNCTION Y SELECT CASE INTERNO ==="
+print "clasificarNota(95) = "; clasificarNota$(95)
+print "clasificarNota(72) = "; clasificarNota$(72)
+print "clasificarNota(40) = "; clasificarNota$(40)
+buscarPrimeroMayorQue 50
+
+if clasificarNota$(95) <> "Sobresaliente" or clasificarNota$(40) <> "Suspenso" then
+    print "[FAIL] Error en EXIT FUNCTION o SELECT CASE interno"
+    errores += 1
+else
+    print "[OK] EXIT SUB, EXIT FUNCTION y SELECT CASE interno verificados"
+end if
+
+print !"\n=== 6. ARRAYS Y ESTRUCTURAS TYPE DENTRO DE SUB/FUNCTION ==="
+dim datos(4) = { 10, 20, 30, 40, 50 }
+totalArr = sumarRangoDatos(0, 4)
+print "Suma del array {10..50} = "; totalArr
+
+dim vA as Vector2D : vA.x = 3 : vA.y = 4
+dim vB as Vector2D : vB.x = 10 : vB.y = 20
+prodEsc = productoEscalar(vA, vB)
+print "Producto escalar vA . vB = "; prodEsc
+
+if totalArr <> 150 or prodEsc <> 110 then
+    print "[FAIL] Error al operar con arrays o TYPE dentro de FUNCTION"
+    errores += 1
+else
+    print "[OK] Arrays y estructuras TYPE en subprogramas verificados"
+end if
+
+print !"\n===================================================="
+if errores = 0 then
+    color 10
+    print "RESULTADO FINAL: TODOS LOS TESTS SUPERADOS (0 ERRORES)"
+else
+    color 12
+    print "RESULTADO FINAL: SE ENCONTRARON "; errores; " ERROR(ES)"
+end if
+color 7
+print "===================================================="
+end
+
+' ============================================================================
+' DEFINICION DE SUBRUTINAS Y FUNCIONES (AL FINAL DEL PROGRAMA)
+' ============================================================================
+
+sub imprimirLinea(texto$, veces)
+    local i, mensaje$
+    for i = 1 to veces
+        mensaje$ = "  -> [" & str$(i) & "/" & str$(veces) & "] " & texto$
+        print mensaje$
+    next
+end sub
+
+function factorial(n)
+    local anterior
+    if n <= 1 then
+        factorial = 1
+        exit function
+    end if
+    anterior = factorial(n - 1)
+    factorial = n * anterior
+end function
+
+function fibonacci(n)
+    local a, b
+    if n <= 0 then
+        fibonacci = 0
+        exit function
+    elseif n = 1 then
+        fibonacci = 1
+        exit function
+    end if
+    a = fibonacci(n - 1)
+    b = fibonacci(n - 2)
+    fibonacci = a + b
+end function
+
+function esPar(n)
+    if n = 0 then
+        esPar = true
+    else
+        esPar = esImpar(n - 1)
+    end if
+end function
+
+function esImpar(n)
+    if n = 0 then
+        esImpar = false
+    else
+        esImpar = esPar(n - 1)
+    end if
+end function
+
+function armonico(n)
+    local k, suma
+    suma = 0/1r
+    for k = 1 to n
+        suma += 1 / rat(k, 1)
+		'suma = suma + 1 / rat(k, 1)
+    next
+    armonico = suma
+end function
+
+function multiplicarComplejos(z1, z2)
+    multiplicarComplejos = z1 * z2
+end function
+
+function repetirConIndice$(cad$, n)
+    local i, acum$
+    acum$ = ""
+    for i = 1 to n
+        acum$ &= "[" & str$(i) & ":" & cad$ & "]"
+    next
+    repetirConIndice$ = acum$
+end function
+
+function clasificarNota$(nota)
+    if nota < 0 or nota > 100 then
+        clasificarNota$ = "Invalida"
+        exit function
+    end if
+    select case nota
+        case 90 to 100
+            clasificarNota$ = "Sobresaliente"
+        case 70 to 89
+            clasificarNota$ = "Notable"
+        case 50 to 69
+            clasificarNota$ = "Aprobado"
+        case else
+            clasificarNota$ = "Suspenso"
+    end select
+end function
+
+sub buscarPrimeroMayorQue(limite)
+    local k, valActual
+    for k = 10 to 100 step 15
+        valActual = k
+        if valActual > limite then
+            print "  Primer multiplo encontrado > "; limite; " es "; valActual; " (saliendo con EXIT SUB)"
+            exit sub
+        end if
+    next
+end sub
+
+function sumarRangoDatos(ini, fin)
+    local idx, acc
+    acc = 0
+    for idx = ini to fin
+        acc += datos(idx)
+    next
+    sumarRangoDatos = acc
+end function
+
+function productoEscalar(p1, p2)
+    productoEscalar = p1.x * p2.x + p1.y * p2.y
+end function

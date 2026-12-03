@@ -1,0 +1,40 @@
+'cls
+edad = 20
+tiene_carnet = 1
+
+if edad >= 18 and tiene_carnet = 1 then
+    inverse
+    print "puede conducir"
+    normal
+elseif edad >= 18 and not (tiene_carnet = 1) then
+    print "mayor de edad, pero sin carnet"
+else
+    print "menor de edad"
+end if
+
+if edad <> 15 or edad <= 10 then print "condicion compuesta cumplida"
+
+clear
+print "edad tras clear: "; edad
+
+print
+
+a$ = "hola"
+nombre$ = "ana"
+b = 10
+c = 25
+
+print a$ & " " & nombre$
+print "b + c = "; (b + c)
+
+' Comprobación de variables vacías antes de asignar:
+print "vacia$: [" & vacia$ & "]"
+print "no_asignada: "; no_asignada
+
+' Cadena con dígitos (se mantiene como texto gracias al $):
+codigo$ = "007"
+print "codigo: " & codigo$
+
+input "Introduce tu ciudad: ", ciudad$
+if ciudad$ = "" then ciudad$ = "Salamanca"
+print "vives en " & ciudad$

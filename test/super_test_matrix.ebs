@@ -1,0 +1,305 @@
+' ============================================================================
+' SUPER-TEST DE CÁLCULO MATRICIAL Y ÁLGEBRA LINEAL - es>BASIC v0.8.4
+' ============================================================================
+
+cls
+t0 = timer
+errores = 0
+
+print color(lightcyan); string$(66, "=")
+print color(yellow, blue); "        SUITE COMPLETA DE CALCULO MATRICIAL es>BASIC   "; color(white, black)
+print color(lightcyan); string$(66, "="); color(white, black)
+print
+
+' ----------------------------------------------------------------------------
+' 1. CREACIÓN, INICIALIZACIÓN Y PROPIEDADES ESCALARES
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Creacion y Propiedades Escalares:"; color(white)
+ok = mxdim(A(), 2, 2)
+A(0, 0) = 4 : A(0, 1) = 7
+A(1, 0) = 2 : A(1, 1) = 6
+
+ok = mxid(I2(), 2)
+
+print "Matriz A:"
+mat print A
+print "Filas: "; mxrows(A()); " | Columnas: "; mxcolumns(A()); " | Orden: "; mxorder(A()); " | Rango: "; mxrank(A())
+print "Traza(A) = "; mxtrace(A()); " | Det(A) = "; mxdet(A()); " | Norma Frobenius(A) = "; round(mxnorm(A()), 4)
+print "Suma(A)  = "; mxisum(A()); " | Prod(A) = "; mxiprod(A())
+print "Min(A)   = "; mxmin(A()); " | Max(A) = "; mxmax(A()); " | Media(A) = "; mxmean(A())
+
+if mxrows(A()) <> 2 or mxcolumns(A()) <> 2 or mxorder(A()) <> 2 or mxrank(A()) <> 2 then
+    print color(lightred); "  [!] ERROR en dimensiones o rango de A"; color(white) : errores = errores + 1
+end if
+if mxtrace(A()) <> 10 or abs(mxdet(A()) - 10) > 0.0001 or mxisum(A()) <> 19 or mxiprod(A()) <> 336 then
+    print color(lightred); "  [!] ERROR en traza, determinante, suma o producto de A"; color(white) : errores = errores + 1
+end if
+if mxmin(A()) <> 2 or mxmax(A()) <> 7 or mxmean(A()) <> 4.75 then
+    print color(lightred); "  [!] ERROR en min, max o media de A"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 2. INVERSA, MATRIZ SINGULAR Y PRODUCTO MATRICIAL (A * A^-1 = I)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Matriz Inversa (MXINV), Singularidad y A * B = I:"; color(white)
+ok = mxinv(A(), B())
+print "Inversa B = A^-1:"
+mat print B, "0.00"
+
+ok = mxprod(A(), B(), Ident())
+print "Producto A * B (Identidad):"
+mat print Ident, "0.00"
+eq_id = mxequal(Ident(), I2())
+print "Comprobacion MXEQUAL(Ident, I2): "; eq_id
+if not eq_id then
+    print color(lightred); "  [!] ERROR: A * A^-1 no coincide con la identidad"; color(white) : errores = errores + 1
+end if
+
+' Comprobación de matriz singular (det = 0, no invertible)
+ok = mxdim(Sing(), 2, 2)
+Sing(0, 0) = 1 : Sing(0, 1) = 2
+Sing(1, 0) = 2 : Sing(1, 1) = 4
+ok_sing = mxinv(Sing(), SingInv())
+print "Matriz singular -> Det = "; mxdet(Sing()); " | Rango = "; mxrank(Sing()); " | MXINV ok = "; ok_sing
+if abs(mxdet(Sing())) > 0.0001 or mxrank(Sing()) <> 1 or ok_sing <> 0 then
+    print color(lightred); "  [!] ERROR al evaluar matriz singular"; color(white) : errores = errores + 1
+end if
+print
+erase B, Ident, Sing
+
+' ----------------------------------------------------------------------------
+' 3. TRANSPUESTA (INCLUYENDO IN-PLACE), ARITMÉTICA Y DIAGONALES
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Transpuesta, Aritmetica y Diagonales:"; color(white)
+ok = mxones(U1(), 2, 3)
+ok = mxtrans(U1(), UT())
+print "Transpuesta de MXONES(2,3) -> dimensiones: "; mxrows(UT()); "x"; mxcolumns(UT())
+
+' Transposición in-place (mismo origen y destino)
+ok = mxcopy(U1(), UInPlace())
+ok = mxtrans(UInPlace(), UInPlace())
+print "Transpuesta in-place (2x3 -> 3x2) : "; mxrows(UInPlace()); "x"; mxcolumns(UInPlace())
+
+ok = mxrnd(R1(), 2, 3)
+ok = mxtrans(R1(), RT())
+print "Transpuesta de MXRND(2,3)  -> dimensiones: "; mxrows(RT()); "x"; mxcolumns(RT())
+
+ok = mxadd(A(), I2(), SumaMat())    ' SumaMat = A + I2
+ok = mxsub(SumaMat(), I2(), D())    ' D = (A + I2) - I2 = A
+ok = mxscale(A(), 2, A2())          ' A2 = 2 * A
+print "Comprobacion (A + I) - I == A : "; mxequal(A(), D())
+print "Norma Frobenius de 2*A        : "; round(mxnorm(A2()), 4)
+
+if mxrows(UT()) <> 3 or mxcolumns(UT()) <> 2 or mxrows(UInPlace()) <> 3 or not mxequal(A(), D()) then
+    print color(lightred); "  [!] ERROR en transpuesta o suma/resta matricial"; color(white) : errores = errores + 1
+end if
+
+ok = mxdiag(A(), vDiag())           ' Extrae diagonal en vector 1D
+ok = mxdiag(vDiag(), MDiag())       ' Construye matriz diagonal 2x2
+print "Diagonal extraida de A: "; vDiag(0); ", "; vDiag(1)
+print "Matriz diagonal reconstruida:"
+mat print MDiag
+if vDiag(0) <> 4 or vDiag(1) <> 6 or MDiag(0, 1) <> 0 or MDiag(1, 1) <> 6 then
+    print color(lightred); "  [!] ERROR en extraccion/reconstruccion diagonal"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 4. EXTRACCIÓN DE FILAS/COLUMNAS, VECTORES Y OPERACIONES ELEMENTO A ELEMENTO
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Filas, Columnas, Vectores y Elemento a Elemento:"; color(white)
+ok = mxrow(A(), 0, fila0())
+ok = mxcol(A(), 1, col1())
+dot_val = mxdot(fila0(), col1())
+print "Fila 0 de A: "; fila0(0); ", "; fila0(1); " | Columna 1 de A: "; col1(0); ", "; col1(1)
+print "Producto escalar MXDOT(fila0, col1) = "; dot_val
+if dot_val <> 70 then
+    print color(lightred); "  [!] ERROR en MXROW/MXCOL/MXDOT"; color(white) : errores = errores + 1
+end if
+
+dim v1() = {1, 0, 0}
+dim v2() = {0, 1, 0}
+ok = mxcross(v1(), v2(), v3())
+print "Producto vectorial (1,0,0) x (0,1,0) = ("; v3(0); ", "; v3(1); ", "; v3(2); ")"
+if v3(0) <> 0 or v3(1) <> 0 or v3(2) <> 1 then
+    print color(lightred); "  [!] ERROR en MXCROSS"; color(white) : errores = errores + 1
+end if
+
+' Norma L2 y escala en vectores 1D
+dim v34() = {3, 4}
+ok = mxscale(v34(), 2, v68())
+print "Norma L2 de (3,4) = "; mxnorm(v34()); " | Norma L2 de 2*(3,4) = "; mxnorm(v68())
+if abs(mxnorm(v34()) - 5) > 0.0001 or abs(mxnorm(v68()) - 10) > 0.0001 then
+    print color(lightred); "  [!] ERROR en MXNORM/MXSCALE 1D"; color(white) : errores = errores + 1
+end if
+
+' Operaciones elemento a elemento (Hadamard, Potencia, División)
+ok = mxcopy(A(), ACopia())
+ok = mxhadamard(A(), ACopia(), AHad())
+ok = mxpowel(A(), 2, APowEl())
+ok = mxdivel(AHad(), A(), ADiv())
+print "Hadamard(A, A) == A.^2 : "; mxequal(AHad(), APowEl()); " | (A .* A) ./ A == A : "; mxequal(ADiv(), A())
+if not mxequal(AHad(), APowEl()) or not mxequal(ADiv(), A()) then
+    print color(lightred); "  [!] ERROR en MXHADAMARD, MXPOWEL o MXDIVEL"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 5. RESOLUCIÓN DE SISTEMAS LINEALES: MXSOLVE (G * x = E)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Resolucion de Sistema Lineal G * x = E (MXSOLVE):"; color(white)
+'   2x +  y -  z =   8
+'  -3x -  y + 2z = -11
+'  -2x +  y + 2z =  -3   --> Solucion exacta: x = 2, y = 3, z = -1
+ok = mxdim(G(), 3, 3)
+G(0,0)=2  : G(0,1)=1  : G(0,2)=-1
+G(1,0)=-3 : G(1,1)=-1 : G(1,2)=2
+G(2,0)=-2 : G(2,1)=1  : G(2,2)=2
+dim E() = {8, -11, -3}
+
+ok = mxsolve(G(), E(), sol())
+print "Solucion -> x = "; round(sol(0), 2); ", y = "; round(sol(1), 2); ", z = "; round(sol(2), 2)
+if abs(sol(0) - 2) > 0.0001 or abs(sol(1) - 3) > 0.0001 or abs(sol(2) + 1) > 0.0001 then
+    print color(lightred); "  [!] ERROR en MXSOLVE"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 6. DESCOMPOSICIONES LU Y QR + MAT PRINT FORMATEADO
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Factorizaciones LU y QR (con MAT PRINT):"; color(white)
+ok = mxdim(M(), 2, 2)
+M(0, 0) = 4 : M(0, 1) = 3
+M(1, 0) = 6 : M(1, 1) = 3
+
+ok = mxlu(M(), L(), U())
+ok = mxprod(L(), U(), RecLU())
+print "Matriz L (triangular inferior):"
+mat print L
+print "Matriz U (triangular superior):"
+mat print U
+print "Verificacion L * U == M : "; mxequal(M(), RecLU())
+if not mxequal(M(), RecLU()) then
+    print color(lightred); "  [!] ERROR en factorizacion MXLU"; color(white) : errores = errores + 1
+end if
+print
+
+ok = mxqr(M(), Q(), R())
+ok = mxprod(Q(), R(), RecQR())
+print "Matriz Q (ortogonal):"
+mat print Q
+print "Matriz R (triangular superior):"
+mat print R
+print "Verificacion Q * R == M : "; mxequal(M(), RecQR())
+if not mxequal(M(), RecQR()) then
+    print color(lightred); "  [!] ERROR en factorizacion MXQR"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 7. NOVEDADES v0.8.4: MXZEROS, MXLINSPACE, MXSYM, MXPOW, MXPRINT, 
+'                      MXOUTER, MXRESHAPE, MXVANDER, MXCHOLESKY y MXJACOBI
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Novedades v0.8.4 (MXZEROS, MXLINSPACE, MXSYM, MXPOW, MXPRINT):"; color(white)
+
+' MXZEROS y MXPRINT
+ok = mxzeros(Z0(), 2, 3)
+print "Matriz de ceros MXZEROS(2,3) via MXPRINT:"
+ok = mxprint(Z0(), "0.0")
+if mxrows(Z0()) <> 2 or mxcols(Z0()) <> 3 or mxisum(Z0()) <> 0 then
+    print color(lightred); "  [!] ERROR en MXZEROS"; color(white) : errores = errores + 1
+end if
+
+' MXLINSPACE
+ok = mxlinspace(ls(), 0, 10, 5)
+print "Vector MXLINSPACE(0, 10, 5): "; ls(0); ", "; ls(1); ", "; ls(2); ", "; ls(3); ", "; ls(4)
+if mxrows(ls()) <> 5 or ls(0) <> 0 or ls(2) <> 5 or ls(4) <> 10 then
+    print color(lightred); "  [!] ERROR en MXLINSPACE"; color(white) : errores = errores + 1
+end if
+
+' MXSYM (matriz simétrica vs no simétrica)
+ok = mxdim(SymMat(), 3, 3)
+SymMat(0,0)=2 : SymMat(0,1)=-1 : SymMat(0,2)=0
+SymMat(1,0)=-1: SymMat(1,1)=2  : SymMat(1,2)=-1
+SymMat(2,0)=0 : SymMat(2,1)=-1 : SymMat(2,2)=2
+es_sim_ok = mxsym(SymMat())
+es_sim_A  = mxsym(A())
+print "MXSYM(SymMat) = "; es_sim_ok; " | MXSYM(A no simetrica) = "; es_sim_A
+if not es_sim_ok or es_sim_A then
+    print color(lightred); "  [!] ERROR en MXSYM"; color(white) : errores = errores + 1
+end if
+
+' MXPOW (A^0 = I2, A^2 = A * A)
+ok = mxpow(A(), 0, APow0())
+ok = mxpow(A(), 2, APow2())
+ok = mxprod(A(), A(), AProdA())
+print "MXPOW(A, 0) == I2 : "; mxequal(APow0(), I2()); " | MXPOW(A, 2) == A * A : "; mxequal(APow2(), AProdA())
+if not mxequal(APow0(), I2()) or not mxequal(APow2(), AProdA()) then
+    print color(lightred); "  [!] ERROR en MXPOW"; color(white) : errores = errores + 1
+end if
+print
+
+' MXOUTER y MXRESHAPE
+dim u_out() = {2, 3}
+dim v_out() = {4, 5, 6}
+ok = mxouter(u_out(), v_out(), MOut())
+print "Producto exterior MXOUTER({2,3}, {4,5,6}):"
+ok = mxprint(MOut())
+if mxrows(MOut()) <> 2 or mxcols(MOut()) <> 3 or MOut(0, 0) <> 8 or MOut(1, 2) <> 18 then
+    print color(lightred); "  [!] ERROR en MXOUTER"; color(white) : errores = errores + 1
+end if
+
+ok = mxreshape(MOut(), 3, 2, MResh())
+print "MXRESHAPE(2x3 -> 3x2):"
+ok = mxprint(MResh())
+if mxrows(MResh()) <> 3 or mxcols(MResh()) <> 2 or MResh(0, 0) <> 8 or MResh(2, 1) <> 18 then
+    print color(lightred); "  [!] ERROR en MXRESHAPE"; color(white) : errores = errores + 1
+end if
+
+' MXVANDER y MXCHOLESKY
+dim xv() = {1, 2, 3}
+ok = mxvander(xv(), 2, VMat())
+print "Matriz de Vandermonde MXVANDER({1,2,3}, grado 2):"
+ok = mxprint(VMat())
+if mxrows(VMat()) <> 3 or mxcols(VMat()) <> 3 or VMat(2, 2) <> 9 then
+    print color(lightred); "  [!] ERROR en MXVANDER"; color(white) : errores = errores + 1
+end if
+
+' SymMat ya es simétrica definida positiva (tridiagonal [2,-1,0; -1,2,-1; 0,-1,2])
+ok = mxcholesky(SymMat(), LChol())
+ok = mxtrans(LChol(), LTChol())
+ok = mxprod(LChol(), LTChol(), RecChol())
+print "Verificacion Cholesky L * L^T == SymMat : "; mxequal(SymMat(), RecChol())
+if not ok or not mxequal(SymMat(), RecChol()) then
+    print color(lightred); "  [!] ERROR en MXCHOLESKY"; color(white) : errores = errores + 1
+end if
+
+' MXJACOBI (Autovalores y Autovectores de matriz simétrica)
+ok = mxjacobi(SymMat(), eigVals(), eigVecs())
+print "Autovalores de SymMat (MXJACOBI): "; round(eigVals(0), 6); ", "; round(eigVals(1), 6); ", "; round(eigVals(2), 6)
+
+' Verificar ecuación fundamental A * V == V * diag(eigVals)
+ok = mxdiag(eigVals(), LambdaMat())
+ok = mxprod(SymMat(), eigVecs(), AV())
+ok = mxprod(eigVecs(), LambdaMat(), VLambda())
+print "Verificacion A * V == V * diag(lambda) : "; mxequal(AV(), VLambda())
+if not ok or abs(eigVals(0) - (2 + sqr(2))) > 0.0001 or not mxequal(AV(), VLambda()) then
+    print color(lightred); "  [!] ERROR en MXJACOBI"; color(white) : errores = errores + 1
+end if
+
+' ----------------------------------------------------------------------------
+' RESUMEN FINAL
+' ----------------------------------------------------------------------------
+print
+dt = round(timer - t0, 4)
+print color(lightcyan); string$(66, "="); color(white)
+if errores = 0 then
+    print color(lightgreen); "SUPER-TEST MATRICIAL COMPLETADO SIN ERRORES EN "; dt; " SEGUNDOS"; color(white)
+else
+    print color(lightred); "SUPER-TEST MATRICIAL FINALIZADO CON "; errores; " ERROR(ES) EN "; dt; " SEGUNDOS"; color(white)
+end if
+print color(lightcyan); string$(66, "="); color(white, black)
+
+beep
+end

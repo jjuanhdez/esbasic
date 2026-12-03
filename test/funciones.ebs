@@ -1,0 +1,31 @@
+'cls
+frase$ = "es>BASIC educativo"
+
+print "Longitud: "; len(frase$)
+print "Izquierda (8): "; left$(frase$, 8)
+print "Derecha (9): "; right$(frase$, 9)
+print "Mid (4, 5): "; mid$(frase$, 4, 5)
+print "Mid desde 10: "; mid$(frase$, 10)
+
+num$ = "42.75"
+n = val(num$)
+print "Val + 10 = "; (n + 10)
+print "Str$ = ["; str$(n); "]"
+print "Int(-3.7) = "; int(-3.7)
+print "Abs(-15.5) = "; abs(-15.5)
+
+dado = int(rnd(1) * 6) + 1
+print "Tirada de dado (1-6): "; dado
+end
+
+
+'Longitud: 18
+'Izquierda (8): es>BASIC
+'Derecha (9): educativo
+'Mid (4, 5): BASIC
+'Mid desde 10: educativo
+'Val + 10 = 52.75
+'Str$ = [42.75]
+'Int(-3.7) = -4
+'Abs(-15.5) = 15.5
+'Tirada de dado (1-6): 5

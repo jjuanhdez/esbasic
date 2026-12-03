@@ -1,0 +1,36 @@
+' Requiere esBASIC v0.8+
+
+sub saludar(persona$, veces)
+    local i, mensaje$
+    mensaje$ = "Hola, " & persona$ & "!"
+    for i = 1 to veces
+        print i; ": "; mensaje$
+    next
+end sub
+
+function factorial(n)
+    local subResultado
+    if n <= 1 then
+        factorial = 1
+        exit function
+    end if
+    subResultado = factorial(n - 1)
+    factorial = n * subResultado
+end function
+
+' Programa principal
+i = 999
+mensaje$ = "Variable global intacta"
+
+saludar "Mundo", 3
+print "Global i tras SUB: "; i; " | Global mensaje$: "; mensaje$
+print "5! = "; factorial(5)
+print "10! = "; factorial(10)
+end
+
+' 1: Hola, Mundo!
+' 2: Hola, Mundo!
+' 3: Hola, Mundo!
+'Global i tras SUB:  999 | Global mensaje$: Variable global intacta
+'5! =  120
+'10! =  3628800

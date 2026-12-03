@@ -1,0 +1,15 @@
+angulo = pi / 4   ' 45 grados en radianes
+
+print "sin(pi/4)  = "; sin(angulo)
+print "cos(pi/4)  = "; cos(angulo)
+print "tan(pi/4)  = "; tan(angulo)
+print "asin(1)    = "; asin(1); " (pi/2 = "; (pi / 2); ")"
+print "acos(0)    = "; acos(0)
+print "atan(1)    = "; atan(1)
+print "atan2(1,1) = "; atan2(1, 1)
+print
+
+print "log(euler) = "; log(euler)
+print "log10(1000)= "; log10(1000)
+print "exp(1)     = "; exp(1)
+print "log(8, 2)  = "; log(8, 2)

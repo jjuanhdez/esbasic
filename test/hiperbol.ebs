@@ -1,0 +1,25 @@
+'cls
+' 1. JOIN$: el inverso exacto de SPLIT (funciona tanto con cadenas como con números)
+csv$ = "Madrid,Barcelona,Valencia,Sevilla"
+split csv$, ",", ciudades$()
+print "Unido con ' -> ': "; join$(ciudades$(), " -> ")
+
+dim nums() = {10, 20, 30, 40}
+print "Numeros unidos  : "; join$(nums, " + "); " = "; sum(nums)
+print
+
+' 2. FORMAT$: formateo como cadena concatenable con &
+precio = 1250.5
+txt$ = "Importe formateado: " & format$(precio, "$#,##0.00")
+print txt$
+print "Con ceros a la izq: "; format$(42, "00000")
+print "Porcentaje        : "; format$(0.875, "0.0%")
+print
+
+' 3. Funciones hiperbólicas: SINH, COSH, TANH
+x = 1.0
+print "sinh(1) = "; round(sinh(x), 6)
+print "cosh(1) = "; round(cosh(x), 6)
+print "tanh(1) = "; round(tanh(x), 6)
+print "Identidad cosh^2(x) - sinh^2(x) = "; round(cosh(x) ^ 2 - sinh(x) ^ 2, 6)
+end

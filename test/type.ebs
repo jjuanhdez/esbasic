@@ -1,0 +1,27 @@
+type Punto
+    nombre$
+    x
+    y
+end type
+
+dim p1 as Punto
+p1.nombre$ = "Origen"
+p1.x = 10
+p1.y = 25
+
+dim p2 as Punto
+p2 = p1
+p2.nombre$ = "Destino"
+p2.x += 5
+
+print p1.nombre$; ": ("; p1.x; ", "; p1.y; ")"
+print p2.nombre$; ": ("; p2.x; ", "; p2.y; ")"
+
+dim ruta(2) as Punto
+ruta(0).nombre$ = "Inicio" : ruta(0).x = 0  : ruta(0).y = 0
+ruta(1).nombre$ = "Medio"  : ruta(1).x = 50 : ruta(1).y = 30
+ruta(2).nombre$ = "Fin"    : ruta(2).x = 100: ruta(2).y = 80
+
+for i = 0 to 2
+    print "Tramo "; i; " -> "; ruta(i).nombre$; " ["; ruta(i).x; ","; ruta(i).y; "]"
+next

@@ -1,0 +1,165 @@
+' ============================================================================
+' SUPER-TEST DE NÚMEROS RACIONALES EXACTOS - es>BASIC v0.8.3
+' ============================================================================
+
+cls
+t0 = timer
+
+print color(lightcyan); string$(64, "=")
+print color(yellow, blue); "     SUPER-TEST DE NUMEROS RACIONALES EXACTOS - es>BASIC      "; color(white, black)
+print color(lightcyan); string$(64, "="); color(white, black)
+print
+
+' ----------------------------------------------------------------------------
+' 1. LITERALES (3r), CONSTRUCTOR RAT(p, q), NORMALIZACIÓN Y PROPIEDADES
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Literales, Constructor RAT(p, q) y Normalizacion:"; color(white)
+a = 1/3r
+b = rat(1, 6)
+c = rat(-18, -24)          ' Simplificacion automatica y signos -> 3/4
+negDen = rat(6, -8)        ' Signo trasladado al numerador -> -3/4
+ceroNorm = rat(0, -9)      ' Cero normalizado -> 0/1 (formateado como 0)
+enteroRat = 12/4r          ' Denominador 1 -> 3
+
+print "a = 1/3r            = "; a
+print "b = rat(1, 6)       = "; b
+print "c = rat(-18, -24)   = "; c; "  (num="; num(c); ", den="; den(c); ", real="; real(c); ")"
+print "rat(6, -8)          = "; negDen; " | rat(0, -9) = "; ceroNorm; " | 12/4r = "; enteroRat
+print "Inverso rinv(c)     = "; rinv(c); " | rabs(-5/7r) = "; rabs(-5/7r)
+
+if num(c) <> 3 or den(c) <> 4 or abs(real(c) - 0.75) > 0.0001 then
+    print color(lightred); "  [!] ERROR en num, den o real de c"; color(white) : errores = errores + 1
+end if
+if num(negDen) <> -3 or den(negDen) <> 4 or num(ceroNorm) <> 0 or den(ceroNorm) <> 1 then
+    print color(lightred); "  [!] ERROR en normalizacion de signos o cero"; color(white) : errores = errores + 1
+end if
+if rinv(c) <> 4/3r or rabs(-5/7r) <> 5/7r or enteroRat <> 3r then
+    print color(lightred); "  [!] ERROR en rinv, rabs o simplificacion a entero"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 2. ARITMÉTICA EXACTA, UNARIOS Y POTENCIAS (POSITIVAS, CERO Y NEGATIVAS)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Aritmetica Exacta, Unarios y Potencias:"; color(white)
+sumaAB = a + b
+restaAB = a - b
+prodFrac = 2/3r * 9/4r
+divFrac = c / rat(9, 8)
+potPos = (2/3r) ^ 4
+potNeg = (2/3r) ^ -3
+potCero = (5/9r) ^ 0
+mixta = (2 + 1/3r) * 3
+
+print "1/3r + 1/6r         = "; sumaAB
+print "1/3r - 1/6r         = "; restaAB
+print "2/3r * 9/4r         = "; prodFrac; " | -c = "; (-c)
+print "(3/4r) / (9/8r)     = "; divFrac
+print "(2/3r) ^ 4          = "; potPos; " | (5/9r) ^ 0 = "; potCero
+print "(2/3r) ^ -3         = "; potNeg; "  (inverso elevado al cubo: 27/8)"
+print "Mixta (2 + 1/3r) * 3 = "; mixta
+
+if sumaAB <> 1/2r or restaAB <> 1/6r or prodFrac <> 3/2r or divFrac <> 2/3r then
+    print color(lightred); "  [!] ERROR en suma, resta, producto o division racional"; color(white) : errores = errores + 1
+end if
+if potPos <> 16/81r or potNeg <> 27/8r or potCero <> 1r or mixta <> 7r or (-c) <> -3/4r then
+    print color(lightred); "  [!] ERROR en potencias, unario o aritmetica mixta"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 3. PRECISIÓN EXACTA FRENTE A PUNTO FLOTANTE IEEE 754 Y 64 BITS (LONGINT)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Precision Exacta vs IEEE 754 y Enteros de 64 bits:"; color(white)
+f_float = 0.1 + 0.2
+f_rat   = 0.1r + 0.2r
+
+print "Punto flotante: 0.1 + 0.2 == 0.3   -> "; (f_float = 0.3)
+print "Racional exacto: 0.1r + 0.2r == 0.3r -> "; (f_rat = 0.3r); " (valor: "; f_rat; ")"
+
+' Suma telescopica: 1/(1*2) + 1/(2*3) + ... + 1/(99*100) = 99/100
+sumaTel = 0r
+for k = 1 to 99
+    sumaTel = sumaTel + rat(1, k * (k + 1))
+next
+print "Suma telescopica (99 terminos)     = "; sumaTel; " (exacto 99/100? "; (sumaTel = 99/100r); ")"
+
+' Prueba de denominador > 32 bits (Longint 64 bits)
+grande1 = rat(1, 1000000)
+grande2 = rat(1, 1000003)
+sumaGrande = grande1 + grande2
+print "Denominador > 32 bits              = "; sumaGrande
+
+if f_rat <> 0.3r or sumaTel <> 99/100r or num(sumaGrande) <> 2000003 or den(sumaGrande) <> 1000003000000 then
+    print color(lightred); "  [!] ERROR en precision exacta o aritmetica de 64 bits"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 4. SERIE ARMÓNICA EXACTA H(n) = 1 + 1/2 + 1/3 + ... + 1/n
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Serie Armonica Exacta H(n):"; color(white)
+h = 0r
+for n = 1 to 15
+    h = h + rat(1, n)
+next
+print "H(15) exacto  = "; h
+print "H(15) decimal = "; round(real(h), 8)
+
+if num(h) <> 1195757 or den(h) <> 360360 then
+    print color(lightred); "  [!] ERROR en calculo exacto de H(15)"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 5. APROXIMACIÓN RACIONAL POR FRACCIONES CONTINUAS (RAT(x))
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Aproximacion Racional por Fracciones Continuas:"; color(white)
+approxPi  = rat(pi)
+approxE   = rat(euler)
+approxNeg = rat(-0.125)
+approxPer = rat(1 / 3)
+
+print "rat(pi)     = "; approxPi;  "  (error: "; abs(pi - real(approxPi)); ")"
+print "rat(euler)  = "; approxE;   "  (error: "; abs(euler - real(approxE)); ")"
+print "rat(-0.125) = "; approxNeg; " | rat(1/3) = "; approxPer
+
+if abs(pi - real(approxPi)) > 0.00000001 or approxNeg <> -1/8r or approxPer <> 1/3r then
+    print color(lightred); "  [!] ERROR en aproximacion por fracciones continuas"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 6. RELACIONES DE ORDEN (<, <=, >, >=, =, <>)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Operadores Relacionales con Fracciones:"; color(white)
+' 355 / 113 ˜ 3.14159292 (aproximación de Zu Chongzhi, por exceso)
+'  22 / 7   ˜ 3.14285714 (aproximación de Arquímedes, mayor que 355/113)
+print "355/113r < 22/7r  -> "; (355/113r < 22/7r)
+print "2/3r < 3/4r       -> "; (2/3r < 3/4r)
+print "2/4r = 1/2r       -> "; (2/4r = 1/2r)
+print "1/3r <> 0.333333r -> "; (1/3r <> 0.333333r)
+print "3/4r <= 3/4r      -> "; (3/4r <= 3/4r); " | 3/4r >= 1/2r -> "; (3/4r >= 1/2r)
+
+if not (355/113r < 22/7r) or not (2/3r < 3/4r) or not (2/4r = 1/2r) or not (1/3r <> 0.333333r) then
+    print color(lightred); "  [!] ERROR en operadores relacionales racionales"; color(white) : errores = errores + 1
+end if
+if not (3/4r <= 3/4r) or not (3/4r >= 1/2r) then
+    print color(lightred); "  [!] ERROR en operadores <= o >= racionales"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' RESUMEN FINAL
+' ----------------------------------------------------------------------------
+dt = round(timer - t0, 4)
+print color(lightcyan); string$(66, "="); color(white)
+if errores = 0 then
+    print color(lightgreen); "SUPER-TEST DE RACIONALES COMPLETADO SIN ERRORES EN "; dt; " SEGUNDOS"; color(white)
+else
+    print color(lightred); "SUPER-TEST DE RACIONALES FINALIZADO CON "; errores; " ERROR(ES) EN "; dt; " SEGUNDOS"; color(white)
+end if
+print color(lightcyan); string$(66, "="); color(white, black)
+
+beep
+end

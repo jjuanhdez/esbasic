@@ -1,0 +1,170 @@
+' ============================================================================
+' SUPER-TEST DE DICCIONARIOS CLAVE-VALOR - es>BASIC v0.8.3
+' ============================================================================
+
+cls
+t0 = timer
+
+print color(lightcyan); string$(64, "=")
+print color(yellow, blue); "      SUPER-TEST DE DICCIONARIOS CLAVE-VALOR - es>BASIC         "; color(white, black)
+print color(lightcyan); string$(64, "="); color(white, black)
+print
+
+' ----------------------------------------------------------------------------
+' 1. CREACIÓN Y ALMACENAMIENTO DE TIPOS HETEROGÉNEOS (DSET / DGET / DGET$)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Creacion y Almacenamiento de Tipos Heterogeneos:"; color(white)
+dict perfil
+
+dset perfil, "nombre", "Elena Jimenez"
+dset perfil, "ciudad", "Salamanca"
+dset perfil, "edad", 29
+dset perfil, "activo", true
+dset perfil, "impedancia", 3 + 4i
+dset perfil, "proporcion", 3/4r
+
+print "Total de claves almacenadas (DLEN) : "; dlen(perfil)
+print "Nombre (DGET$)                     : "; dget$(perfil, "nombre")
+print "Edad (DGET)                        : "; dget(perfil, "edad")
+print "Complejo guardado (DGET)           : "; dget(perfil, "impedancia")
+print "Racional guardado (DGET)           : "; dget(perfil, "proporcion")
+print "Racional formateado (DGET$)        : "; dget$(perfil, "proporcion")
+
+if dlen(perfil) <> 6 or dget$(perfil, "nombre") <> "Elena Jimenez" or dget(perfil, "edad") <> 29 then
+    print color(lightred); "  [!] ERROR en DSET, DLEN, DGET$ o DGET"; color(white) : errores = errores + 1
+end if
+if abs(dget(perfil, "proporcion") - 0.75) > 0.0001 or cabs(dget(perfil, "impedancia") - (3 + 4i)) > 0.0001 then
+    print color(lightred); "  [!] ERROR al recuperar racional o complejo desde diccionario"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 2. CONSULTAS DE EXISTENCIA (DHAS / KEYEXISTS) Y VALORES POR DEFECTO
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Consultas DHAS / KEYEXISTS y Valores por Defecto:"; color(white)
+print "Existe 'ciudad' (DHAS)?        : "; dhas(perfil, "ciudad")
+print "Existe 'ciudad' (KEYEXISTS)?   : "; keyexists(perfil, "ciudad")
+print "Existe 'telefono'?             : "; dhas(perfil, "telefono")
+print "Telefono (defecto$)            : "; dget$(perfil, "telefono", "No disponible")
+print "Puntos (defecto num)           : "; dget(perfil, "puntos", 100)
+
+if not dhas(perfil, "ciudad") or not keyexists(perfil, "ciudad") or dhas(perfil, "telefono") then
+    print color(lightred); "  [!] ERROR en DHAS o KEYEXISTS"; color(white) : errores = errores + 1
+end if
+if dget$(perfil, "telefono", "No disponible") <> "No disponible" or dget(perfil, "puntos", 100) <> 100 then
+    print color(lightred); "  [!] ERROR en valores por defecto de DGET$ / DGET"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 3. EXTRACCIÓN DE CLAVES (DKEYS) Y RECORRIDO CON FOR ... IN
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Recorrido de Claves (DKEYS + FOR ... IN):"; color(white)
+dkeys perfil, claves$()
+for k$ in claves$
+    print "  * "; k$; tab(18); "=> "; dget$(perfil, k$)
+next
+
+if (ubound(claves$) + 1) <> 6 then
+    print color(lightred); "  [!] ERROR en DKEYS (cantidad de claves incorrecta)"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 4. ACTUALIZACIÓN, ELIMINACIÓN DE CLAVE (DDEL) Y VACIADO (DCLEAR)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Actualizacion, DDEL, DCLEAR y Reinicio con DICT:"; color(white)
+dset perfil, "edad", 30
+print "Edad actualizada a   : "; dget(perfil, "edad")
+
+ddel perfil, "activo"
+ddel perfil, "clave_inexistente"
+print "Tras DDEL 'activo' -> DLEN = "; dlen(perfil); " | DHAS('activo') = "; dhas(perfil, "activo")
+
+if dget(perfil, "edad") <> 30 or dlen(perfil) <> 5 or dhas(perfil, "activo") then
+    print color(lightred); "  [!] ERROR en actualizacion o DDEL"; color(white) : errores = errores + 1
+end if
+
+dclear perfil
+print "Tras DCLEAR        -> DLEN = "; dlen(perfil)
+
+dkeys perfil, vacias$()
+print "Claves tras DCLEAR : "; (ubound(vacias$) + 1); " elementos"
+if dlen(perfil) <> 0 or (ubound(vacias$) + 1) <> 0 then
+    print color(lightred); "  [!] ERROR en DCLEAR o DKEYS sobre diccionario vacio"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 5. ESTRÉS DE TABLA HASH, COLISIONES Y RE-HASH AL BORRAR (TOMBSTONE-FREE)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Estres de Colisiones Hash y Re-hash tras DDEL (40 claves):"; color(white)
+dict cache
+for i = 1 to 40
+    dset cache, "item_" + str$(i), i * 10
+next
+print "Insertadas 40 claves -> DLEN = "; dlen(cache)
+
+' Borrar las 20 claves pares para forzar reubicacion de clusters en MapT
+for i = 2 to 40 step 2
+    ddel cache, "item_" + str$(i)
+next
+print "Borradas 20 pares    -> DLEN = "; dlen(cache)
+
+' Verificar que todas las impares siguen accesibles con su valor exacto
+fallos_hash = 0
+for i = 1 to 39 step 2
+    if not dhas(cache, "item_" + str$(i)) or dget(cache, "item_" + str$(i)) <> i * 10 then
+        fallos_hash = fallos_hash + 1
+    end if
+next
+print "Claves impares verificadas intactas: "; (20 - fallos_hash); "/20"
+
+if dlen(cache) <> 20 or fallos_hash > 0 then
+    print color(lightred); "  [!] ERROR en colisiones o re-hash de DDEL"; color(white) : errores = errores + 1
+end if
+
+' Reiniciar diccionario existente llamando DICT de nuevo
+dict cache
+print "Tras reiniciar con DICT cache -> DLEN = "; dlen(cache)
+if dlen(cache) <> 0 then
+    print color(lightred); "  [!] ERROR al reinicializar diccionario con DICT"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 6. MÚLTIPLES DICCIONARIOS SIMULTÁNEOS (TABLA DE TRADUCCIÓN)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Multiples Diccionarios Simultaneos:"; color(white)
+dict colores_es
+
+dset colores_es, "red", "Rojo"
+dset colores_es, "green", "Verde"
+dset colores_es, "blue", "Azul"
+
+dim consulta$() = {"red", "blue", "yellow"}
+for c$ in consulta$
+    print "  "; c$; " -> "; dget$(colores_es, c$, "[sin traduccion]")
+next
+
+if dget$(colores_es, "green") <> "Verde" or dget$(colores_es, "yellow", "N/A") <> "N/A" then
+    print color(lightred); "  [!] ERROR en diccionario secundario"; color(white) : errores = errores + 1
+end if
+
+erase claves$, vacias$, consulta$
+print
+
+' ----------------------------------------------------------------------------
+' RESUMEN FINAL
+' ----------------------------------------------------------------------------
+dt = round(timer - t0, 4)
+print color(lightcyan); string$(66, "="); color(white)
+if errores = 0 then
+    print color(lightgreen); "SUPER-TEST DE DICCIONARIOS COMPLETADO SIN ERRORES EN "; dt; " SEGUNDOS"; color(white)
+else
+    print color(lightred); "SUPER-TEST DE DICCIONARIOS FINALIZADO CON "; errores; " ERROR(ES) EN "; dt; " SEGUNDOS"; color(white)
+end if
+print color(lightcyan); string$(66, "="); color(white, black)
+
+beep
+end

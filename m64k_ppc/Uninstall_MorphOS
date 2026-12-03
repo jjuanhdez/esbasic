@@ -1,0 +1,25 @@
+.key ""
+.bra {
+.ket }
+
+Echo "======================================================"
+Echo "  Desinstalando es>BASIC de MorphOS..."
+Echo "======================================================"
+
+If EXISTS "SYS:C/esBASIC"
+    Delete "SYS:C/esBASIC" FORCE
+    Echo "[OK] Eliminado SYS:C/esBASIC"
+EndIf
+
+If EXISTS "SYS:Utilities/esBASIC"
+    Delete "SYS:Utilities/esBASIC" ALL FORCE
+    Echo "[OK] Eliminada carpeta SYS:Utilities/esBASIC"
+EndIf
+
+If EXISTS "SYS:Prefs/Ambient/filetypes/text/x-esbasic"
+    Delete "SYS:Prefs/Ambient/filetypes/text/x-esbasic" FORCE
+    Echo "[OK] Eliminada asociacion MIME de Ambient"
+EndIf
+
+Echo ""
+Echo "[LISTO] es>BASIC desinstalado correctamente."

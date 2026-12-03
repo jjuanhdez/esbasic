@@ -1,0 +1,20 @@
+'cls
+dim primos(4)
+for i = 0 to 4
+    read primos(i)
+next
+
+print "Primos leidos desde DATA: "; join$(primos(), ", ")
+
+restore constantes
+read nombre_pi$, valor_pi, fraccion_exacta, complejo_z
+print nombre_pi$; " = "; valor_pi; " | Racional: "; fraccion_exacta; " | Complejo: "; complejo_z
+
+restore
+read primer_primo
+print "Tras RESTORE global, primer elemento: "; primer_primo
+end
+
+data 2, 3, 5, 7, 11
+constantes:
+data "PI aproximado", 3.14159, 355/113r, 2+3i

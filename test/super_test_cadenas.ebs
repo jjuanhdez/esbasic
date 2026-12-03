@@ -1,0 +1,148 @@
+' ============================================================================
+' SUPER-TEST DE CADENAS, TOKENIZACIÓN Y FORMATEO - es>BASIC v0.8.3
+' ============================================================================
+
+cls
+t0 = timer
+errores = 0
+
+print color(lightcyan); string$(68, "=")
+print color(yellow, blue); "       SUITE COMPLETA DE CADENAS Y TEXTO - es>BASIC   "; color(white, black)
+print color(lightcyan); string$(68, "="); color(white, black)
+print
+
+' ----------------------------------------------------------------------------
+' 1. CONCATENACIÓN (&, &=), LONGITUD (LEN), VACÍO (EMPTY) Y REPETICIÓN
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Concatenacion, Longitud, Vacio y Repeticion:"; color(white)
+saludo$ = "Hola"
+saludo$ &= " mundo"
+saludo$ &= " desde es>BASIC!"
+print "Cadena           : "; saludo$
+print "Longitud         : "; len(saludo$); " caracteres"
+print "empty(\"\")        : "; empty(""); " | empty(saludo$): "; empty(saludo$)
+print "string$(4, 'ab') : ["; string$(4, "ab"); "] | space$(5): ["; space$(5); "]"
+
+if len(saludo$) <> 26 or not empty("") or empty(saludo$) or string$(4, "ab") <> "abababab" or len(space$(5)) <> 5 then
+    print color(lightred); "  [!] ERROR en concatenacion, len, empty, string$ o space$"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 2. EXTRACCIÓN CLÁSICA (LEFT$, RIGHT$, MID$) Y REBANADO (SLICE$)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Extraccion (LEFT$, RIGHT$, MID$) y Rebanado (SLICE$):"; color(white)
+codigo$ = "EBS-2026-ESP"
+print "Cadena base      : "; codigo$
+print "left$(3)         : "; left$(codigo$, 3); " | right$(3)  : "; right$(codigo$, 3)
+print "mid$(5, 4)       : "; mid$(codigo$, 5, 4); " | mid$(10)   : "; mid$(codigo$, 10)
+print "slice$(5, 8)     : "; slice$(codigo$, 5, 8); " | slice$(-3) : "; slice$(codigo$, -3); " | slice$(10): "; slice$(codigo$, 10)
+
+if left$(codigo$, 3) <> "EBS" or right$(codigo$, 3) <> "ESP" or mid$(codigo$, 5, 4) <> "2026" then
+    print color(lightred); "  [!] ERROR en left$, right$ o mid$"; color(white) : errores = errores + 1
+end if
+if slice$(codigo$, 5, 8) <> "2026" or slice$(codigo$, -3) <> "ESP" or slice$(codigo$, 10) <> "ESP" then
+    print color(lightred); "  [!] ERROR en slice$"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 3. BÚSQUEDA DIRECTA E INVERSA (INSTR, RINSTR), REEMPLAZO Y LIMPIEZA
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Busqueda (INSTR / RINSTR), Reemplazo y Limpieza:"; color(white)
+crudo$ = "   Aprender BASIC es muy divertido y BASIC es educativo   "
+limpio$ = trim$(crudo$)
+p_primera = instr(limpio$, "BASIC")
+p_segunda = instr(p_primera + 1, limpio$, "BASIC")
+p_ultima  = rinstr(limpio$, "BASIC")
+
+print "trim$            : ["; limpio$; "]"
+print "ltrim$ / rtrim$  : ["; ltrim$("  hola  "); "] / ["; rtrim$("  hola  "); "]"
+print "ucase$ / lcase$  : "; ucase$("ed>Basic"); " / "; lcase$("ES>BASIC")
+print "instr 1a / 2a    : "; p_primera; " / "; p_segunda; " | rinstr (ultima): "; p_ultima
+print "replace$ global  : "; replace$("uno-dos-uno-tres", "uno", "1")
+
+if limpio$ <> "Aprender BASIC es muy divertido y BASIC es educativo" or p_primera <> 10 or p_segunda <> 35 or p_ultima <> 35 then
+    print color(lightred); "  [!] ERROR en trim$, instr o rinstr"; color(white) : errores = errores + 1
+end if
+if replace$("uno-dos-uno-tres", "uno", "1") <> "1-dos-1-tres" or ucase$("ed>Basic") <> "ES>BASIC" then
+    print color(lightred); "  [!] ERROR en replace$, ucase$ o lcase$"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 4. TOKENIZACIÓN (WORD$, TOKEN$) Y COLECCIONES (SPLIT, JOIN$)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Tokenizacion (WORD$, TOKEN$) y Arrays (SPLIT, JOIN$):"; color(white)
+frase$ = "   Uno    Dos   Tres   Cuatro   "
+csv$ = "Madrid;Barcelona;;Sevilla"
+print "word$(frase$, 3)     : "; word$(frase$, 3)
+print "token$(csv$, 2, ';') : "; token$(csv$, 2, ";"); " | campo 3 vacio: ["; token$(csv$, 3, ";"); "] | campo 4: "; token$(csv$, 4, ";")
+
+split csv$, ";", ciudades$()
+print "SPLIT ';' -> elementos: "; (ubound(ciudades$) + 1); " | JOIN$('|'): "; join$(ciudades$(), "|")
+
+split "ABC", "", letras$()
+print "SPLIT ''  -> letras   : "; join$(letras$(), "-")
+
+dim nums_str() = {10, 20, 30}
+print "JOIN$ numerico        : "; join$(nums_str(), " + ")
+
+if word$(frase$, 3) <> "Tres" or token$(csv$, 3, ";") <> "" or token$(csv$, 4, ";") <> "Sevilla" then
+    print color(lightred); "  [!] ERROR en word$ o token$"; color(white) : errores = errores + 1
+end if
+if (ubound(ciudades$) + 1) <> 4 or join$(ciudades$(), ";") <> csv$ or join$(letras$(), "-") <> "A-B-C" then
+    print color(lightred); "  [!] ERROR en split o join$"; color(white) : errores = errores + 1
+end if
+erase ciudades$, letras$, nums_str
+print
+
+' ----------------------------------------------------------------------------
+' 5. ASCII, CONVERSIONES NUMÉRICAS Y BASES (ASC, CHR$, VAL, STR$, BASE$, BIN$, HEX$, OCT$)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " ASCII, Conversiones y Bases Numericas (BASE$ 2..36):"; color(white)
+numVal = val("123.45") + 10
+print "asc('A') = "; asc("A"); " | chr$(65) = "; chr$(65); " | val('123.45')+10 = "; numVal
+print "255 -> BIN$: "; bin$(255, 8); " | HEX$: "; hex$(255, 4); " | OCT$: "; oct$(255, 4)
+print "base$(255, 16, 4) = "; base$(255, 16, 4); " | base$(1295, 36) = "; base$(1295, 36); " | base$(-42, 2) = "; base$(-42, 2)
+
+if asc("A") <> 65 or chr$(65) <> "A" or abs(numVal - 133.45) > 0.0001 then
+    print color(lightred); "  [!] ERROR en asc, chr$ o val"; color(white) : errores = errores + 1
+end if
+if bin$(255, 8) <> "11111111" or hex$(255, 4) <> "00FF" or base$(1295, 36) <> "ZZ" or base$(-42, 2) <> "-101010" then
+    print color(lightred); "  [!] ERROR en bin$, hex$ o base$"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 6. FORMATEO NUMÉRICO (FORMAT$), ESCAPES Y PRINT USING
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Formateo (FORMAT$), Secuencias de Escape y PRINT USING:"; color(white)
+fmt1$ = format$(3.14159, "0.00")
+fmt2$ = format$(7.5, "0.000")
+fmt3$ = format$(-2.6, "0")
+print "format$(3.14159, '0.00') = "; fmt1$; " | format$(7.5, '0.000') = "; fmt2$; " | format$(-2.6, '0') = "; fmt3$
+print "Escapes -> Linea 1\n\tLinea 2 con tabulador y comillas: \"dobles\" y \'simples\'"
+print using "Importe total: $$#,###.##"; 1250.5
+print using "Codigo fijo  : \\        \\"; "ESBASIC"
+print using "Codigo fijo  : &"; "ESBASIC"
+
+if fmt1$ <> "3.14" or fmt2$ <> "7.500" or fmt3$ <> "-3" then
+    print color(lightred); "  [!] ERROR en format$"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' RESUMEN FINAL
+' ----------------------------------------------------------------------------
+dt = round(timer - t0, 4)
+print color(lightcyan); string$(68, "="); color(white)
+if errores = 0 then
+    print color(lightgreen); "SUPER-TEST DE CADENAS COMPLETADO SIN ERRORES EN "; dt; " SEGUNDOS"; color(white)
+else
+    print color(lightred); "SUPER-TEST DE CADENAS FINALIZADO CON "; errores; " ERROR(ES) EN "; dt; " SEGUNDOS"; color(white)
+end if
+print color(lightcyan); string$(68, "="); color(white, black)
+
+beep
+end

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=0.8.4
+Type=Application
+Name=es>BASIC
+GenericName=Intérprete BASIC
+Comment=Intérprete de scripts BASIC con álgebra matricial, complejos y racionales
+Exec=esbasic %f
+Icon=esbasic
+Terminal=true
+Categories=Development;IDE;ConsoleOnly;
+MimeType=text/x-esbasic;
+Keywords=BASIC;interpreter;math;matrix;script;

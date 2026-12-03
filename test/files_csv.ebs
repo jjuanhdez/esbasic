@@ -1,0 +1,21 @@
+' 1. Escribir datos en disco
+open "alumnos.csv" for output as #1
+print #1, "Ana,9.5"
+print #1, "Luis,7.8"
+close #1
+
+' 2. Añadir una línea más con APPEND
+open "alumnos.csv" for append as #1
+print #1, "Elena,10.0"
+close #1
+
+' 3. Leer y procesar hasta EOF(1)
+open "alumnos.csv" for input as #1
+while not eof(1)
+    input #1, nombre$, nota
+    print "Alumno: "; nombre$; " | Nota: "; nota
+wend
+close #1
+
+' 4. Limpiar archivo temporal
+if fileexists("alumnos.csv") then kill "alumnos.csv"

@@ -1,0 +1,71 @@
+.key ""
+.bra {
+.ket }
+
+Echo "======================================================"
+Echo "  Instalando es>BASIC en MorphOS..."
+Echo "======================================================"
+
+; 1. Copiar binario ejecutable a SYS:C/
+If EXISTS "esBASIC"
+    Copy "esBASIC" "SYS:C/esBASIC" CLONE
+    Protect "SYS:C/esBASIC" +rwed
+    Echo "[OK] Binario instalado en SYS:C/esBASIC"
+Else
+    Echo "[ERROR] No se encuentra el binario esBASIC en esta carpeta."
+    Quit 20
+EndIf
+
+; 2. Copiar documentacion y ejemplos a SYS:Utilities/esBASIC/
+If NOT EXISTS "SYS:Utilities/esBASIC"
+    MakeDir "SYS:Utilities/esBASIC"
+EndIf
+
+If EXISTS "esBASIC.guide"
+    Copy "esBASIC.guide" "SYS:Utilities/esBASIC/" CLONE
+    If EXISTS "esBASIC.guide.info"
+        Copy "esBASIC.guide.info" "SYS:Utilities/esBASIC/" CLONE
+    EndIf
+EndIf
+
+If EXISTS "BASIC_MANUAL.TXT"
+    Copy "BASIC_MANUAL.TXT" "SYS:Utilities/esBASIC/" CLONE
+EndIf
+
+If EXISTS "README.md"
+    Copy "README.md" "SYS:Utilities/esBASIC/" CLONE
+EndIf
+
+If EXISTS "test"
+    If NOT EXISTS "SYS:Utilities/esBASIC/test"
+        MakeDir "SYS:Utilities/esBASIC/test"
+    EndIf
+    Copy "test/#?" "SYS:Utilities/esBASIC/test/" ALL CLONE
+EndIf
+
+; 3. Registrar tipo MIME en Ambient para ejecutar ficheros .ebs con doble clic
+If NOT EXISTS "SYS:Prefs/Ambient/filetypes"
+    MakeDir "SYS:Prefs/Ambient/filetypes"
+EndIf
+If NOT EXISTS "SYS:Prefs/Ambient/filetypes/text"
+    MakeDir "SYS:Prefs/Ambient/filetypes/text"
+EndIf
+
+Echo >"SYS:Prefs/Ambient/filetypes/text/x-esbasic" "AMTD"
+Echo >>"SYS:Prefs/Ambient/filetypes/text/x-esbasic" "1"
+Echo >>"SYS:Prefs/Ambient/filetypes/text/x-esbasic" "Type text/x-esbasic"
+Echo >>"SYS:Prefs/Ambient/filetypes/text/x-esbasic" "Name Script de es>BASIC"
+Echo >>"SYS:Prefs/Ambient/filetypes/text/x-esbasic" "Match"
+Echo >>"SYS:Prefs/Ambient/filetypes/text/x-esbasic" " Name #?.ebs"
+Echo >>"SYS:Prefs/Ambient/filetypes/text/x-esbasic" " End"
+Echo >>"SYS:Prefs/Ambient/filetypes/text/x-esbasic" "Action"
+Echo >>"SYS:Prefs/Ambient/filetypes/text/x-esbasic" " Name Ejecutar con es>BASIC"
+Echo >>"SYS:Prefs/Ambient/filetypes/text/x-esbasic" " Event DoubleClick"
+Echo >>"SYS:Prefs/Ambient/filetypes/text/x-esbasic" " Command AMIGADOS SYS:C/esBASIC %sp"
+Echo >>"SYS:Prefs/Ambient/filetypes/text/x-esbasic" " Flag cd source"
+Echo >>"SYS:Prefs/Ambient/filetypes/text/x-esbasic" " End"
+Echo >>"SYS:Prefs/Ambient/filetypes/text/x-esbasic" "End"
+
+Echo "[OK] Tipo MIME .ebs registrado en Ambient."
+Echo ""
+Echo "[LISTO] es>BASIC instalado. Puedes ejecutarlo desde Shell: esBASIC archivo.ebs"

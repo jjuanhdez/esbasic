@@ -1,0 +1,6 @@
+' It doesn't get much simpler than this!
+print "Hello World!"
+
+print "Hello" & " World!"
+print "Hello" ;
+print " World!"

@@ -1,0 +1,40 @@
+'cls
+print "Cargando";
+for i = 1 to 3
+    sleep 400
+    print ".";
+next
+print
+print
+
+' Zonas con coma, TAB y SPACE/SPC
+print "Nombre", "Edad", "Ciudad"
+print "------", "----", "------"
+print "Ana"; tab(17); 24; space(12); "Madrid"
+print "Luis", 31, "Valencia"
+print
+
+' INPUT con prompt y varias variables
+input "Introduce tu nombre: ", nombre$
+input "Introduce dos numeros separados por coma"; a, b
+print "Hola " & nombre$ & ", la suma es "; (a + b)
+
+print "Pulsa una tecla para terminar..."
+sleep
+print
+
+' Operadores compuestos y PRINT USING
+x = 10
+x++
+x += 5
+x *= 2
+print "x = "; x   ' ((10 + 1) + 5) * 2 = 32
+
+saludo$ = "Hola"
+saludo$ &= " Mundo!"
+print saludo$
+
+fmt$ = "$$#,###.##"
+precio = 1250.5
+print using fmt$; precio
+print using "**####.##"; 45.8

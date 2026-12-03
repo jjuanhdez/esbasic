@@ -1,0 +1,16 @@
+cls
+X = 42
+NOMBRE$ = "ANA"
+print "ANTES DE CLEAR: "; NOMBRE$; " = "; X
+
+clear
+print "DESPUES DE CLEAR: X = " & str$(X)
+
+inverse
+print " TEXTO EN VIDEO INVERSO "
+normal
+print "TEXTO NORMAL DE NUEVO"
+
+if X = 0 then inverse
+print "FIN"
+normal

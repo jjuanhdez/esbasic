@@ -1,0 +1,153 @@
+' ============================================================================
+' SUPER-TEST DE MATEMÁTICAS, TRIGONOMETRÍA E IEEE 754 - es>BASIC v0.8.3
+' ============================================================================
+
+cls
+t0 = timer
+errores = 0
+
+print color(lightcyan); string$(68, "=")
+print color(yellow, blue); "   SUITE COMPLETA DE MATEMATICAS E IEEE 754 - es>BASIC      "; color(white, black)
+print color(lightcyan); string$(68, "="); color(white, black)
+print
+
+' ----------------------------------------------------------------------------
+' 1. CONSTANTES MATEMÁTICAS PREDEFINIDAS
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Constantes Predefinidas (PI, TAU, EULER, EPSILON):"; color(white)
+print "pi      = "; pi
+print "tau     = "; tau; " (2*pi = "; (2 * pi); ")"
+print "euler   = "; euler
+print "epsilon = "; epsilon
+
+if abs(tau - 2 * pi) > 0.0000001 or abs(pi - 3.14159265) > 0.0001 or abs(euler - 2.71828182) > 0.0001 or epsilon <= 0 then
+    print color(lightred); "  [!] ERROR en constantes matematicas predefinidas"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 2. OPERADORES ARITMÉTICOS, PRECEDENCIA Y RESTO FLOTANTE (REMAINDER)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Operadores Aritmeticos (^, **, \, DIV, MOD, %, REMAINDER):"; color(white)
+potAsoc = 2 ^ 3 ^ 2
+potStar = 3 ** 4
+divEnt1 = 17 \ 5
+divEnt2 = 17 div 5
+mod1    = 17 mod 5
+mod2    = 17 % 5
+prec    = 10 + 7 \ 2
+remVal  = remainder(7.5, 2.1)
+
+print "Potencia (2 ^ 3 ^ 2)      = "; potAsoc; " | 3 ** 4 = "; potStar
+print "Div. entera: 17 \ 5       = "; divEnt1; " | 17 div 5 = "; divEnt2
+print "Modulo: 17 mod 5          = "; mod1; " | 17 % 5   = "; mod2
+print "Precedencia (10 + 7 \ 2)  = "; prec
+print "Resto flotante (7.5, 2.1) = "; round(remVal, 4)
+
+if potAsoc <> 512 or potStar <> 81 or divEnt1 <> 3 or divEnt2 <> 3 or mod1 <> 2 or mod2 <> 2 or prec <> 13 then
+    print color(lightred); "  [!] ERROR en operadores aritmeticos o precedencia"; color(white) : errores = errores + 1
+end if
+if abs(remVal - 1.2) > 0.0001 then
+    print color(lightred); "  [!] ERROR en remainder(7.5, 2.1)"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 3. RAÍCES, VALOR ABSOLUTO, SIGNO Y EXTREMOS (SQR, SQRT, ABS, SGN, MIN, MAX)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Raices, Valor Absoluto, Signo y Extremos:"; color(white)
+print "sqr(144) = "; sqr(144); " | sqrt(2) = "; round(sqrt(2), 6)
+print "abs(-42.5) = "; abs(-42.5); " | sgn(-15) = "; sgn(-15); " | sgn(0) = "; sgn(0); " | sgn(9) = "; sgn(9)
+print "min(12, -5, 8, 3) = "; min(12, -5, 8, 3); " | max(12, -5, 8, 3) = "; max(12, -5, 8, 3)
+
+if sqr(144) <> 12 or abs(sqrt(2) - 1.41421356) > 0.0001 or abs(-42.5) <> 42.5 then
+    print color(lightred); "  [!] ERROR en sqr, sqrt o abs"; color(white) : errores = errores + 1
+end if
+if sgn(-15) <> -1 or sgn(0) <> 0 or sgn(9) <> 1 or min(12, -5, 8, 3) <> -5 or max(12, -5, 8, 3) <> 12 then
+    print color(lightred); "  [!] ERROR en sgn, min o max"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 4. REDONDEO Y PARTE FRACCIONARIA (INT, FLOOR, CEIL, FIX, FRAC, ROUND)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Redondeo y Parte Fraccionaria (INT, FLOOR, CEIL, FIX, FRAC, ROUND):"; color(white)
+x = -3.75
+y = 3.14159
+print "x = -3.75 -> int = "; int(x); " | floor = "; floor(x); " | ceil = "; ceil(x); " | fix = "; fix(x); " | frac = "; frac(x)
+print "round(3.14159) = "; round(y); " | round(3.14159, 3) = "; round(y, 3)
+print "Redondeo simetrico (.5): round(2.5) = "; round(2.5); " | round(-2.5) = "; round(-2.5)
+
+if int(x) <> -4 or floor(x) <> -4 or ceil(x) <> -3 or fix(x) <> -3 or abs(frac(x) + 0.75) > 0.0001 then
+    print color(lightred); "  [!] ERROR en int, floor, ceil, fix o frac"; color(white) : errores = errores + 1
+end if
+if round(y) <> 3 or abs(round(y, 3) - 3.142) > 0.0001 or round(2.5) <> 3 or round(-2.5) <> -3 then
+    print color(lightred); "  [!] ERROR en round"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 5. TRIGONOMETRÍA DIRECTA E INVERSA (SIN, COS, TAN, ASIN, ACOS, ATN/ATAN, ATAN2)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Trigonometria Directa e Inversa (Radianes):"; color(white)
+ang = pi / 6
+print "sin(pi/6)  = "; round(sin(ang), 4); " | cos(pi/6) = "; round(cos(ang), 4); " | tan(pi/6) = "; round(tan(ang), 4)
+print "asin(0.5)  = "; round(asin(0.5), 4); " (pi/6 = "; round(pi / 6, 4); ")"
+print "acos(0.5)  = "; round(acos(0.5), 4); " (pi/3 = "; round(pi / 3, 4); ")"
+print "atan(1)    = "; round(atan(1), 4);   " | atn(1) = "; round(atn(1), 4)
+print "atan2(1,-1)= "; round(atan2(1, -1), 4); " (3*pi/4 = "; round(3 * pi / 4, 4); ")"
+
+if abs(sin(ang) - 0.5) > 0.0001 or abs(asin(0.5) - pi / 6) > 0.0001 or abs(acos(0.5) - pi / 3) > 0.0001 then
+    print color(lightred); "  [!] ERROR en sin, asin o acos"; color(white) : errores = errores + 1
+end if
+if abs(atan(1) - atn(1)) > 0.000001 or abs(atan2(1, -1) - 3 * pi / 4) > 0.0001 then
+    print color(lightred); "  [!] ERROR en atan, atn o atan2"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 6. EXPONENCIALES, LOGARITMOS, TANH Y AZAR (EXP, LOG, LN, LOG10, TANH, RND)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Exponenciales, Logaritmos, TANH y Azar:"; color(white)
+print "exp(1)        = "; exp(1)
+print "log(euler)    = "; log(euler); " | ln(euler) = "; ln(euler)
+print "log10(1000)   = "; log10(1000); " | log(8, 2) = "; log(8, 2)
+print "tanh(0) = "; tanh(0); " | tanh(50) = "; tanh(50); " | tanh(-50) = "; tanh(-50)
+rAzar = rnd
+print "rnd           = "; round(rAzar, 4); " | rnd(1) = "; round(rnd(1), 4)
+
+if abs(exp(1) - euler) > 0.0001 or abs(log(euler) - 1) > 0.0001 or abs(ln(euler) - 1) > 0.0001 then
+    print color(lightred); "  [!] ERROR en exp, log o ln"; color(white) : errores = errores + 1
+end if
+if abs(log10(1000) - 3) > 0.0001 or abs(log(8, 2) - 3) > 0.0001 or tanh(50) <> 1 or tanh(-50) <> -1 then
+    print color(lightred); "  [!] ERROR en log10, log base 2 o tanh"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 7. INSPECCIÓN IEEE 754 (ISNAN / ISINF) Y BASES NUMÉRICAS
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Inspeccion IEEE 754 (ISNAN / ISINF) y Bases Numericas:"; color(white)
+print "isnan(42) = "; isnan(42); " | isnan(0 / 0) = "; isnan(0 / 0)
+print "isinf(42) = "; isinf(42); " | isinf(1 / 0) = "; isinf(1 / 0)
+print "255 -> BIN$ = "; bin$(255, 8); " | HEX$ = "; hex$(255, 4); " | OCT$ = "; oct$(255)
+
+if isnan(42) <> 0 or isinf(42) <> 0 or isnan(0 / 0) <> 0 or isinf(1 / 0) <> 0 then
+    print color(lightred); "  [!] ERROR en inspeccion IEEE 754 (isnan / isinf)"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' RESUMEN FINAL
+' ----------------------------------------------------------------------------
+dt = round(timer - t0, 4)
+print color(lightcyan); string$(68, "="); color(white)
+if errores = 0 then
+    print color(lightgreen); "SUPER-TEST DE MATEMATICAS COMPLETADO SIN ERRORES EN "; dt; " SEGUNDOS"; color(white)
+else
+    print color(lightred); "SUPER-TEST DE MATEMATICAS FINALIZADO CON "; errores; " ERROR(ES) EN "; dt; " SEGUNDOS"; color(white)
+end if
+print color(lightcyan); string$(68, "="); color(white, black)
+
+beep
+end

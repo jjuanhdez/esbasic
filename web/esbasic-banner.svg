@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#161b22" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+
+  <!-- Fondo principal oscuro -->
+  <rect width="1200" height="630" fill="#0d1117"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect x="24" y="24" width="1152" height="582" rx="24" fill="none" stroke="#30363d" stroke-width="2"/>
+
+  <!-- Icono es> escalado -->
+  <g transform="translate(80, 110) scale(2.1)">
+    <rect x="2" y="2" width="60" height="60" rx="14" fill="#161b22" stroke="#30363d" stroke-width="2.5"/>
+    <text x="9" y="42" font-family="'Cascadia Code', 'Fira Code', Consolas, monospace" font-size="27" font-weight="700" fill="#f0f6fc" letter-spacing="-1">es</text>
+    <path d="M 43 22 L 54 32 L 43 42" fill="none" stroke="#58a6ff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Titulo y Subtitulo -->
+  <text x="245" y="180" font-family="'Cascadia Code', 'Fira Code', Consolas, monospace" font-size="72" font-weight="700" letter-spacing="-2">
+    <tspan fill="#f0f6fc">es</tspan><tspan fill="#58a6ff">&gt;</tspan><tspan fill="#f0f6fc">BASIC</tspan>
+  </text>
+
+  <!-- Badge version v0.8.3 -->
+  <!-- <rect x="615" y="132" width="115" height="38" rx="19" fill="#238636"/>
+  <text x="672" y="157" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="700" fill="#ffffff">
+    v0.8.3
+  </text> -->
+
+  <text x="248" y="232" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="30" font-weight="500" fill="#8b949e">
+    Educative &amp; Scientific BASIC
+  </text>
+
+  <!-- Ventana de codigo de ejemplo -->
+  <g transform="translate(80, 290)">
+    <rect width="1040" height="190" rx="12" fill="#010409" stroke="#30363d" stroke-width="2"/>
+    <circle cx="24" cy="22" r="6" fill="#ff5f56"/>
+    <circle cx="44" cy="22" r="6" fill="#ffbd2e"/>
+    <circle cx="64" cy="22" r="6" fill="#27c93f"/>
+    <text x="95" y="27" font-family="'Cascadia Code', Consolas, monospace" font-size="16" fill="#8b949e">ejemplo.ebs - Racionales exactos y Complejos</text>
+    <line x1="0" y1="42" x2="1040" y2="42" stroke="#21262d" stroke-width="1.5"/>
+
+    <text x="28" y="82" font-family="'Cascadia Code', Consolas, monospace" font-size="24" fill="#e6edf3">
+      <tspan fill="#79c0ff">print</tspan> 1/3r + 1/6r        <tspan fill="#8b949e">' =&gt; 1/2 (Exacto 64-bit)</tspan>
+    </text>
+    <text x="28" y="122" font-family="'Cascadia Code', Consolas, monospace" font-size="24" fill="#e6edf3">
+      <tspan fill="#79c0ff">print</tspan> cexp(1i * pi) + 1  <tspan fill="#8b949e">' =&gt; Identidad de Euler</tspan>
+    </text>
+    <text x="28" y="162" font-family="'Cascadia Code', Consolas, monospace" font-size="24" fill="#e6edf3">
+      ok = <tspan fill="#58a6ff">mxsolve</tspan>(A(), b(), x()) <tspan fill="#8b949e">' =&gt; Algebra matricial nativa</tspan>
+    </text>
+  </g>
+
+  <!-- Pie con caracteristicas clave -->
+  <text x="82" y="545" font-family="system-ui, sans-serif" font-size="22" font-weight="600" fill="#58a6ff">
+    WebAssembly &#183; Windows &#183; Linux &#183; macOS &#183; Raspberry Pi &#183; FreeBSD &#183; Haiku &#183; Retro
+  </text>
+  <text x="1118" y="575" text-anchor="end" font-family="'Cascadia Code', Consolas, monospace" font-size="22" fill="#f0f6fc">
+    aquiesta.org/esbasic
+  </text>
+</svg>

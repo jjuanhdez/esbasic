@@ -1,0 +1,28 @@
+dim frutas$(2)
+frutas$(0) = "manzana"
+frutas$(1) = "pera"
+frutas$(2) = "platano"
+
+print "Recorriendo array de cadenas con FOR ... IN:"
+for f$ in frutas$
+    print " - "; f$
+next
+
+print
+dim matriz(2)
+matriz(0) = 10
+matriz(1) = 20
+matriz(2) = 30
+
+print "Probando BREAK 2 desde bucles anidados:"
+for i = 1 to 5
+    for val_item in matriz
+        print "i="; i; ", val_item="; val_item
+        if i = 2 and val_item = 20 then
+            print "Saliendo de los 2 bucles a la vez!"
+            break 2
+        end if
+    next
+next
+
+print "Fuera de ambos bucles (i="; i; ")"

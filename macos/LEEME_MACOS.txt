@@ -1,0 +1,51 @@
+﻿================================================================================
+                  es>BASIC - Guia rapida para macOS (Universal)
+                   Compatible con Intel (x86_64) y Apple Silicon
+================================================================================
+
+1. EJECUCION DESDE TERMINAL
+--------------------------------------------------------------------------------
+Este paquete incluye un binario Universal2 nativo (x86_64 + arm64) listo para
+ejecutarse tanto en Macs con procesador Intel como en Macs con chip Apple
+Silicon (M1, M2, M3, M4):
+
+  ./esBASIC --help
+  ./esBASIC test/super_test_matematicas.ebs
+
+Para ejecutar un script en modo desatendido (sin banner inicial ni pausas):
+
+  ./esBASIC --batch ruta/script.ebs
+
+
+2. AVISO DE SEGURIDAD DE MACOS (GATEKEEPER / CUARENTENA)
+--------------------------------------------------------------------------------
+Al tratarse de un ejecutable binario de consola descargado de Internet sin firma
+comercial de Apple Developer, la primera vez que lo ejecutes macOS puede mostrar
+el aviso: "No se puede abrir esBASIC porque Apple no puede comprobar si contiene
+software malicioso".
+
+Para autorizarlo en un segundo desde Terminal, situa la terminal en esta carpeta
+y ejecuta:
+
+  xattr -d com.apple.quarantine esBASIC
+  chmod +x esBASIC
+
+Tras ese comando, podras ejecutar ./esBASIC con total normalidad.
+
+
+3. INSTALACION GLOBAL EN EL SISTEMA (OPCIONAL)
+--------------------------------------------------------------------------------
+Si deseas invocar `esbasic` desde cualquier directorio de tu Mac sin escribir
+./, copialo a /usr/local/bin:
+
+  sudo mkdir -p /usr/local/bin
+  sudo cp esBASIC /usr/local/bin/esbasic
+  sudo chmod 755 /usr/local/bin/esbasic
+
+
+4. DOCUMENTACION Y LICENCIA
+--------------------------------------------------------------------------------
+- Manual completo de comandos y funciones: BASIC_MANUAL.TXT
+- Codigo fuente y ejemplos de prueba: carpetas src/ y test/
+- Distribuido como software libre bajo Licencia MIT (ver LICENSE).
+================================================================================

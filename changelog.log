@@ -1,0 +1,368 @@
+Version 0.8.3 (2026-11-23)
+[Refactorización y arquitectura]
+	- Limpieza integral y documentación de los 13 módulos del intérprete
+	  (edbasic.bas, e_types.bi, e_lexer.bi, e_parser.bi, e_eval.bi, e_arrays.bi,
+	  e_dict.bi, e_matrix.bi, e_complx.bi, e_ration.bi, e_math.bi, e_string.bi y
+	  e_files.bi).
+	- Gestión segura de memoria en escritorio y WebAssembly (32/64 bits):
+	  * Eliminado el uso de Reallocate directo sobre estructuras con descriptores
+	    String (ArrayListT, DictListT, TokenListT), sustituyéndolo por copias
+	    explícitas con limpieza de cadenas antes de Deallocate.
+	  * Ampliada la capacidad inicial de ArrayListT a 256 elementos en e_arrays.bi
+	    y protegida la obtención de punteros tras mxEnsure2D_ en e_matrix.bi.
+	  * Añadida liberación recursiva completa de expresiones y sentencias
+	    (freeExpr_, freeStmt_, freeStmtList_) y limpieza centralizada de arrays
+	    (arrayFreeData_).
+	  * Ampliación del contador de errores de sintaxis (g_parseError) a Integer
+	    de 32 bits para evitar cualquier desbordamiento en archivos extensos.
+
+[Correcciones y mejoras del motor]
+	- Corregido el modo de operación en MXADD (opMode = 1 en lugar de False/0) en
+	  e_eval.bi para que la suma matricial sume ambos operandos correctamente.
+	- Unificado el criterio de canales de fichero sin prefijo # en funciones de
+	  consulta (EOF(n), LOF(n), LOC(n), TELL(n), SEEK(n)) y corregida fileTell_
+	  en e_files.bi para devolver la posición exacta en bytes mediante Seek(ff).
+	- Ampliada y validada la batería completa de pruebas de regresión
+	  (super_test_arrays.ebs, super_test_matrix.ebs, super_test_cadenas.ebs,
+	  super_test_complejos.ebs, super_test_dict.ebs, super_test_racionales.ebs,
+	  super_test_matematicas.ebs y super_test_files.ebs) con aserciones automáticas.
+
+[Build / Release]
+	- Añadido soporte de compilación cruzada y empaquetado para Windows ARM64
+	  (aarch64-w64-mingw32) mediante llvm-mingw con icono nativo incrustado.
+	- Añadido soporte de compilación cruzada y empaquetado Universal2 para
+	  macOS (Intel x86_64 + Apple Silicon arm64 fusionados con lipo vía OSXCross).
+	- Añadido soporte de compilación cruzada y empaquetado nativo (!edBASIC /
+	  edBASIC,ff8 + !Run,feb) para RISC OS (ARM) mediante GCCSDK y UnixLib.
+	- Añadido soporte de compilación cruzada y empaquetado para Linux RISC-V
+	  64-bit (riscv64) mediante backend en C (-gen gcc) en modo ANSI puro.
+	- Añadido soporte de compilación cruzada y empaquetado para Raspberry Pi OS
+	  32-bit (ARMv6 hard-float, compatible desde Pi Zero original) y Raspberry Pi
+	  OS 64-bit (AArch64).
+	- Añadido soporte de compilación cruzada y empaquetado nativo (.lha) para
+	  AmigaOS 3.x (Motorola m68k) y MorphOS (PowerPC) mediante FreeBASIC-NG.
+
+[Instaladores y Web]
+	- Unificados los instaladores de sistema Linux, FreeBSD, RISC-V y Raspberry Pi
+	  en `linux/install.sh` y `linux/uninstall.sh` con detección automática de
+	  binario, icono y tipos MIME.
+	- Añadidos instaladores nativos de Ambient para MorphOS (`Install_MorphOS` /
+	  `Uninstall_MorphOS`) y guía rápida de cuarentena Gatekeeper para macOS
+	  (`macos/LEEME_MACOS.txt`).
+	- Optimizada la interfaz WebAssembly (index.html e ide.html) con cabecera
+	  compacta para dispositivos móviles.
+
+[Scripts]
+	- Añadidos scripts de aprovisionamiento automático de toolchains cruzados y
+	  librerías runtime (`install_riscv64.sh`, `install_winarm64.sh`,
+	  `install_riscos.sh`, `install_macos.sh`, `install_illumos.sh` e `install_qnx.sh`).
+	- Actualizado `compilar.bat` (15 objetivos) para automatizar compilación,
+	  strip, verificación automática con QEMU (`qemu-riscv64`, `qemu-arm`,
+	  `qemu-aarch64`), empaquetado (.zip, .tar.gz, .lha, .hpkg) y firmas SHA-256.
+  
+Version 0.8.2 (2026-11-20)
+[Novedades y mejoras]
+	- Añadido modo desatendido por línea de comandos (--batch / -b) para ejecutar
+	  scripts sin banner inicial ni bloqueos de teclado (INPUT, INKEY$, SLEEP,
+	  PAUSE, ALERT, CLS).
+	- Añadida batería automatizada de pruebas (validar_tests.ps1) con 36 tests de
+	  regresión validados al 100 %.
+	- Soporte multiplataforma oficial: compilación cruzada, despojado de símbolos
+	  (strip), empaquetado (.zip / .tar.gz) y firmas SHA-256 para Windows 64-bit,
+	  Linux 64-bit, FreeBSD 64-bit y DOS (32-bit DPMI).
+	- Añadidos instaladores Unix (instalar_linux.sh e instalar_freebsd.sh), manual
+	  en texto plano (BASIC_MANUAL.TXT).
+
+[Correcciones]
+	- Corregida colisión interna de identificadores de sentencia entre CLS/CLEAR y
+	  los bloques DO/LOOP, que provocaba errores de bucle sin cerrar o corrupción
+	  de memoria al ejecutar CLEAR.
+	- Corregida la lectura de archivos .ebs con finales de línea Windows (CRLF) en
+	  sistemas Linux y FreeBSD (eliminación de Chr(13) residual).
+
+Version 0.8.1 (2026-11-19)
+[Novedades y mejoras]
+	- Soporte multiplataforma nativo: compilaciones oficiales para Windows 64-bit,
+	  Linux 64-bit, FreeBSD 64-bit y DOS (32-bit DPMI).
+	- Automatización completa de compilación, optimización de binarios (strip),
+	  empaquetado (.zip / .tar.gz) y generación de firmas SHA-256.
+	- Añadidos instaladores automáticos para sistemas Unix (instalar_linux.sh e
+	  instalar_freebsd.sh) con integración de icono y entrada .desktop.
+	- Incorporada licencia MIT (LICENSE) para uso educativo y distribución libre.
+
+Version 0.8.0 (2026-11-19):
+[Subrutinas, Funciones y Ámbito Léxico Local (SUB / FUNCTION / LOCAL)]
+	- Añadido soporte completo para subrutinas (SUB ... END SUB / ENDSUB) y
+	  funciones definidas por el usuario (FUNCTION ... END FUNCTION / ENDFUNCTION).
+	- Implementada pila de marcos de ejecución (g_callStack) con sombreado y
+	  restauración automática de parámetros y variables declaradas con LOCAL,
+	  garantizando recursividad simple, ramificada (Fibonacci) y mutua.
+	- Añadida salida anticipada de subprogramas mediante EXIT SUB y EXIT FUNCTION,
+	  invocación con o sin CALL y paso de estructuras TYPE como argumentos.
+
+[Estructuras de Datos Personalizadas (TYPE ... END TYPE)]
+	- Añadida definición de registros compuestos con campos numéricos y de
+	  cadena (TYPE Nombre ... END TYPE).
+	- Soportadas instancias escalares (DIM p AS Tipo), arrays de estructuras
+	  (DIM arr(n) AS Tipo), acceso/asignación por punto (p.x, arr(i).nombre$)
+	  y copia completa entre instancias del mismo tipo (p2 = p1).
+
+[Bloques de Datos Estáticos y Operadores Compuestos]
+	- Añadidos DATA, READ (hacia variables y arrays 1D/2D) y RESTORE [etiqueta].
+	- Extendidos los operadores compuestos (+=, -=, *=, /=) para operar de
+	  forma nativa sobre números racionales exactos y números complejos.
+
+Version 0.7.3 (2026-11-18):
+[Funciones Avanzadas y Mutación de Cadenas (ebs_strings.bi / ebs_eval.bi)]
+	- Añadida búsqueda inversa desde la derecha mediante RINSTR(s$, sub$ [, inicio])
+	  (alias INSTRREV).
+	- Añadida función SPACE$(n) (alias SPC$(n)) utilizable directamente en
+	  expresiones de cadena.
+	- Añadida asignación directa sobre subcadenas estilo QBasic/FreeBASIC:
+	  LEFT$(a$, n) = "...", MID$(a$, pos [, n]) = "..." y RIGHT$(a$, n) = "...".
+
+Version 0.7.2 (2026-11-18):
+[Recuperación de Errores Sintácticos y Control de Ejecución]
+	- Añadido contador global de errores de sintaxis (g_parseError As Ushort) en
+	  ebs_types.bi y ebs_parser.bi.
+	- Mejorada la recuperación de líneas en parser(): ante sentencias mal
+	  formadas o tokens inesperados al inicio de línea, el analizador avanza
+	  hasta el siguiente salto de línea (TK_LINE), evitando bucles infinitos.
+	- Detención preventiva en interpret_() y Sub main(): si g_parseError > 0,
+	  se aborta la ejecución con "Execution aborted due to N syntax error(s)."
+	  y se omite el mensaje final "Execution complete.".
+
+[Mejoras en Entorno WebAssembly (WASM)]
+	- Sincronizados los colores de la cabecera y del cierre ("Execution complete.")
+	  con la paleta QBasic en navegador mediante setWebColor_().
+	- Eliminado el aviso falso previo de lectura de archivo durante la
+	  inicialización de fb_Init en entorno WASM.
+	- Conservados los saltos de línea vacíos en la consola web (index.html) y
+	  añadido vaciado explícito de búferes (fflush) en wasm_entry.c.
+
+Version 0.7.1 (2026-11-18):
+[Soporte WebAssembly (WASM) y Entorno Navegador]
+	- Añadido soporte de compilación a WebAssembly mediante FreeBASIC (-gen gcc)
+	  y Emscripten (build_wasm.bat + wasm_entry.c) bajo la directiva -d WASM_WEB.
+	- Creada interfaz web autónoma (index.html) con editor de código, consola de
+	  salida y ejecución directa en el navegador (local y servidor remoto).
+	- Integrada síntesis de audio secuencial mediante Web Audio API para BEEP y
+	  SOUND, y mapeo de paleta de colores QBasic (0..15) hacia CSS.
+	- Documentadas las limitaciones propias del entorno navegador (sistema de
+	  archivos volátil en MEMFS, resolución previa de INPUT y color por línea).
+
+Version 0.7 (2026-11-18):
+[Diccionarios Clave-Valor (ebs_dict.bi)]
+	- Añadido soporte nativo para diccionarios asociativos mediante DICT d,
+	  DSET d, clave$, valor y DCLEAR d.
+	- Añadidas funciones de lectura segura con valor por defecto opcional:
+	  DGET$(d, clave$ [, defecto$]) y DGET(d, clave$ [, defecto]), conservando
+	  tipos numéricos, booleanos, complejos y racionales exactos.
+	- Añadidas funciones y comandos de consulta y gestión: KEYEXISTS(d, clave$) /
+	  DHAS(d, clave$), KEYREMOVE d, clave$ / DDEL d, clave$, DLEN(d) y
+	  DKEYS d, arr$().
+
+[Entrada/Salida y Gestión de Ficheros (ebs_files.bi)]
+	- Añadida apertura de archivos en modos INPUT, OUTPUT, APPEND y BINARY
+	  mediante OPEN archivo$ FOR modo AS #n (hasta 32 canales simultáneos #1..#32)
+	  junto con la función FREEFILE.
+	- Añadida escritura en archivo con PRINT #n, ... (compatible con separadores
+	  ;, , y formato USING).
+	- Añadida lectura estructurada con INPUT #n, var1, var2... y lectura de
+	  línea completa con LINE INPUT #n, var$.
+	- Añadido posicionamiento y consulta de canales: SEEK #n, pos, TELL(#n) /
+	  LOC(#n) / SEEK(#n), LOF(#n) y EOF(#n).
+	- Añadidas utilidades de gestión en disco: FILEEXISTS(archivo$),
+	  NAME viejo$ AS nuevo$ y KILL archivo$.
+	- Añadido cierre selectivo o global con CLOSE [#n [, #m ...]].
+
+Version 0.6.2 (2026-11-17):
+[Números Racionales Exactos (ebs_rational.bi)]
+	- Añadido tipo numérico racional nativo (TK_RATIONAL) con literales con sufijo r
+	  (ej. 1/3r, 0.25r) y constructor RAT(p, q) / RAT(x).
+	- Simplificación automática de fracciones mediante máximo común divisor (algoritmo
+	  de Euclides) sobre enteros de 64 bits (LongInt) y normalización de signos.
+	- Aritmética exacta completa (+, -, *, /, ^ con exponentes enteros positivos y
+	  negativos) y operadores relacionales (=, <>, <, <=, >, >=) sin pérdida de
+	  precisión decimal, incluyendo operaciones mixtas con enteros y reales.
+	- Añadida aproximación racional de irracionales y decimales mediante fracciones
+	  continuas en RAT(x) (ej. rat(pi) -> 817696623/260280919).
+	- Añadidas funciones racionales: NUM(q), DEN(q), RINV(q), RABS(q) y soporte en
+	  REAL(q) para conversión a Double.
+	- Impresión en consola diferenciada en color magenta claro para fracciones.
+
+Version 0.6.1 (2026-11-17):
+[Álgebra Lineal y Cálculo Matricial (ebs_matrix.bi)]
+	- Añadido comando MAT PRINT M [, formato$] para imprimir matrices 2D y vectores
+	  1D formateados en cuadrícula alineada con máscara numérica opcional.
+	- Añadidas descomposiciones matriciales MXLU(A, L, U) (Doolittle A = L * U) y
+	  MXQR(A, Q, R) (Gram-Schmidt modificado A = Q * R).
+	- Añadido cálculo de rango MXRANK(M), copia MXCOPY(A, B) y comparación con
+	  tolerancia MXEQUAL(A, B [, tol]).
+	- Añadidas operaciones vectoriales y de extracción: MXDOT(u, v), MXCROSS(u, v, w),
+	  MXROW(M, r, dst) y MXCOL(M, c, dst).
+	- Añadidas operaciones elemento a elemento: MXHADAMARD(A, B, C), MXDIVEL(A, B, C)
+	  y MXPOWEL(A, p, B).
+	- Añadidas estadísticas matriciales: MXMIN(M), MXMAX(M) y MXMEAN(M).
+
+[Variable Compleja (ebs_complex.bi)]
+	- Mejorada la estabilidad numérica de la división compleja mediante el algoritmo
+	  de Smith y el cálculo seguro del módulo (cAbs_).
+	- Añadidas funciones hiperbólicas complejas: CSINH(z), CCOSH(z) y CTANH(z).
+	- Añadidas funciones trigonométricas inversas complejas: CASIN(z), CACOS(z) y CATAN(z).
+	- Añadido logaritmo complejo en base 10: CLOG10(z).
+
+[Cadenas, Consola y Gestión de Memoria]
+	- Añadida directiva en línea COLOR(fg [, bg]) dentro de PRINT para cambiar
+	  colores de texto y fondo en mitad de una misma línea de salida.
+	- Añadidas funciones de cadena STRING$(n, s$ | codigo) y SPACE$(n) / SPC$(n).
+	- Añadida liberación recursiva completa del árbol sintáctico (freeStmtList_,
+	  freeStmt_, freeExpr_) en ebs_parser.bi para evitar fugas de memoria al
+	  finalizar interpret_.
+	  
+Version 0.6 (2026-11-17):
+[Arquitectura y Refactorización]
+	- Extraído todo el motor de cadenas (strLeft_, strRight_, strMid_, strSlice_,
+	  strInstr_, strReplace_, strWord_, strToBase_, strFormat_, strJoin_, strSplit_)
+	  al módulo independiente ebs_strings.bi.
+	- Extraídas las funciones matemáticas y trigonométricas al módulo ebs_math.bi.
+	- Corregido el operador módulo (%) y la validación de punto decimal múltiple en
+	  ebs_lexer.bi, así como la sensibilidad a mayúsculas/minúsculas de ELSE tras
+	  SYSTEM y las palabras reservadas en ebs_parser.bi.
+	  
+[Control de Flujo]
+	- Añadida estructura condicional múltiple SELECT CASE ... CASE ... CASE ELSE ...
+	  END SELECT (alias ENDSELECT / ENDSEL) con soporte para bloques anidados,
+	  listas de valores (CASE 1, 3, 5), rangos inclusivos (CASE 10 TO 20) y
+	  comparaciones relacionales (CASE IS < 0, CASE IS >= 90).
+	- Diferenciadas las sentencias de terminación: END (fin limpio), STOP (parada de
+	  depuración indicando el número de sentencia) y SYSTEM [codigo] (salida inmediata
+	  al sistema operativo con código de retorno).
+
+[Consola Interactiva y Audio]
+	- Añadida función no bloqueante INKEY$ / INKEY$() / INKEY$(segundos) con
+	  normalización de teclas especiales ("up", "down", "left", "right", "esc",
+	  "enter", "backspace", "tab", "home", "end", "pgup", "pgdn", "del", "ins").
+	- Añadidos comandos COLOR fg [, bg] (soporta códigos numéricos 0..15, cadenas
+	  y nombres de color sin comillas), LOCATE fila, col y AT(fila, col).
+	- Añadidos comandos de sonido BEEP / BELL, SOUND frecuencia_hz, duracion_ms y
+	  PLAYSOUND archivo$ [, modo$] (multiplataforma: Windows, macOS, Linux y DOS).
+
+[Funciones de Cadenas y Matemáticas]
+	- Añadida función JOIN$(array [, sep$]) para unir los elementos de un array 1D
+	  en una cadena (operación inversa a SPLIT).
+	- Añadida función FORMAT$(valor, plantilla$) para formatear números como cadena
+	  concatenable en expresiones.
+	- Añadida función BASE$(n, base [, min_digitos]) para convertir números a
+	  cualquier base entre 2 y 36.
+	- Añadidas funciones hiperbólicas SINH(x), COSH(x) y TANH(x).
+
+Version 0.5 (2026-11-16):
+[Arquitectura y Modularidad]
+	- Refactorización del intérprete en módulos FreeBASIC independientes (.bi):
+      ebs_types.bi, ebs_lexer.bi, ebs_arrays.bi, ebs_matrix.bi, ebs_complex.bi,
+      ebs_parser.bi y ebs_eval.bi.
+	- Añadida directiva IMPORT "ruta/libreria.ebs" para cargar librerías externas.
+
+[Números Complejos (TK_COMPLEX)]
+	- Soporte nativo para literales imaginarios con sufijo i / j (ej. 3 + 4i, 2.5j)
+      y constructor COMPLEX(re, im) / cmplx(re, im).
+	- Aritmética completa mixta (reales y complejos) con +, -, *, /, ^, = y <>.
+	- Añadidas funciones de variable compleja: RECT(r, phi), REAL(z), IMAG(z),
+      CABS(z), CARG(z), CONJ(z), CEXP(z), CLOG(z), CSQRT(z), CSIN(z), CCOS(z) y CTAN(z).
+
+[Cálculo Matricial (estilo iBASIC / Dartmouth MAT)]
+	- Creación e inicialización: MXDIM, MXONES, MXID, MXRND.
+	- Álgebra lineal y operaciones: MXADD, MXSUB, MXSCALE, MXPROD, MXTRANS,
+      MXINV (Gauss-Jordan), MXSOLVE (resolución de Ax = b) y MXDIAG.
+	- Propiedades y reducciones: MXROWS, MXCOLUMNS / MXCOLS, MXORDER, MXTRACE,
+      MXDET, MXNORM (norma de Frobenius), MXISUM y MXIPROD.
+
+[Arrays, Rangos y Ordenación Avanzada]
+	- Soporte para rangos personalizados DIM a(inicio TO fin) en 1D y 2D
+      (incluidos límites negativos como dim eje(-3 to 3) y base 1).
+	- Soporte para listas dinámicas vacías iniciales: DIM lista() (0 elementos,
+      ubound = -1) listas para crecer con push / append.
+	- Ampliado SORT al estilo Just BASIC: SORT array[()], inicio, fin [, columna]
+      con ordenación parcial, orden inverso (inicio > fin) y ordenación de filas
+      por columna clave en matrices 2D.
+
+[Cadenas, Formateo y Operadores]
+	- Añadido PRINT USING formato$; expr... con soporte para cadenas literales y
+      variables de plantilla ($$, , #,###.##, ^^^^, !, \ \).
+	- Añadidas secuencias de escape estándar en literales de cadena:
+      \a, \b, \f, \n, \r, \t, \v, \\, \', \" y \0.
+	- Operador de concatenación (&) estricto para cadenas (Type mismatch con números).
+	- Añadidas funciones avanzadas de texto: WORD$/TOKEN$, REPLACE$, SLICE$ y
+      el comando SPLIT texto$, sep$, destino$().
+
+[Sintaxis, Control de Flujo y Expresiones]
+	- Añadidos operadores de incremento/decremento (x++, x--), comandos INC / DEC
+      y asignaciones compuestas (+=, -=, *=, /=, \=, ^=, &=).
+	- Añadido operador ternario IIF(condicion, valor_verdadero, valor_falso) con
+      evaluación perezosa de la rama seleccionada.
+	- Añadida instrucción NOP (No Operation) como marcador de posición en ramas y bucles.
+	- Añadida limpieza automática de pilas de bucles (FOR/WHILE/DO) al ejecutar
+      RETURN desde el interior de un bucle en una subrutina GOSUB.
+	- Salida en consola coloreada por tipo de dato (booleanos en verde/rojo,
+      números en amarillo y complejos en cian).
+
+
+Version 0.4 (2026-10-22):
+[Tipos, Constantes y Lógica]
+	- Añadido tipo booleano nativo (TK_BOOLEAN) con literales true y false.
+	- Añadido operador lógico XOR (con precedencia estándar entre AND y OR).
+	- Añadidas constantes predefinidas de solo lectura: PI, TAU, EULER, EPSILON, NULL, INF y NAN
+	- Añadidas las funciones ISNAN(x) e ISINF(x).
+
+[Arrays 2D y Listas Dinámicas]
+	- Soporte para arrays bidimensionales: DIM tablero(8, 8).
+	- Inicialización en línea: DIM a(N) = {e1, e2, ...} y DIM a() = {e1, e2, ...}.
+	- Redimensionado dinámico: REDIM y REDIM PRESERVE.
+	- Operaciones de lista 1D: PUSH/APPEND, POP, INSERT, DELETE, SORT, REVERSE 
+	  y función FIND(lista, valor).
+	- Añadidas utilidades de consulta y estadística: UBOUND, ERASE, SWAP, EMPTY, SUM y AVG.
+
+[Control de Flujo y Sintaxis Clásica]
+	- Añadido bucle FOR item IN array ... NEXT para iterar sobre arrays 1D.
+	- Añadidos bucles DO [WHILE | UNTIL] ... LOOP [WHILE | UNTIL].
+	- Añadidos BREAK [n] y CONTINUE / CYCLE [n] con soporte multinivel.
+	- Soporte para números de línea estilo Tiny BASIC (5, 10, 20...) y múltiples
+      sentencias por línea separadas por dos puntos (:).
+	- Añadido comando ALERT para avisos destacados con sonido.
+
+[Matemáticas, Cadenas y Fecha/Hora]
+	- Añadido operador de potencia (^ y ) asociativo por la derecha, división
+      entera (\ y DIV) y módulo (MOD y %).
+	- Añadidas funciones matemáticas y de redondeo: SQR/SQRT, FLOOR, CEIL, FIX,
+      FRAC, ROUND, REMAINDER, MIN, MAX y SGN.
+	- Añadidas funciones trigonométricas y logarítmicas: SIN, COS, TAN, ASIN, ACOS,
+      ATN/ATAN, ATAN2, LOG/LN, LOG10 y EXP.
+	- Añadidas funciones de cadenas y conversión: INSTR, UCASE$, LCASE$, TRIM$,
+      LTRIM$, RTRIM$, CHR$, ASC, VAL/CNUM, BIN$/BIN, HEX$/HEX y OCT$/OCT.
+	- Añadidas funciones de fecha y hora: DATE$, TIME$ y TIMER.
+
+Version 0.3 (2026-10-21):
+	- Ampliado el condicional a bloques multilínea IF / ELSEIF / ELSE / END IF,
+      además de IF en una línea con ELSE y saltos a etiquetas.
+	- Añadidos comandos de consola y memoria: CLS, CLEAR, INVERSE y NORMAL.
+	- Añadidos operadores relacionales y lógicos: <=, >=, <>, AND, OR y NOT.
+	- Soporte de variables de cadena con sufijo $ (a$ = "hola") separadas de las
+      variables numéricas (b = 10) con comprobación de tipos (Type mismatch).
+	- Actualizado INPUT [;] ["prompt" ,|;] variable_list.
+	- Añadidas funciones de formato de impresión SPACE / SPC, TAB y pausas SLEEP / WAIT / PAUSE.
+	- Añadidas funciones básicas de cadenas y matemáticas: LEN, LEFT$, RIGHT$, MID$, VAL, STR$, RND, ABS e INT.
+	- Soporte inicial para arrays 1D con DIM y lectura/escritura por índice.
+
+Version 0.2 (2026-10-20):
+	- Añadida sentencia de asignación explícita LET.
+	- Añadida instrucción de terminación END.
+	- Añadido soporte de subrutinas con GOSUB y RETURN.
+	- Añadidos bucles determinados FOR ... TO ... [STEP] ... NEXT.
+	- Añadidos bucles condicionales WHILE ... WEND.
+
+Version 0.1:
+	- Primera versión funcional del intérprete ed>BASIC en FreeBASIC.
+	- Tokenizador, analizador sintáctico y evaluador de expresiones aritméticas básicas.
+	- Soporte inicial para PRINT, variables numéricas, etiquetas y saltos con GOTO.
+================================================================================

@@ -1,0 +1,623 @@
+:root {
+    --bg-main: #0d1117;
+    --bg-card: #161b22;
+    --bg-code: #010409;
+    --border: #30363d;
+    --text-main: #c9d1d9;
+    --text-bright: #f0f6fc;
+    --text-muted: #8b949e;
+    --accent-blue: #58a6ff;
+    --accent-cyan: #79c0ff;
+    --accent-green: #238636;
+    --accent-green-hover: #2ea043;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.6;
+}
+
+/* ================= PORTADA (index.html) ================= */
+header {
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    padding: 0.9rem 130px 0.9rem 5%;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; flex-wrap: wrap; }
+.brand .logo, .brand h1 { font-size: 1.25rem; font-weight: 700; color: var(--accent-blue); letter-spacing: 0.4px; }
+.badge { background: var(--accent-green); color: #fff; font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; font-weight: 600; }
+.badge.loading { background: #9e6a03; }
+
+nav { display: flex; gap: 1.2rem; align-items: center; }
+nav a { color: var(--text-main); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: color 0.2s; }
+nav a:hover { color: var(--accent-blue); }
+
+.menu-btn {
+    display: none;
+    background: #21262d;
+    border: 1px solid var(--border);
+    color: var(--text-bright);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.hero {
+    background: radial-gradient(circle at top, #161b22 0%, #0d1117 75%);
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+    padding: 4rem 1.5rem;
+}
+.hero-title {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.hero-icon {
+    width: 1.1em;
+    height: 1.1em;
+    max-width: 48px;
+    max-height: 48px;
+    flex-shrink: 0;
+}
+.hero h1 { font-size: 2.5rem; color: var(--text-bright); margin-bottom: 0.8rem; }
+.hero h1 span { color: var(--accent-blue); }
+.hero p { max-width: 740px; margin: 0 auto 2rem; font-size: 1.08rem; color: var(--text-muted); }
+.hero-actions { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+
+.btn {
+    padding: 0.75rem 1.4rem;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border: 1px solid var(--border);
+    transition: all 0.2s;
+    display: inline-block;
+}
+.btn-primary { background: var(--accent-green); border-color: var(--accent-green-hover); color: #fff; }
+.btn-primary:hover { background: var(--accent-green-hover); }
+.btn-secondary { background: #21262d; color: var(--text-bright); }
+.btn-secondary:hover { background: #30363d; border-color: var(--accent-blue); }
+
+section { max-width: 1080px; margin: 3.5rem auto; padding: 0 1.5rem; }
+h2 {
+    color: var(--text-bright);
+    font-size: 1.55rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.6rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+h2::before { content: ">"; color: var(--accent-blue); font-family: monospace; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.2rem; }
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.4rem;
+    transition: border-color 0.2s;
+}
+.card:hover { border-color: var(--accent-blue); }
+.card h3 { color: var(--accent-blue); font-size: 1.05rem; margin-bottom: 0.6rem; }
+.card p { font-size: 0.92rem; margin-bottom: 0.8rem; }
+.card-links { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-top: 0.8rem; }
+
+code {
+    background: var(--bg-code);
+    color: var(--accent-cyan);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: 0.85em;
+    border: 1px solid #21262d;
+}
+
+.notice-box {
+    background: rgba(88, 166, 255, 0.08);
+    border: 1px solid rgba(88, 166, 255, 0.35);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.94rem;
+}
+
+.tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.tab-btn {
+    background: #21262d;
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+.tab-btn:hover { border-color: var(--accent-blue); color: var(--text-bright); }
+.tab-btn.active { background: var(--accent-blue); color: #0d1117; border-color: var(--accent-blue); }
+.tab-panel { display: none; background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; }
+.tab-panel.active { display: block; }
+.tab-panel h3 { color: var(--accent-blue); margin-bottom: 0.8rem; font-size: 1.1rem; }
+.tab-panel ul { padding-left: 1.2rem; margin-bottom: 1rem; }
+.tab-panel li { margin-bottom: 0.45rem; font-size: 0.93rem; }
+
+pre {
+    background: var(--bg-code);
+    color: #e6edf3;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1rem;
+    overflow-x: auto;
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    margin-top: 0.8rem;
+}
+
+/* ================= BUSCADOR COMPARTIDO ================= */
+.search-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+.search-bar input {
+    flex: 1;
+    min-width: 220px;
+    background: var(--bg-code);
+    color: var(--text-bright);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 9px 14px;
+    font-size: 0.92rem;
+    outline: none;
+}
+.search-bar input:focus { border-color: var(--accent-blue); }
+.search-count { font-size: 0.84rem; color: var(--text-muted); }
+code.match { background: rgba(88, 166, 255, 0.28); border-color: var(--accent-blue); color: #fff; }
+.btn-clear {
+    background: #21262d;
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+    cursor: pointer;
+}
+.btn-clear:hover { border-color: var(--accent-blue); color: var(--text-bright); }
+
+/* ================= TABLAS Y DESCARGAS ================= */
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; background: var(--bg-card); font-size: 0.92rem; }
+th, td { padding: 0.9rem 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+th { background: #21262d; color: var(--text-bright); font-weight: 600; }
+tr:last-child td { border-bottom: none; }
+a.dl-link { color: var(--accent-blue); text-decoration: none; font-weight: 600; }
+a.dl-link:hover { text-decoration: underline; }
+
+.plat-cell { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.plat-icon {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px;
+    flex-shrink: 0;
+    fill: var(--accent-blue);
+    display: inline-block;
+    vertical-align: middle;
+}
+
+/* Fuerza el color azul también en los <path> internos de los SVG descargados */
+.plat-icon path,
+.plat-icon circle,
+.plat-icon polygon,
+.plat-icon rect {
+    fill: var(--accent-blue) !important;
+}
+
+#log-container { max-height: 400px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; }
+
+footer {
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    text-align: center;
+    padding: 2rem 1rem;
+    margin-top: 4rem;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+}
+
+.github-fork-ribbon {
+    position: fixed;
+    top: 38px;
+    right: -46px;
+    width: 190px;
+    padding: 5px 0;
+    background-color: #21262d;
+    color: #f0f6fc;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    letter-spacing: 0.3px;
+    transform: rotate(45deg);
+    border-top: 1px dashed #58a6ff;
+    border-bottom: 1px dashed #58a6ff;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+    z-index: 200;
+    transition: background-color 0.2s, color 0.2s;
+}
+.github-fork-ribbon:hover { background-color: #238636; color: #ffffff; border-color: #ffffff; }
+
+/* ================= IDE WEBASSEMBLY (ide.html) ================= */
+body.ide-page {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+body.ide-page header {
+    position: static;
+    padding: 10px 18px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.ide-icon {
+    width: 28px;
+    height: 28px;
+    display: block;
+    flex-shrink: 0;
+}
+
+.nav-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+body.ide-page button, body.ide-page select {
+    background: #21262d;
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+body.ide-page button:hover, body.ide-page select:hover {
+    background: #30363d;
+    border-color: var(--accent-blue);
+    color: var(--text-bright);
+}
+body.ide-page button.run { background: var(--accent-green); border-color: var(--accent-green-hover); color: #fff; }
+body.ide-page button.run:hover { background: var(--accent-green-hover); }
+body.ide-page button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.workspace { display: grid; grid-template-columns: 1fr 1fr; flex: 1; overflow: hidden; }
+.pane { display: flex; flex-direction: column; overflow: hidden; }
+/* Cabeceras de paneles más compactas (Editor de código y Salida de consola) */
+.pane-header {
+    padding: 4px 12px !important;
+    min-height: 26px !important;
+    font-size: 0.78rem !important;
+    line-height: 1.2 !important;
+}
+
+.pane-header button {
+    padding: 2px 8px !important;
+    font-size: 0.74rem !important;
+    line-height: 1.2 !important;
+}
+.pane-header .hint { font-size: 0.72rem; text-transform: none; }
+
+textarea#editor {
+    flex: 1;
+    width: 100%;
+    background: var(--bg-main);
+    color: #e6edf3;
+    border: none;
+    border-right: 1px solid var(--border);
+    padding: 14px;
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.5;
+    resize: none;
+    outline: none;
+    tab-size: 4;
+}
+
+#console {
+    flex: 1;
+    background: var(--bg-code);
+    padding: 14px;
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* ================= MODAL FLOTANTE (index.html e ide.html) ================= */
+.modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(3px);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+}
+
+.modal-box {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    max-width: 820px;
+    width: 100%;
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+}
+
+.modal-header strong {
+    font-size: 1.05rem;
+    color: var(--accent-blue);
+}
+
+.modal-content {
+    padding: 18px 22px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.modal-content h3 { color: var(--accent-blue); margin: 14px 0 6px; font-size: 0.98rem; }
+.modal-content p, .modal-content li { font-size: 0.88rem; line-height: 1.55; margin-bottom: 6px; }
+.modal-content ul { padding-left: 20px; }
+.modal-content pre { font-size: 0.83rem; margin-bottom: 10px; white-space: pre-wrap; }
+
+/* ================= BARRA SUPERIOR DEL IDE (ide.html) ================= */
+/* Grupo derecho de la cabecera (WASM Listo + favicon + es>BASIC) */
+.wasm-right-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.wasm-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.85rem;
+    color: var(--text-bright);
+    background: #21262d;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+.wasm-back-btn:hover,
+.wasm-back-btn:focus,
+.wasm-back-btn:active {
+    color: var(--accent-blue);
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 10px rgba(88, 166, 255, 0.35);
+    outline: none;
+}
+
+.wasm-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--accent-blue);
+    font-weight: 700;
+    font-size: 1.15rem;
+    line-height: 1;
+    letter-spacing: 0.02em;
+}
+
+.wasm-brand img {
+    display: block;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    object-fit: contain;
+}
+
+/* ================= RESPONSIVE ================= */
+@media (max-width: 820px) {
+    .workspace { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+    textarea#editor { border-right: none; border-bottom: 1px solid var(--border); }
+}
+
+@media (max-width: 768px) {
+    .wasm-topbar {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 0.55rem !important;
+        padding: 0.65rem 0.95rem !important;
+    }
+
+    /* Fila 1: Botón Inicio a la izquierda + [WASM Listo + es>BASIC] a la derecha */
+    .wasm-back-btn {
+        order: 1;
+        padding: 0.35rem 0.7rem;
+        font-size: 0.84rem;
+    }
+
+    .wasm-right-group {
+        order: 2;
+        gap: 0.45rem;
+    }
+
+    .wasm-right-group .status {
+        font-size: 0.72rem !important;
+        padding: 3px 7px !important;
+        white-space: nowrap;
+    }
+
+    .wasm-brand {
+        font-size: 1rem !important;
+        gap: 0.35rem !important;
+    }
+
+    .wasm-brand img {
+        width: 19px !important;
+        height: 19px !important;
+    }
+
+    .wasm-shortcuts-hint {
+        display: none !important;
+    }
+	
+    /* Fila 2: Selector de ejemplos + Ejecutar en una sola línea */
+    .nav-links {
+        order: 3;
+        width: 100%;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center;
+        gap: 0.45rem !important;
+    }
+
+    .nav-links select {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 0.82rem;
+        padding: 0.42rem 0.5rem;
+    }
+
+    .nav-links button.run {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        font-size: 0.82rem;
+        padding: 0.42rem 0.75rem;
+    }
+
+    /* Ocultar Manual y EBNF en móvil */
+    .btn-doc-mobile-hide {
+        display: none !important;
+    }
+
+    /* Ocultar texto de atajos de teclado junto al título del editor en móvil */
+    .pane-header .hint {
+        display: none !important;
+    }
+
+    .workspace {
+        padding: 0 0.75rem 0.75rem;
+        gap: 0.75rem;
+    }
+	
+    /* Reorganizar la cabecera de ide.html en 2 filas compactas */
+    .topbar {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        padding: 6px 8px !important;
+    }
+
+    /* Fila 1: Botón Inicio (izquierda) + Marca con favicon (derecha) */
+    .topbar .btn-back {
+        order: 1;
+        padding: 4px 8px !important;
+        font-size: 0.8rem !important;
+    }
+
+    .topbar .brand {
+        order: 2;
+        margin-left: auto;
+        font-size: 0.95rem !important;
+        gap: 5px !important;
+    }
+
+    /* Ocultar el texto largo "WASM Listo" en móvil estrecho para que quepa en Fila 1 */
+    .topbar .status-badge {
+        display: none !important;
+    }
+
+    /* Fila 2: Selector de ejemplos + Botón Ejecutar en la misma línea */
+    .topbar .toolbar {
+        order: 3;
+        width: 100% !important;
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        gap: 6px !important;
+    }
+
+    .topbar .toolbar select {
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        padding: 5px 6px !important;
+        font-size: 0.82rem !important;
+    }
+
+    .topbar .toolbar #btn-run {
+        flex: 0 0 auto !important;
+        padding: 5px 12px !important;
+        font-size: 0.82rem !important;
+        white-space: nowrap !important;
+    }
+
+    /* Ocultar "Tabulador soportado · F5 o Ctrl+Enter..." sin ocultar el botón Limpiar */
+    .pane-header > *:not(:first-child) {
+        display: inline-flex !important;
+    }
+    .pane-header .hint,
+    .pane-header span.hint {
+        display: none !important;
+    }
+}
+
+/* Barra de desplazamiento discreta para bloques de código largos */
+#tab-ebnf pre {
+    max-height: 260px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #30363d #010409;
+}
+
+#tab-ebnf pre::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+#tab-ebnf pre::-webkit-scrollbar-track {
+    background: #010409;
+}
+
+#tab-ebnf pre::-webkit-scrollbar-thumb {
+    background: #30363d;
+    border-radius: 4px;
+}
+
+#tab-ebnf pre::-webkit-scrollbar-thumb:hover {
+    background: #58a6ff;
+}

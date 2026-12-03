@@ -1,0 +1,160 @@
+' ============================================================================
+' SUPER-TEST DE NÚMEROS COMPLEJOS - es>BASIC v0.8.3
+' ============================================================================
+
+cls
+t0 = timer
+
+print color(lightcyan); string$(62, "=")
+print color(yellow, blue); "        SUPER-TEST DE NUMEROS COMPLEJOS - es>BASIC   "; color(white, black)
+print color(lightcyan); string$(62, "="); color(white, black)
+print
+
+' ----------------------------------------------------------------------------
+' 1. LITERALES, CONSTRUCTORES, POLARES Y PROPIEDADES BÁSICAS
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Literales, Constructores, Polares y Propiedades:"; color(white)
+z1 = 3 + 4i
+z2 = complex(1, -2)
+z3 = rect(2, pi / 3)     ' Forma polar: r = 2, angulo = 60 grados (1 + 1.732i)
+zRec = rect(cabs(z1), carg(z1))
+
+print "z1 = "; z1; "  (Re="; real(z1); ", Im="; imag(z1); ", |z1|="; cabs(z1); ")"
+print "z2 = "; z2; "  (Conjugado conj(z2) = "; conj(z2); ")"
+print "z3 = rect(2, pi/3) = "; z3; "  (carg(z3) = "; round(carg(z3), 4); " rad)"
+print "Reconstruccion polar rect(|z1|, carg(z1)) = "; zRec
+print "Cuadrantes carg(-1+0i) = "; round(carg(-1 + 0i), 4); " | carg(0-1i) = "; round(carg(0 - 1i), 4)
+
+if real(z1) <> 3 or imag(z1) <> 4 or abs(cabs(z1) - 5) > 0.0001 then
+    print color(lightred); "  [!] ERROR en real, imag o cabs"; color(white) : errores = errores + 1
+end if
+if cabs(zRec - z1) > 0.0001 or abs(carg(-1 + 0i) - pi) > 0.0001 then
+    print color(lightred); "  [!] ERROR en rect o carg"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 2. ARITMÉTICA MIXTA, UNARIOS, CONJUGADOS E IDENTIDAD DE EULER
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Aritmetica Mixta, Conjugados e Identidad de Euler:"; color(white)
+print "z1 + z2      = "; (z1 + z2)
+print "z1 - z2      = "; (z1 - z2)
+print "z1 * z2      = "; (z1 * z2)
+print "z1 / z2      = "; (z1 / z2)
+print "-z1          = "; (-z1); " | 10 - z1 = "; (10 - z1)
+print "z1 + 10      = "; (z1 + 10); " | 2 * z1 - 1 = "; (2 * z1 - 1)
+print "z1 * conj(z1)= "; (z1 * conj(z1)); " (|z1|^2 = "; (cabs(z1) ^ 2); ")"
+print "i ^ 2        = "; (1i ^ 2); " | csqrt(-16+0i) = "; csqrt(-16 + 0i)
+
+eulerId = cexp(1i * pi) + 1
+print "Identidad de Euler (e^(i*pi) + 1) = "; eulerId; " (|err| < 1e-9? "; (cabs(eulerId) < 0.000000001); ")"
+
+if cabs((z1 * z2) - (11 - 2i)) > 0.0001 or cabs((z1 * conj(z1)) - 25) > 0.0001 then
+    print color(lightred); "  [!] ERROR en producto o conjugado complejo"; color(white) : errores = errores + 1
+end if
+if cabs(eulerId) > 0.0001 or cabs(csqrt(-16 + 0i) - 4i) > 0.0001 then
+    print color(lightred); "  [!] ERROR en identidad de Euler o csqrt"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 3. EXPONENCIAL, LOGARITMOS Y POTENCIAS COMPLEJAS
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Exponencial, Logaritmos y Potencias:"; color(white)
+w = 2 + 3i
+lw = clog(w)
+recW = cexp(lw)
+ii = 1i ^ 1i
+raizNeg = (-1 + 0i) ^ 0.5
+
+print "w              = "; w
+print "clog(w)        = "; lw
+print "cexp(clog(w))  = "; recW; " (|recW - w| < 1e-9? "; (cabs(recW - w) < 0.000000001); ")"
+print "clog(-1 + 0i)  = "; clog(-1 + 0i); " (teorico: i*pi)"
+print "clog10(100i)   = "; clog10(100i)
+print "i ^ i          = "; ii; " (valor real teorico: e^(-pi/2) = "; round(exp(-pi / 2), 6); ")"
+print "(-1 + 0i)^0.5  = "; raizNeg
+
+if cabs(recW - w) > 0.0001 or cabs(ii - exp(-pi / 2)) > 0.0001 or cabs(raizNeg - 1i) > 0.0001 then
+    print color(lightred); "  [!] ERROR en clog, cexp o potencias complejas"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 4. TRIGONOMÉTRICAS E HIPERBÓLICAS COMPLEJAS
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Trigonometricas e Hiperbolicas Complejas:"; color(white)
+sz = csin(z1)
+cz = ccos(z1)
+tz = ctan(z1)
+pitagoras = (sz ^ 2) + (cz ^ 2)
+
+print "csin(3+4i)   = "; sz
+print "ccos(3+4i)   = "; cz
+print "ctan(3+4i)   = "; tz
+print "Identidad sin^2(z) + cos^2(z) = "; pitagoras; " (|err| < 1e-9? "; (cabs(pitagoras - 1) < 0.000000001); ")"
+
+if cabs(pitagoras - 1) > 0.0001 or cabs(tz - (sz / cz)) > 0.0001 then
+    print color(lightred); "  [!] ERROR en trigonometricas complejas"; color(white) : errores = errores + 1
+end if
+print
+
+shz = csinh(z2)
+chz = ccosh(z2)
+thz = ctanh(z2)
+idHip = (chz ^ 2) - (shz ^ 2)
+
+print "csinh(1-2i)  = "; shz
+print "ccosh(1-2i)  = "; chz
+print "ctanh(1-2i)  = "; thz
+print "Identidad cosh^2(z) - sinh^2(z) = "; idHip; " (|err| < 1e-9? "; (cabs(idHip - 1) < 0.000000001); ")"
+
+if cabs(idHip - 1) > 0.0001 or cabs(thz - (shz / chz)) > 0.0001 then
+    print color(lightred); "  [!] ERROR en hiperbolicas complejas"; color(white) : errores = errores + 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 5. TRIGONOMÉTRICAS INVERSAS COMPLEJAS Y ARRAYS DE COMPLEJOS
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Trigonometricas Inversas y Arrays Complejos:"; color(white)
+zTest = 0.5 + 0.5i
+rSin = csin(casin(zTest))
+rCos = ccos(cacos(zTest))
+rTan = ctan(catan(zTest))
+
+print "zTest              = "; zTest
+print "csin(casin(zTest)) = "; rSin
+print "ccos(cacos(zTest)) = "; rCos
+print "ctan(catan(zTest)) = "; rTan
+print "casin(2 + 0i)      = "; casin(2 + 0i); " (solucion compleja para sin(z)=2)"
+
+if cabs(rSin - zTest) > 0.0001 or cabs(rCos - zTest) > 0.0001 or cabs(rTan - zTest) > 0.0001 then
+    print color(lightred); "  [!] ERROR en trigonometricas inversas complejas"; color(white) : errores = errores + 1
+end if
+
+'dim vecZ(1)
+'vecZ(0) = 1 + 2i
+'vecZ(1) = 3 - 4i
+'sumaVec = vecZ(0) + vecZ(1)
+'print "Array complejos -> vecZ(0) + vecZ(1) = "; sumaVec
+'if cabs(sumaVec - (4 - 2i)) > 0.0001 then
+'    print color(lightred); "  [!] ERROR en arrays de numeros complejos"; color(white) : errores = errores + 1
+'end if
+'erase vecZ
+print
+
+' ----------------------------------------------------------------------------
+' RESUMEN FINAL
+' ----------------------------------------------------------------------------
+dt = round(timer - t0, 4)
+print color(lightcyan); string$(66, "="); color(white)
+if errores = 0 then
+    print color(lightgreen); "SUPER-TEST DE COMPLEJOS COMPLETADO SIN ERRORES EN "; dt; " SEGUNDOS"; color(white)
+else
+    print color(lightred); "SUPER-TEST DE COMPLEJOS FINALIZADO CON "; errores; " ERROR(ES) EN "; dt; " SEGUNDOS"; color(white)
+end if
+print color(lightcyan); string$(66, "="); color(white, black)
+
+beep
+end

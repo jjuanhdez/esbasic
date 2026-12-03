@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>es&gt;BASIC — Educative &amp; Scientific BASIC</title>
+    <meta name="description" content="es>BASIC es un intérprete de scripts BASIC moderno, multiplataforma y embebible en la web (WebAssembly) con racionales exactos, números complejos y álgebra matricial.">
+    <meta name="keywords" content="esBASIC, es>BASIC, BASIC, FreeBASIC, WebAssembly, WASM, lenguaje de programación, cálculo científico, álgebra matricial, racionales exactos">
+    <meta name="author" content="The es>BASIC Development Team">
+    <meta name="theme-color" content="#0d1117">
+
+    <!-- URL Canónica y Favicon -->
+    <link rel="canonical" href="https://aquiesta.org">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+    <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="es>BASIC">
+    <meta property="og:url" content="https://aquiesta.org">
+    <meta property="og:title" content="es>BASIC — Educative &amp; Scientific BASIC">
+    <meta property="og:description" content="Intérprete BASIC moderno, multiplataforma y WebAssembly con racionales exactos de 64 bits, complejos nativos, álgebra matricial y programación estructurada.">
+    <meta property="og:image" content="https://aquiesta.orgog-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+
+    <!-- Twitter / X Cards -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://aquiesta.org">
+    <meta name="twitter:title" content="es>BASIC — Educative &amp; Scientific BASIC">
+    <meta name="twitter:description" content="Intérprete BASIC moderno, multiplataforma y WebAssembly con racionales exactos de 64 bits, complejos nativos y álgebra matricial.">
+    <meta name="twitter:image" content="https://aquiesta.orgog-image.png">
+
+    <!-- Estilos -->
+    <link rel="stylesheet" href="style.css?v=0.8.4">
+</head>
+
+<body>
+
+	<a href="https://github.com/jjuanhdez/esbasic" target="_blank" rel="noopener" class="github-fork-ribbon" title="Ver código fuente en GitHub">Fork me on GitHub</a>
+
+    <header>
+        <a href="#" class="brand">
+            <!-- <img src="favicon.svg" alt="Logo es>BASIC" width="26" height="26"> -->
+            <span class="logo">es&gt;BASIC</span>
+            <span class="badge">v0.8.4</span>
+        </a>
+
+        <button class="menu-btn" aria-label="Abrir menú" onclick="document.querySelector('nav').classList.toggle('open')">☰</button>
+
+        <nav>
+            <a href="#caracteristicas">Características</a>
+            <a href="#editores">Editores</a>
+            <a href="#documentacion">Documentación</a>
+            <!-- <a href="#referencia">Referencia</a> -->
+			<a href="referencia.html">Manual</a>
+            <a href="#descargas">Descargas</a>
+            <a href="#changelog">Changelog</a>
+        </nav>
+    </header>
+
+    <div class="hero">
+        <h1 class="hero-title">
+            <img src="favicon.svg" alt="" class="hero-icon" aria-hidden="true">
+            <span>es<span>&gt;</span>BASIC</span>
+        </h1>
+        <p style="color: var(--accent-cyan); font-weight: 600; margin-bottom: 0.75rem; font-size: 1.15rem;">
+            Educative &amp; Scientific BASIC
+        </p>
+        <p>
+            Intérprete de scripts BASIC moderno, multiplataforma y embebible en la web (WebAssembly). Combina la sencillez del BASIC clásico con racionales exactos, números complejos, álgebra matricial y programación estructurada.
+        </p>
+        <div class="hero-actions">
+            <a href="ide.html" class="btn btn-primary">▶ Probar en WebAssembly</a>
+            <a href="#descargas" class="btn btn-secondary">Descargar</a>
+            <a href="#editores" class="btn btn-secondary">Configurar Editor</a>
+        </div>
+    </div>
+
+    <section id="caracteristicas">
+        <h2>Características Principales</h2>
+        <div class="grid">
+            <div class="card">
+                <h3>Racionales Exactos y Complejos</h3>
+                <p>Aritmética fraccionaria exacta de 64 bits sin errores de redondeo (<code>1/3r + 1/6r = 1/2</code>), aproximación por fracciones continuas (<code>rat(pi)</code>) y números complejos nativos (<code>3 + 4i</code>).</p>
+            </div>
+            <div class="card">
+                <h3>Estructuras de Datos Modernas</h3>
+                <p>Arrays dinámicos 1D/2D con rangos personalizados, listas dinámicas (<code>PUSH</code>, <code>POP</code>, <code>SORT</code>, <code>SPLIT</code>), bucles <code>FOR IN</code>, diccionarios (<code>DICT</code>) y registros <code>TYPE ... END TYPE</code>.</p>
+            </div>
+            <div class="card">
+                <h3>Álgebra Matricial Integrada</h3>
+                <p>Operaciones nativas sobre matrices 2D: producto matricial, inversa (<code>MXINV</code>), determinante (<code>MXDET</code>), sistemas lineales (<code>MXSOLVE</code>), descomposiciones LU/QR/Cholesky, autovalores (<code>MXJACOBI</code>), <code>MXLINSPACE</code> y <code>MAT PRINT</code>.</p>
+            </div>
+            <div class="card">
+                <h3>Estructurado y Clásico</h3>
+                <p>Programación modular con <code>SUB</code>, <code>FUNCTION</code>, ámbito <code>LOCAL</code>, recursividad e <code>IMPORT</code>, manteniendo compatibilidad con números de línea, etiquetas, <code>DATA/READ</code> y <code>GOSUB</code>.</p>
+            </div>
+            <div class="card">
+                <h3>Consola, Archivos y Sonido</h3>
+                <p>Gestión de hasta 32 canales de archivo (<code>OPEN</code>, <code>PRINT #</code>, <code>SEEK</code>), control de cursor y 16 colores (<code>COLOR</code>, <code>LOCATE</code>) y síntesis de audio (<code>BEEP</code>, <code>SOUND</code>, <code>PLAYSOUND</code>).</p>
+            </div>
+            <div class="card">
+                <h3>Multiplataforma y WebAssembly</h3>
+                <p>Escrito en FreeBASIC puro. Compila de forma nativa en Windows (x86, x64 y ARM64), macOS (Universal Intel + Apple Silicon), Linux (x64, ARM y RISC-V 64), FreeBSD, Haiku OS, Raspberry Pi (32/64-bit), MS-DOS, AmigaOS 3.x, MorphOS, RISC OS y navegador web (WASM).</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="editores">
+        <h2>Entorno de desarrollo y editores recomendados</h2>
+        <div class="notice-box">
+            <strong>Nota de arquitectura:</strong> <strong>es&gt;BASIC</strong> es un intérprete de scripts por línea de comandos (no incluye REPL ni IDE propio). Para escribir y ejecutar tus programas <code>.ebs</code> con resaltado de sintaxis y atajos de ejecución, te recomendamos usar <strong>Notepad++</strong> o <strong>Geany</strong>:
+        </div>
+        <div class="grid">
+            <div class="card">
+                <h3>Notepad++ (Windows)</h3>
+                <p>Editor ligero y rápido para Windows. Puedes descargar el instalador oficial e importar la definición de lenguaje definido por el usuario (UDL) para <code>.ebs</code>.</p>
+                <div class="card-links">
+                    <a href="https://notepad-plus-plus.org" target="_blank" rel="noopener" class="btn btn-secondary">⬇ Descargar Notepad++</a>
+                    <a href="editors/esbasic_npp.xml" download class="btn btn-secondary">⚙ Configuración de sintaxis es&gt;BASIC</a>
+                </div>
+            </div>
+            <div class="card">
+                <h3>Geany (Linux, Raspberry Pi, FreeBSD y Windows)</h3>
+                <p>IDE ligero multiplataforma ideal para ejecutar scripts <code>esbasic "%f"</code> directamente con F5 tras copiar el fichero de definición de tipos.</p>
+                <div class="card-links">
+                    <a href="https://geany.org" target="_blank" rel="noopener" class="btn btn-secondary">⬇ Descargar Geany</a>
+                    <a href="editors/filetypes.esbasic.conf" download class="btn btn-secondary">⚙ Configuración de sintaxis es&gt;BASIC</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="documentacion">
+        <h2>Documentación y Ejemplos</h2>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab(event, 'tab-tipos')">Tipos y Variables</button>
+            <button class="tab-btn" onclick="openTab(event, 'tab-control')">Control y Subrutinas</button>
+            <button class="tab-btn" onclick="openTab(event, 'tab-estructuras')">Arrays, Dict y TYPE</button>
+            <button class="tab-btn" onclick="openTab(event, 'tab-matrices')">Álgebra Matricial</button>
+            <button class="tab-btn" onclick="openTab(event, 'tab-ebnf')">Gramática EBNF</button>
+        </div>
+
+        <div id="tab-tipos" class="tab-panel active">
+            <h3>Tipos de datos nativos y constantes</h3>
+            <ul>
+                <li><strong>Numérico (sin sufijo):</strong> Punto flotante de doble precisión (<code>Double</code>).</li>
+                <li><strong>Cadena (sufijo <code>$</code>):</strong> Texto dinámico con secuencias de escape y mutación directa (<code>LEFT$</code>, <code>MID$</code>, <code>RIGHT$</code>).</li>
+                <li><strong>Booleano (<code>true</code> / <code>false</code>):</strong> Literales lógicos compatibles con expresiones aritméticas.</li>
+                <li><strong>Racional (sufijo <code>r</code> o <code>rat(p, q)</code>):</strong> Fracciones irreducibles sobre enteros de 64 bits.</li>
+                <li><strong>Complejo (sufijo <code>i</code> / <code>j</code> o <code>complex(re, im)</code>):</strong> Números complejos en doble precisión.</li>
+            </ul>
+<pre>a = 1/3r : b = rat(1, 6)
+print "Exacto: "; a + b          ' imprime: 1/2
+print "PI aprox: "; rat(pi)      ' imprime: 817696623/260280919
+
+z = 3 + 4i
+print "Identidad de Euler: "; cexp(1i * pi) + 1</pre>
+        </div>
+
+        <div id="tab-control" class="tab-panel">
+            <h3>Estructuras de control, SUB y FUNCTION</h3>
+            <p>Soporta bloques <code>IF / ELSEIF / ELSE / END IF</code>, <code>SELECT CASE</code>, bucles <code>FOR / NEXT</code>, <code>FOR IN</code>, <code>WHILE / WEND</code>, <code>DO / LOOP</code> con <code>BREAK [n]</code> y <code>CONTINUE [n]</code>, y subprogramas recursivos con variables aisladas mediante <code>LOCAL</code>.</p>
+<pre>function factorial(n)
+    local ant
+    if n &lt;= 1 then return 1
+    ant = factorial(n - 1)
+    return n * ant
+end function
+
+print "10! = "; factorial(10)</pre>
+        </div>
+
+        <div id="tab-estructuras" class="tab-panel">
+            <h3>Arrays dinámicos, Diccionarios y Estructuras TYPE</h3>
+            <p>Combina listas dinámicas (<code>DIM lista()</code>, <code>PUSH</code>, <code>POP</code>, <code>SORT</code>), diccionarios asociativos (<code>DICT</code>, <code>DSET</code>, <code>DGET$</code>) y registros <code>TYPE ... END TYPE</code>.</p>
+<pre>type Ciudad
+    nombre$
+    poblacion
+end type
+
+dim c(1) as Ciudad
+c(0).nombre$ = "Madrid" : c(0).poblacion = 3332000
+
+dict config
+dset config, "version", "0.8.4"
+print "es&gt;BASIC v"; dget$(config, "version")</pre>
+        </div>
+
+        <div id="tab-matrices" class="tab-panel">
+            <h3>Cálculo Matricial y Álgebra Lineal (MX*)</h3>
+<pre>dim A(1, 1)
+A(0, 0) = 3 : A(0, 1) = 2
+A(1, 0) = 1 : A(1, 1) = 2
+
+dim b(1) = { 16, 10 } : dim x(1)
+ok = mxsolve(A(), b(), x())
+print "Solucion: x = "; x(0); ", y = "; x(1)
+mat print A, "#0.00"</pre>
+        </div>
+
+        <div id="tab-ebnf" class="tab-panel">
+            <h3>Sintaxis y Precedencia de Operadores</h3>
+            <p>Precedencia (mayor a menor): <code>()</code> &rarr; <code>-</code> &rarr; <code>^ **</code> &rarr; <code>* /</code> &rarr; <code>\ div mod %</code> &rarr; <code>+ - &amp;</code> &rarr; <code>= &lt; &gt; &lt;= &gt;= &lt;&gt;</code> &rarr; <code>not</code> &rarr; <code>and</code> &rarr; <code>xor</code> &rarr; <code>or</code>.</p>
+<pre style="max-height: 260px; overflow-y: auto;">digit       ::= "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
+letter      ::= "a".."z" | "A".."Z"
+
+number      ::= digit {digit} ["." digit {digit}]
+complex     ::= number ("i" | "j")
+rational    ::= number "r"
+string      ::= '"' { any-character-except-quote | '""' } '"'
+boolean     ::= "true" | "false"
+constant    ::= "pi" | "tau" | "euler" | "epsilon" | "null" | "inf" | "nan"
+identifier  ::= letter { letter | digit | "_" } ["$"]
+label       ::= ( letter { letter | digit | "_" } ":" ) | number
+
+factor      ::= number
+              | complex
+              | rational
+              | string
+              | boolean
+              | constant
+              | identifier [ "(" [ expression { "," expression } ] ")" ]
+              | "-" factor
+              | "(" expression ")"
+
+power       ::= factor [ ("^" | "**") power ]
+term        ::= power { ("*" | "/") power }
+divmodexpr  ::= term { ("\" | "div" | "mod" | "%") term }
+sumexpr     ::= divmodexpr { ("+" | "-" | "&amp;") divmodexpr }
+compexpr    ::= sumexpr { ("=" | "&lt;" | "&gt;" | "&lt;=" | "&gt;=" | "&lt;&gt;") sumexpr }
+notexpr     ::= "not" notexpr | compexpr
+andexpr     ::= notexpr { "and" notexpr }
+xorexpr     ::= andexpr { "xor" andexpr }
+expression  ::= andexpr { "or" andexpr }
+
+print_item  ::= expression | "tab" "(" expression ")" | ("spc" | "space") "(" expression ")"
+print_list  ::= print_item { (";" | ",") [print_item] }
+
+init_list   ::= "{" [ expression { "," expression } ] "}"
+dim_range   ::= [ expression "to" ] expression
+dim_decl    ::= identifier "(" [ dim_range [ "," dim_range ] ] ")" [ "=" init_list ]
+lvalue      ::= identifier [ "(" expression [ "," expression ] ")" ]
+comp_op     ::= "+=" | "-=" | "*=" | "/=" | "\=" | "^=" | "&amp;="
+
+inline_seq  ::= statement { ":" statement }
+
+case_item   ::= "is" ("=" | "&lt;" | "&gt;" | "&lt;=" | "&gt;=" | "&lt;&gt;") expression
+              | expression "to" expression
+              | expression
+
+statement   ::= ( "import" ) string
+
+              | "print" [ "using" expression (";" | ",") ] [ print_list ]
+              | "mat" "print" identifier [ "(" ")" ] [ ("," | ";") expression ]
+              | "input" [ ";" ] [ string (";" | ",") ] identifier { "," identifier }
+              | ["let"] lvalue "=" expression
+              | lvalue comp_op expression
+
+              | lvalue ( "++" | "--" )
+              | ( "inc" | "dec" ) lvalue [ "," expression ]
+
+              | "dim" dim_decl { "," dim_decl }
+              | "redim" [ "preserve" ] identifier "(" expression [ "," expression ] ")"
+              | "erase" identifier { "," identifier }
+              | "swap" lvalue "," lvalue
+              | "split" expression "," expression "," identifier [ "(" ")" ]
+
+              | ("push" | "append") identifier "," expression
+              | "pop" identifier [ "," identifier ]
+              | "insert" identifier "," expression "," expression
+              | "delete" identifier "," expression
+              | "sort" identifier [ "(" ")" ] [ "," expression "," expression [ "," expression ] ]
+              | "reverse" identifier [ "(" ")" ]
+
+              | "goto" ( identifier | number )
+              | "gosub" ( identifier | number )
+              | "return"
+
+              | "if" expression "then" ( identifier | number | inline_seq ) [ "else" inline_seq ]
+              | "if" expression "then"
+              | "elseif" expression "then"
+              | "else"
+
+              | ("end" "if" | "endif")
+
+              | "for" identifier "=" expression "to" expression [ "step" expression ]
+              | "for" identifier "in" identifier
+              | "next"
+
+              | "while" expression
+              | "wend"
+
+              | "do" [ ("while" | "until") expression ]
+              | "loop" [ ("while" | "until") expression ]
+
+              | "select" [ "case" ] expression
+
+              | "case" ( "else" | case_item { "," case_item } )
+              | ( "end" "select" | "endselect" | "endsel" )
+              | "color" expression [ "," expression ]
+
+              | "break" [ expression ]
+
+              | ("continue" | "cycle") [ expression ]
+
+              | "data" expression { "," expression }
+              | "read" lvalue { "," lvalue }
+
+              | "restore" [ identifier | number ]
+              | ("left$" | "right$") "(" identifier "," expression ")" "=" expression
+              | "mid$" "(" identifier "," expression [ "," expression ] ")" "=" expression
+
+              | "cls"
+              | "clear"
+              | "inverse"
+              | "normal"
+              | "alert" expression
+              | "nop"
+
+              | ( "locate" | "at" ) ( expression "," expression | "(" expression "," expression ")" )
+              | ( "beep" | "bell" )
+              | "sound" expression "," expression
+              | "playsound" expression [ "," expression ]
+
+              | "open" expression "for" ("input" | "output" | "append" | "binary") "as" ["#"] expression
+              | "close" [ ["#"] expression { "," ["#"] expression } ]
+              | "seek" ["#"] expression "," expression
+              | "kill" expression
+              | "name" expression "as" expression
+              | "line" "input" [ ["#"] expression "," ] identifier
+
+              | ("sleep" | "wait" | "pause") [ expression ]
+              | "stop"
+              | "system" [ expression ]
+              | "end"
+
+line        ::= [label] [ statement { ":" statement } ]</pre>
+        </div>
+		<div style="margin-top: 1.25rem;">
+            <a href="referencia.html" class="btn btn-secondary">📖 Abrir Manual y Referencia Completa (130+ funciones)</a>
+        </div>
+    </section>
+
+    <section id="referencia">
+        <h2>Referencia Rápida de Funciones Integradas</h2>
+
+        <div class="search-bar">
+            <input type="text" id="refSearch" placeholder="Filtrar comando o función (ej. mxsolve, rat, split, open)..." oninput="filterReference()">
+            <button type="button" id="clearSearchBtn" class="btn-clear" style="display:none;" onclick="clearReferenceSearch()">✕ Limpiar</button>
+            <span id="refCount" class="search-count">Mostrando todas las categorías</span>
+        </div>
+
+        <div class="table-wrap">
+            <table id="refTable">
+                <thead>
+                    <tr>
+                        <th style="width: 22%;">Categoría</th>
+                        <th>Comandos y Funciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Cadenas</strong></td>
+                        <td><code>len()</code>, <code>left$()</code>, <code>right$()</code>, <code>mid$()</code>, <code>slice$()</code>, <code>instr()</code>, <code>rinstr()</code>, <code>replace$()</code>, <code>word$()</code>, <code>split</code>, <code>join$()</code>, <code>format$()</code>, <code>ucase$()</code>, <code>lcase$()</code>, <code>trim$()</code>, <code>chr$()</code>, <code>asc()</code>, <code>val()</code>, <code>str$()</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Matemáticas y Bases</strong></td>
+                        <td><code>sqr()</code>, <code>abs()</code>, <code>sgn()</code>, <code>int()</code>, <code>floor()</code>, <code>ceil()</code>, <code>fix()</code>, <code>frac()</code>, <code>round()</code>, <code>min()</code>, <code>max()</code>, <code>rnd()</code>, <code>sin()</code>, <code>cos()</code>, <code>tan()</code>, <code>atan2()</code>, <code>sinh()</code>, <code>cosh()</code>, <code>tanh()</code>, <code>log()</code>, <code>log10()</code>, <code>exp()</code>, <code>bin$()</code>, <code>hex$()</code>, <code>oct$()</code>, <code>base$()</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Racionales y Complejos</strong></td>
+                        <td><code>rat()</code>, <code>num()</code>, <code>den()</code>, <code>rinv()</code>, <code>rabs()</code>, <code>real()</code>, <code>imag()</code>, <code>complex()</code>, <code>rect()</code>, <code>cabs()</code>, <code>carg()</code>, <code>conj()</code>, <code>cexp()</code>, <code>clog()</code>, <code>clog10()</code>, <code>csqrt()</code>, <code>csin()</code>, <code>ccos()</code>, <code>ctan()</code>, <code>csinh()</code>, <code>ccosh()</code>, <code>ctanh()</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Matrices (MX*)</strong></td>
+                        <td><code>mxdim()</code>, <code>mxzeros()</code>, <code>mxones()</code>, <code>mxid()</code>, <code>mxrnd()</code>, <code>mxlinspace()</code>, <code>mxvander()</code>, <code>mxcopy()</code>, <code>mxreshape()</code>, <code>mxequal()</code>, <code>mxsym()</code>, <code>mxadd()</code>, <code>mxsub()</code>, <code>mxscale()</code>, <code>mxprod()</code>, <code>mxpow()</code>, <code>mxouter()</code>, <code>mxhadamard()</code>, <code>mxdivel()</code>, <code>mxpowel()</code>, <code>mxdot()</code>, <code>mxcross()</code>, <code>mxtrans()</code>, <code>mxinv()</code>, <code>mxsolve()</code>, <code>mxdiag()</code>, <code>mxrow()</code>, <code>mxcol()</code>, <code>mxlu()</code>, <code>mxqr()</code>, <code>mxcholesky()</code>, <code>mxjacobi()</code>, <code>mxrows()</code>, <code>mxcols()</code>, <code>mxorder()</code>, <code>mxrank()</code>, <code>mxtrace()</code>, <code>mxdet()</code>, <code>mxnorm()</code>, <code>mxisum()</code>, <code>mxiprod()</code>, <code>mxmin()</code>, <code>mxmax()</code>, <code>mxmean()</code>, <code>mxprint()</code>, <code>mat print</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Colecciones y Datos</strong></td>
+                        <td><code>dim</code>, <code>redim preserve</code>, <code>ubound()</code>, <code>lbound()</code>, <code>push</code>, <code>pop</code>, <code>insert</code>, <code>delete</code>, <code>sort</code>, <code>reverse</code>, <code>find()</code>, <code>sum()</code>, <code>avg()</code>, <code>dict</code>, <code>dset</code>, <code>dget$()</code>, <code>dget()</code>, <code>keyexists()</code>, <code>keyremove</code>, <code>dlen()</code>, <code>dkeys</code>, <code>data</code>, <code>read</code>, <code>restore</code>, <code>iif()</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Ficheros, Consola y Sistema</strong></td>
+                        <td><code>open</code>, <code>close</code>, <code>print #</code>, <code>input #</code>, <code>line input #</code>, <code>seek</code>, <code>eof()</code>, <code>tell()</code>, <code>lof()</code>, <code>loc()</code>, <code>freefile()</code>, <code>fileexists()</code>, <code>name</code>, <code>kill</code>, <code>cls</code>, <code>color</code>, <code>locate</code>, <code>inkey$</code>, <code>beep</code>, <code>sound</code>, <code>playsound</code>, <code>sleep</code>, <code>date$</code>, <code>time$</code>, <code>timer</code></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+		<p style="margin-top: 0.9rem; font-size: 0.95rem;">
+            ¿Buscas la sintaxis exacta y ejemplos de cada comando? Consulta el <a href="referencia.html" style="color: var(--accent-cyan); font-weight: 600;">Manual y Referencia Completa &rarr;</a>
+        </p>
+    </section>
+
+    <section id="descargas">
+        <h2>Descarga e Instalación (Releases v0.8.4)</h2>
+		<p style="margin-bottom: 1rem; color: var(--text-muted);">
+            Código fuente abierto bajo Licencia MIT y paquetes oficiales disponibles también en <a href="https://github.com" target="_blank" rel="noopener" style="color: var(--accent-cyan); font-weight: 600;">GitHub Releases (v0.8.4)</a>.
+        </p>
+		
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Plataforma</th>
+                        <th>Paquete</th>
+                        <th>Instalación y Ejecución</th>
+                    </tr>
+                </thead>
+<tbody>
+    <tr>
+        <td><div class="plat-cell">
+				<svg class="plat-icon" role="img" viewBox="0 0 88 88" xmlns="http://www.w3.org/2000/svg"><path d="M0 12.402l35.687-4.86.016 34.423-35.67.203zm35.67 33.529l.028 34.453L.028 75.48.026 45.7zm4.326-39.025L87.314 0v41.527l-47.318.376zm47.329 39.349l-.011 41.34-47.318-6.678-.066-34.739z" fill="#001589"/></svg>
+				<strong>Windows (x64 / x86 / ARM64)</strong>
+            </div></td>
+        <td><a href="../esbasic/releases/esBASIC_v0.8.4_Win64.zip" download class="dl-link"><code>esBASIC_v0.8.4_Win64.zip</code></a><br>
+		<a href="../esbasic/releases/esBASIC_v0.8.4_Win32.zip" download class="dl-link"><code>esBASIC_v0.8.4_Win32.zip</code></a><br>
+		<a href="../esbasic/releases/esBASIC_v0.8.4_WinARM64.zip" download class="dl-link"><code>esBASIC_v0.8.4_WinARM64.zip</code></a>
+		</td>
+        <td>Descomprimir y ejecutar <code>esBASIC64.exe</code>, <code>esBASIC32.exe</code> o <code>esBASIC_WinARM64.exe</code>. Soporta modo <code>--batch</code>.</td>
+    </tr>
+    <tr>
+        <td><div class="plat-cell">
+				<!-- Linux (Pingüino Tux) -->
+				<svg class="plat-icon" role="img" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M8.294 1c-.09 0-.184.005-.28.012-2.465.194-1.811 2.804-1.85 3.674-.043.637-.174 1.14-.612 1.762-.516.613-1.24 1.604-1.584 2.637-.162.485-.24.982-.167 1.452a.247.247 0 00-.064.079c-.152.156-.263.35-.387.49-.116.115-.283.155-.465.232-.183.08-.384.157-.504.397a.78.78 0 00-.077.351c0 .116.016.234.032.313.034.233.068.425.023.566-.145.396-.163.668-.062.865.102.195.313.275.549.351.472.117 1.114.079 1.618.35.54.272 1.088.39 1.526.274.307-.067.566-.27.705-.552.342-.001.717-.157 1.318-.194.408-.034.918.155 1.503.116.015.078.037.116.067.194l.001.002c.229.454.65.66 1.1.625.45-.035.928-.313 1.316-.762.368-.446.982-.632 1.387-.877.203-.116.367-.273.379-.497.013-.234-.117-.473-.417-.803v-.056l-.002-.002c-.099-.117-.145-.312-.197-.54-.05-.234-.106-.459-.287-.61h-.001c-.035-.032-.072-.04-.11-.08a.208.208 0 00-.11-.037c.25-.745.153-1.487-.102-2.154-.31-.823-.854-1.54-1.269-2.032-.464-.587-.919-1.142-.91-1.965.016-1.255.138-3.578-2.067-3.581zm.309 1.986h.007c.125 0 .231.036.34.116a.89.89 0 01.256.31c.062.152.093.268.097.423 0-.012.004-.023.004-.035v.061a.05.05 0 01-.003-.012l-.002-.014c-.001.142-.03.282-.087.412a.556.556 0 01-.125.195.415.415 0 00-.051-.024c-.06-.027-.115-.038-.166-.078a.765.765 0 00-.128-.038c.03-.035.085-.078.107-.116a.69.69 0 00.051-.234V3.94a.706.706 0 00-.035-.233c-.027-.079-.06-.117-.107-.195-.05-.038-.098-.077-.156-.077h-.01c-.054 0-.102.018-.152.077a.467.467 0 00-.12.195.688.688 0 00-.052.234v.01c0 .053.004.105.011.156-.112-.039-.255-.078-.354-.117a.954.954 0 01-.01-.117V3.86a1.034 1.034 0 01.087-.448.63.63 0 01.251-.31.575.575 0 01.347-.117zm-1.728.035h.02c.084 0 .158.028.234.078a.806.806 0 01.2.272c.053.116.082.233.09.389v.002a.856.856 0 01-.002.155v.047l-.048.014c-.089.032-.16.079-.23.117a.633.633 0 00.002-.156V3.93c-.007-.078-.023-.117-.047-.194a.358.358 0 00-.097-.156.145.145 0 00-.107-.037h-.012c-.042.003-.076.023-.109.077a.322.322 0 00-.07.157.55.55 0 00-.013.193v.008c.007.08.021.117.047.195a.363.363 0 00.096.157c.006.005.012.01.02.014-.04.033-.068.04-.102.079a.177.177 0 01-.077.04 1.53 1.53 0 01-.16-.235 1.034 1.034 0 01-.09-.389c-.01-.132.005-.264.046-.39a.834.834 0 01.165-.312c.075-.077.152-.116.244-.116zm.799.995c.194 0 .428.038.71.233.17.116.304.157.613.273h.002c.149.079.236.155.279.232v-.076a.333.333 0 01.009.274c-.072.18-.301.375-.62.491v.001c-.156.08-.292.195-.452.272-.161.078-.343.17-.59.155a.664.664 0 01-.262-.039 2.077 2.077 0 01-.188-.115c-.113-.079-.211-.194-.357-.271v-.003h-.003c-.233-.144-.359-.299-.4-.414-.04-.157-.003-.275.113-.35.13-.08.221-.159.282-.197.06-.043.083-.059.102-.076h.001v-.002c.099-.117.255-.274.49-.35.08-.021.171-.038.272-.038h-.001zm1.633 1.25c.21.826.698 2.026 1.012 2.609.167.311.5.967.643 1.764.091-.003.193.01.3.037.376-.975-.319-2.022-.636-2.314-.128-.116-.135-.195-.071-.195.344.312.796.917.96 1.608.075.312.093.644.012.974.039.017.079.035.12.04.601.311.824.547.717.896v-.025c-.035-.002-.07 0-.105 0h-.01c.089-.272-.106-.481-.62-.714-.534-.233-.96-.196-1.033.271-.005.025-.008.039-.01.079-.04.013-.082.03-.123.037-.25.157-.386.39-.462.693-.076.31-.1.674-.12 1.09v.002c-.011.195-.099.489-.186.787-.875.626-2.088.897-3.12.195a1.543 1.543 0 00-.234-.31.846.846 0 00-.16-.195.963.963 0 00.27-.04.359.359 0 00.184-.194c.063-.156 0-.407-.201-.678-.201-.273-.543-.58-1.043-.888-.368-.233-.575-.507-.671-.814-.096-.312-.083-.633-.009-.96.143-.624.51-1.23.743-1.611.063-.038.022.078-.238.568-.23.438-.665 1.456-.07 2.248.022-.578.15-1.146.377-1.678.329-.745 1.016-2.044 1.07-3.073.029.021.127.08.17.118.126.078.22.194.343.271a.694.694 0 00.511.196l.065.003c.24 0 .425-.078.581-.156.17-.078.304-.195.432-.233h.003c.272-.08.487-.235.609-.409zm1.275 5.225c.021.35.2.726.514.803.343.078.837-.194 1.045-.446l.123-.006c.184-.004.337.006.494.156l.002.002c.121.116.178.31.228.511.05.233.09.455.239.622.283.307.376.528.37.665l.003-.004v.01l-.002-.007c-.009.153-.108.231-.29.347-.368.234-1.02.416-1.434.916-.36.43-.8.665-1.188.695-.387.03-.721-.117-.918-.524l-.003-.002c-.122-.233-.07-.597.033-.985.103-.39.25-.784.27-1.107.022-.417.044-.779.114-1.058.07-.271.18-.465.374-.574l.026-.013v-.001zm-6.308.028h.006a.53.53 0 01.091.009c.22.032.412.194.597.438l.53.97.003.003c.141.31.44.62.693.955.253.348.45.66.425.915v.004c-.033.434-.28.67-.656.755-.376.079-.887 0-1.397-.27-.565-.314-1.235-.274-1.667-.352-.215-.039-.355-.117-.421-.233-.064-.117-.066-.352.071-.718v-.002l.002-.002c.068-.195.017-.439-.016-.652-.032-.234-.049-.414.025-.549.093-.194.23-.233.402-.31.172-.08.374-.118.534-.275h.001c.15-.157.26-.351.39-.49.11-.117.222-.196.387-.196zM8.45 5.226c-.254.117-.551.312-.868.312-.316 0-.566-.155-.747-.272-.09-.078-.163-.156-.217-.195-.096-.078-.084-.194-.044-.194.064.01.076.078.117.117.056.038.125.116.21.194.17.116.396.272.68.272.283 0 .615-.156.816-.272.114-.078.26-.194.378-.272.09-.08.087-.156.163-.156.074.01.02.078-.086.194-.13.098-.264.189-.403.273zm-.631-.923V4.29c-.004-.012.007-.024.017-.03.043-.024.105-.015.151.003.037 0 .094.04.088.079-.004.029-.05.038-.079.038-.032 0-.054-.025-.082-.04-.03-.01-.085-.004-.095-.037zm-.322 0c-.011.034-.066.028-.097.038-.027.015-.05.04-.081.04-.03 0-.076-.012-.08-.04-.005-.038.052-.077.088-.077.047-.018.107-.028.151-.003.011.005.021.017.018.029v.012h.001z"/></svg>
+                <strong>Linux (64-bit)</strong>
+            </div></td>
+        <td><a href="../esbasic/releases/esBASIC_v0.8.4_linux64.tar.gz" download class="dl-link"><code>esBASIC_v0.8.4_linux64.tar.gz</code></a></td>
+        <td>Extraer y ejecutar <code>./install.sh</code> (instala en <code>/usr/local/bin/esbasic</code> con icono).</td>
+    </tr>
+    <tr>
+        <td><div class="plat-cell">
+                <!-- FreeBSD (Beastie) -->
+                <svg class="plat-icon" role="img" viewBox="0 0 14 14" xmlns="http://www.w3.org/2000/svg"><path d="m 4.4243227,2.2615539 c 0,0 -1.4296178,-1.258084 -1.9541076,-0.901668 -0.5244898,0.355922 0.1171575,2.084612 0.1171575,2.084612 0,0 0.5645309,-1.254129 1.8369501,-1.182944 z m 6.4140003,3.07872 c 0,0 2.601193,-3.581954 1.948176,-4.234476 -0.652523,-0.65301702 -4.1430243,1.930379 -4.1430243,1.930379 0,0 0.2071265,1.617465 2.1948483,2.304097 z m 0.496313,0.261998 C 11.004914,5.9319939 10.089405,5.5513519 9.2895709,4.7515209 8.4902307,3.9521809 8.1090982,3.0366719 8.4388198,2.7064559 8.5035778,2.6416959 8.5955241,2.6125359 8.6993346,2.5996789 8.0354422,2.3104929 7.3043203,2.1473619 6.5341458,2.1473619 3.5374851,2.1483509 1.1083213,4.5775149 1.1083213,7.5741749 1.1083213,10.570342 3.5374851,13 6.5341458,13 9.5308066,13 11.95997,10.570342 11.95997,7.5741749 c 0,-0.818619 -0.186364,-1.592254 -0.510648,-2.287783 -0.0044,0.13001 -0.03806,0.240247 -0.114686,0.31588 z"/></svg>
+                <strong>FreeBSD (64-bit)</strong>
+            </div></td>
+        <td><a href="../esbasic/releases/esBASIC_v0.8.4_freebsd64.tar.gz" download class="dl-link"><code>esBASIC_v0.8.4_freebsd64.tar.gz</code></a></td>
+        <td>Extraer y ejecutar <code>./install.sh</code> para instalación global en el sistema.</td>
+    </tr>
+	<tr>
+		<td>
+			<div class="plat-cell">
+				<!-- Haiku OS (Hoja)/BeOS -->
+				<svg class="plat-icon" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6.305 13.624c2.462 2.36 5.016 3.045 7.531 2.612-.413-.3-.609-.676-.773-.981 2.81 1.603 4.215-.392 5.081-1.034-.298-.242-.662-.053-1.262-.782.768.104 1.268.065 1.975.064.443-.411 1.114-.734 1.528-1.225.509-.602 1.154-1.426 1.688-2.113-.341-.208-.408-.392-.536-.651a3.611 3.611 0 0 0 .937.111c.419-.794 1.082-1.294 1.528-1.5-1.86-.646-4.243-.558-5.968-.205-.575.492-.558 1.131-.745 2.185-.362-.471-.524-1.063-.31-1.88-1.214.381-2.397.896-3.537 1.431-.441.206-1.526.981-2.162 1.228-.3.449-.551.879-.758 1.292-.012-.38-.072-.75-.042-1.144-2.088.325-3.229.884-4.531 2.04C3.159 13.078.034 11.884.058 11.453L0 12.462s3.481 1.32 6.31 1.161h-.004z"/></svg>
+				<strong>Haiku OS (64-bit)</strong>
+			</div>
+		</td>
+		<td><a href="../esbasic/releases/esBASIC_v0.8.4_haiku64.hpkg" download class="dl-link"><code>esBASIC_v0.8.4_haiku64.hpkg</code></a></td>
+		<td>Doble clic sobre el paquete <code>.hpkg</code> (o <code>pkgman install esBASIC_v0.8.4_haiku64.hpkg</code>) y ejecutar <code>esBASIC</code> en Terminal.</td>
+	</tr>
+	<tr>
+		<td>
+			<div class="plat-cell">
+				<!-- Linux RISC-V (64-bit) -->
+				<svg class="plat-icon" role="img" viewBox="0 0 158 157.3" "http://www.w3.org/2000/svg"><title>RISC-V</title><path fill="#F5B21B" d="M88,49.2c0,22.9-13.9,43.6-40.9,48.5l38.1,45l3.4-4.8l68.6-97V0H45.7C74.1,2.8,88,26.3,88,49.2z"/><path fill="#283272" d="M9.7,76.9H36c19.4,0,29.1-13.8,29.1-27.7c0-13.9-9.7-27-29.1-27H0v135.1h67.2L9.7,88V76.9z M107.4,150.3l50.6-70.7v77.6h-55.6L107.4,150.3z"/></svg>
+				<strong>Linux RISC-V (64-bit)</strong>
+			</div>
+		</td>
+		<td><a href="../esbasic/releases/esBASIC_v0.8.4_riscv64.tar.gz" download class="dl-link"><code>esBASIC_v0.8.4_riscv64.tar.gz</code></a></td>
+		<td>Compatible con placas <code>riscv64</code> (VisionFive, Milk-V). Extraer y ejecutar <code>./install.sh</code>.</td>
+	</tr>
+    <tr>
+        <td><div class="plat-cell">
+                <!-- macOS (manzana) -->
+                <svg class="plat-icon" role="img" viewBox="2 2 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M18.71,19.5C17.88,20.74,17,22,15.66,22s-1.77-.79-3.29-.79-2,.77-3.27.82S6.8,20.68,6,19.47c-1.71-2.47-3-7-1.26-10.08A4.88,4.88,0,0,1,8.82,6.88c1.28,0,2.5.87,3.29.87s2.26-1.07,3.81-.91a4.64,4.64,0,0,1,3.64,2,4.56,4.56,0,0,0-2.15,3.81,4.41,4.41,0,0,0,2.68,4,11.05,11.05,0,0,1-1.38,2.83M13,3.5A4.55,4.55,0,0,1,15.94,2a4.38,4.38,0,0,1-1,3.19,3.65,3.65,0,0,1-3,1.42A4.27,4.27,0,0,1,13,3.5Z"/></svg>
+                <strong>macOS (Universal Intel + Apple Silicon)</strong>
+            </div></td>
+        <td><a href="../esbasic/releases/esBASIC_v0.8.4_macOS_Universal.tar.gz" download class="dl-link"><code>esBASIC_v0.8.4_macOS_Universal.tar.gz</code></a></td>
+        <td>Binario Universal2 (<code>x86_64</code> + <code>arm64</code>). Extraer y ejecutar <code>./esBASIC</code> (ver <code>LEEME_MACOS.txt</code>).</td>
+    </tr>
+    <tr>
+        <td><div class="plat-cell">
+                <!-- Raspberry Pi OS (frambuesa) -->
+                <svg class="plat-icon" role="img" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M 24.398438 14.800781 L 24.199219 14.5 C 24.199219 12.101563 23.101563 11.199219 21.898438 10.5 C 22.300781 10.398438 22.699219 10.300781 22.800781 9.800781 C 23.5 9.601563 23.601563 9.300781 23.699219 9 C 23.898438 8.898438 24.398438 8.601563 24.398438 8 C 24.699219 7.800781 24.898438 7.5 24.800781 7.101563 C 25.101563 6.699219 25.199219 6.398438 25.101563 6.101563 C 25.5 5.601563 25.300781 5.300781 25.199219 5 C 25.5 4.398438 25.199219 3.800781 24.398438 3.898438 C 24.101563 3.398438 23.300781 3.5 23.199219 3.5 C 23.101563 3.300781 22.898438 3.199219 22.398438 3.300781 C 21.898438 3 21.5 3 21.101563 3.199219 C 20.601563 2.800781 20.300781 3.101563 20 3.199219 C 19.398438 3 19.300781 3.300781 19 3.398438 C 18.398438 3.300781 18.199219 3.601563 17.898438 3.898438 L 17.601563 3.898438 C 16.699219 4.398438 16.199219 5.601563 16 6.101563 C 15.800781 5.5 15.398438 4.398438 14.398438 3.898438 L 14.101563 3.898438 C 13.800781 3.601563 13.601563 3.300781 13 3.398438 C 12.699219 3.300781 12.601563 3 12 3.199219 C 11.800781 3.101563 11.601563 3 11.300781 3 C 11.199219 3 11.101563 3.101563 10.898438 3.199219 C 10.5 3 10.101563 3 9.800781 3.300781 C 9.300781 3.199219 9.101563 3.398438 9 3.5 C 8.898438 3.5 8.101563 3.398438 7.800781 3.898438 C 6.898438 3.800781 6.601563 4.398438 6.898438 5 C 6.699219 5.300781 6.601563 5.5 7 6.101563 C 6.800781 6.300781 6.898438 6.699219 7.300781 7 C 7.199219 7.398438 7.300781 7.699219 7.699219 8 C 7.601563 8.5 8.199219 8.800781 8.300781 9 C 8.398438 9.300781 8.5 9.601563 9.199219 9.800781 C 9.300781 10.300781 9.699219 10.398438 10.101563 10.5 C 8.800781 11.199219 7.800781 12.199219 7.800781 14.5 L 7.601563 14.800781 C 6.199219 15.699219 4.898438 18.5 6.898438 20.800781 C 7 21.5 7.199219 22 7.398438 22.601563 C 7.699219 24.898438 9.601563 26 10.101563 26.101563 C 10.800781 26.699219 11.601563 27.199219 12.699219 27.601563 C 13.699219 28.601563 14.800781 29 15.898438 29 C 17 29 18.101563 28.601563 19.101563 27.601563 C 20.199219 27.199219 21 26.699219 21.699219 26.101563 C 22.199219 26 24.101563 24.898438 24.398438 22.601563 C 24.601563 22 24.800781 21.5 25 20.800781 C 27.199219 18.5 25.898438 15.699219 24.398438 14.800781 Z M 23.101563 14.398438 C 23 15.398438 18.199219 11.101563 19 11 C 21.300781 10.601563 23.199219 11.898438 23.101563 14.398438 Z M 17.800781 4.5 C 17.800781 4.699219 17.898438 4.800781 17.898438 4.898438 C 18.199219 4.601563 18.398438 4.300781 18.699219 4 C 18.699219 4.199219 18.601563 4.300781 18.800781 4.5 C 19 4.199219 19.199219 4 19.601563 3.800781 C 19.398438 4.101563 19.601563 4.199219 19.699219 4.300781 C 20 4.101563 20.199219 3.898438 20.699219 3.699219 C 20.601563 3.898438 20.398438 4 20.601563 4.199219 C 20.898438 4 21.101563 3.898438 21.800781 3.699219 C 21.699219 3.898438 21.398438 4 21.5 4.199219 C 21.800781 4.101563 22.199219 4 22.601563 3.898438 C 22.398438 4.101563 22.199219 4.199219 22.398438 4.300781 C 22.800781 4.199219 23.199219 4 23.699219 4.199219 L 23.398438 4.5 C 23.398438 4.5 24.101563 4.5 24.601563 4.5 C 24.398438 4.800781 24.199219 5 24.101563 5.398438 C 24.101563 5.398438 24.398438 5.398438 24.601563 5.398438 C 24.398438 6 24 6.101563 23.898438 6.300781 C 24 6.398438 24.199219 6.398438 24.5 6.300781 C 24.300781 6.699219 24 6.898438 23.699219 7.199219 C 23.800781 7.300781 23.898438 7.300781 24.199219 7.199219 C 23.898438 7.5 23.601563 7.699219 23.300781 8 C 23.398438 8.101563 23.601563 8.101563 23.800781 8.101563 C 23.5 8.398438 23 8.601563 22.601563 8.800781 C 22.699219 9 22.898438 8.898438 23 8.898438 C 22.699219 9.101563 22.199219 9.300781 21.800781 9.398438 C 21.898438 9.5 22 9.601563 22.199219 9.601563 C 21.699219 9.898438 21 9.699219 20.800781 9.898438 C 20.800781 10 21 10.101563 21.101563 10.199219 C 20.300781 10.199219 18.199219 10.199219 17.800781 8.601563 C 18.601563 7.699219 20 6.699219 22.5 5.398438 C 20.601563 6.101563 18.800781 6.898438 17.398438 8.101563 C 15.800781 7.300781 16.898438 5.300781 17.800781 4.5 Z M 16 10.300781 C 17.199219 10.300781 18.699219 11.199219 18.699219 12.101563 C 18.699219 12.898438 17.601563 13.5 16 13.5 C 14.398438 13.5 13.300781 12.699219 13.300781 12 C 13.300781 11.300781 14.601563 10.300781 16 10.300781 Z M 9.898438 9.699219 C 10.101563 9.699219 10.199219 9.601563 10.300781 9.5 C 9.800781 9.300781 9.300781 9.199219 9 8.898438 C 9.199219 8.898438 9.300781 8.898438 9.5 8.800781 C 9.101563 8.601563 8.699219 8.398438 8.300781 8.101563 C 8.5 8.101563 8.699219 8.101563 8.800781 8 C 8.5 7.800781 8.199219 7.5 7.898438 7.300781 C 8.199219 7.300781 8.300781 7.300781 8.398438 7.300781 C 8.101563 6.898438 7.800781 6.699219 7.601563 6.300781 C 7.800781 6.398438 8 6.398438 8.199219 6.300781 C 8.101563 6.101563 7.601563 6 7.398438 5.5 C 7.601563 5.5 7.898438 5.5 7.898438 5.5 C 7.800781 5.101563 7.601563 4.800781 7.5 4.601563 C 8 4.601563 8.699219 4.601563 8.699219 4.601563 L 8.398438 4.199219 C 8.898438 4.101563 9.398438 4.199219 9.699219 4.300781 C 9.898438 4.199219 9.699219 4 9.5 3.898438 C 9.898438 4 10.300781 4.101563 10.601563 4.199219 C 10.800781 4 10.5 3.898438 10.300781 3.699219 C 11 3.800781 11.199219 4 11.5 4.199219 C 11.699219 4 11.5 3.898438 11.398438 3.699219 C 11.898438 3.898438 12.101563 4.101563 12.398438 4.300781 C 12.5 4.199219 12.601563 4.101563 12.5 3.800781 C 12.699219 4 13 4.199219 13.199219 4.5 C 13.398438 4.398438 13.300781 4.199219 13.300781 4 C 13.601563 4.300781 13.898438 4.601563 14.101563 4.898438 C 14.199219 4.898438 14.199219 4.699219 14.199219 4.5 C 15 5.300781 16.199219 7.300781 14.5 8.101563 C 13.101563 6.898438 11.300781 6 9.398438 5.398438 C 11.898438 6.699219 13.300781 7.699219 14.101563 8.601563 C 13.699219 10.199219 11.601563 10.300781 10.800781 10.199219 C 11 10.101563 11.101563 10 11.101563 9.898438 C 11 9.800781 10.398438 9.898438 9.898438 9.699219 Z M 12.699219 10.898438 C 13.5 11 8.699219 15.300781 8.601563 14.300781 C 8.5 11.898438 10.398438 10.5 12.699219 10.898438 Z M 7.601563 20.398438 C 6.398438 19.398438 6 16.699219 8.199219 15.398438 C 9.5 15 8.699219 20.800781 7.601563 20.398438 Z M 12.199219 25.398438 C 11.5 25.800781 9.898438 25.601563 8.800781 24 C 8 22.601563 8.101563 21.199219 8.699219 20.800781 C 9.5 20.300781 10.800781 21 11.699219 22.101563 C 12.5 23 12.898438 24.800781 12.199219 25.398438 Z M 10.898438 19.300781 C 9.699219 18.5 9.5 16.699219 10.398438 15.199219 C 11.398438 13.800781 13.101563 13.199219 14.300781 14 C 15.5 14.800781 15.699219 16.601563 14.800781 18.101563 C 13.898438 19.601563 12.101563 20.101563 10.898438 19.300781 Z M 16 28.199219 C 14.5 28.300781 13.101563 27 13.101563 26.601563 C 13.101563 26 14.898438 25.5 16.101563 25.5 C 17.300781 25.398438 18.898438 25.898438 18.898438 26.5 C 18.898438 26.898438 17.398438 28.199219 16 28.199219 Z M 19 21.800781 C 19 23.300781 17.699219 24.5 16.101563 24.5 C 14.5 24.5 13.101563 23.300781 13.101563 21.800781 C 13.101563 20.300781 14.398438 19.101563 16 19.101563 C 17.699219 19.101563 19 20.300781 19 21.800781 Z M 17.199219 18 C 16.199219 16.601563 16.5 14.699219 17.699219 13.898438 C 18.898438 13.101563 20.699219 13.601563 21.601563 15.101563 C 22.5 16.601563 22.300781 18.398438 21.101563 19.199219 C 19.898438 19.898438 18.101563 19.398438 17.199219 18 Z M 23.199219 24 C 21.898438 25.800781 20.199219 25.800781 19.601563 25.300781 C 18.898438 24.699219 19.398438 22.699219 20.398438 21.601563 C 21.398438 20.398438 22.601563 19.601563 23.300781 20.199219 C 23.800781 20.898438 24.101563 22.800781 23.199219 24 Z M 24.101563 20.300781 C 23 20.800781 22.101563 15 23.5 15.300781 C 25.699219 16.5 25.300781 19.300781 24.101563 20.300781 Z"/></svg>
+                <strong>Raspberry Pi OS (ARM)</strong>
+            </div>
+        <td><a href="../esbasic/releases/esBASIC_v0.8.4_rpi32.tar.gz" download class="dl-link"><code>esBASIC_v0.8.4_rpi32.tar.gz</code></a><br><a href="../esbasic/releases/esBASIC_v0.8.4_rpi64.tar.gz" download class="dl-link"><code>esBASIC_v0.8.4_rpi64.tar.gz</code></a></td>
+        <td>Compatible desde Pi Zero original hasta Pi 5. Extraer y ejecutar <code>./install.sh</code>.</td>
+		<!-- El paquete rpi64 funciona no solo en Raspberry Pi 3/4/5, sino en cualquier placa o servidor Linux ARM64 (Orange Pi, RockPro64, Ubuntu ARM, etc.) -->
+    </tr>
+    <tr>
+        <td><div class="plat-cell">
+				<svg class="plat-icon" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M0,4.54603675 L4.93388435,4.42224753 C5.89173496,4.40127916 6.77758573,4.50447894 7.67366806,4.81357302 L7.67366806,4.98877266 C6.90124863,5.64776074 6.34520769,6.43066436 5.84032455,7.30628357 L2.84298349,7.32712563 L2.8634466,15.8248762 L4.63514814,15.9481601 L6.44802853,15.9275707 C7.52954204,15.9169602 8.52857152,14.1868164 8.62153974,13.2494289 L8.88907602,10.2935194 C9.00263368,8.99562738 9.75446367,7.9965979 10.9183349,7.46076745 C11.6497018,8.68653329 11.9689011,10.0461936 11.9689011,11.4778537 C11.9689011,15.9794864 9.17795963,18.8219646 4.77927415,18.6572491 L0,18.4719443 L0,4.54603675 Z M20.7035438,8.71765744 C20.4667022,7.34751295 19.3235467,6.66780912 17.9531496,6.66780912 C17.0163936,6.66780912 15.4814074,7.0793451 15.4301233,8.25382683 C15.4193865,8.31584776 15.4301233,8.36700554 15.4505864,8.41904754 L16.0066274,10.0154231 C16.1200587,10.344854 16.1406481,10.7052322 16.1406481,11.0556315 C16.1406481,11.4570622 16.0891114,11.8588719 16.0378273,12.2606816 C14.0602315,11.7045143 12.6693712,10.74679 12.6693712,8.52174206 C12.6693712,5.52427469 15.0900819,4.12305658 17.8504551,4.12305658 C20.9199223,4.12305658 23.3199172,5.55547462 23.5158326,8.71765744 L20.7035438,8.71765744 Z M12.4634769,14.0839198 L15.2136185,14.1046356 C15.5019968,15.8658529 16.6658681,16.3501466 18.3963907,16.3501466 C19.4779043,16.3501466 21.0949956,16.0927156 21.0949956,14.7123396 C21.0949956,13.9913305 20.5284705,13.6202155 19.9517138,13.3011425 L20.0957135,10.5511273 C22.2896878,11.1480944 24,11.9723032 24,14.5472452 C24,17.5965019 21.0949956,18.8839097 18.4169802,18.8839097 C16.5012789,18.8839097 14.0189263,18.3276162 12.9989284,16.5149884 C12.6797291,15.9585685 12.3812455,15.2376858 12.3812455,14.5886767 C12.3812455,14.5372662 12.3912244,14.4857295 12.4017086,14.4343191 L12.4634769,14.0839198 Z M19.7047038,11.4570369 C19.7047038,13.033202 19.282431,14.506041 18.561422,15.8864171 C18.3757382,15.8965223 18.1904333,15.9169854 18.0050021,15.9169854 C17.4075297,15.9169854 15.9552801,15.515681 15.9552801,14.7844405 C15.9552801,14.6610302 15.9757432,14.537241 16.0170484,14.4236833 L16.5627314,12.600824 C16.6762891,12.2401932 16.6351102,11.8074362 16.6351102,11.4471843 C16.6351102,10.0357347 15.996459,9.15001021 15.9447959,8.18180172 C15.9141012,7.50235052 17.2016354,7.18251962 17.6549818,7.18251962 C17.9639495,7.18251962 18.2726647,7.18251962 18.5816325,7.2133406 C19.3234835,8.52184311 19.7047038,9.9432717 19.7047038,11.4570369 Z M10.6096071,17.0296989 L11.2583637,16.1030482 L12.3397509,16.1232587 C12.8549919,17.2460774 13.6995375,18.0083916 14.7295143,18.6676323 C13.9775579,18.9149581 13.2359595,19.0383683 12.4530559,19.0383683 C11.3097741,19.0383683 10.2383658,18.780811 9.17769436,18.3791276 L10.6096071,17.0296989 Z M12.5356662,6.70871009 C12.3705719,6.69847853 12.2058564,6.68837329 12.0412673,6.68837329 C10.3003867,6.68837329 8.71411639,8.21249639 8.50822209,9.92242964 L8.05487567,13.640906 C7.99310738,14.1663786 7.53976097,14.7018301 7.19971958,15.0830504 C6.91159387,15.3917655 6.5716788,15.4536601 6.14927969,15.4536601 L6.09774295,15.4536601 C5.56216513,14.2179153 5.28401835,12.9406128 5.28401835,11.591184 C5.28401835,7.35784556 7.65306599,4 12.0617304,4 C12.9269917,4 13.7508216,4.16471544 14.5644199,4.39132549 C13.6995375,5.02985046 13.019581,5.74075423 12.5356662,6.70871009 Z"/></svg>
+                <strong>MS-DOS / FreeDOS</strong>
+            </div></td>
+        <td><a href="../esbasic/releases/esBASIC_v0.8.4_DOS.zip" download class="dl-link"><code>esBASIC_v0.8.4_DOS.zip</code></a></td>
+        <td>Ejecutar <code>ESBASIC.EXE script.ebs</code> (incluye el extensor <code>CWSDPMI.EXE</code>).</td>
+    </tr>
+    <tr>
+        <td><div class="plat-cell">
+				<!-- AmigaOS 3 (Boing Ball) (m68k) -->
+				<svg class="plat-icon" role="img" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M21.933 5.34l-.815-.241c-.812-1.412-1.896-2.624-3.233-3.502C19.538 2.53 20.91 3.823 21.933 5.34zM16.212 7.956c.318-1.638.481-3.106.482-4.295L13.04 2.474c-.698.962-1.429 2.246-2.134 3.757l5.306 1.725zM16.728 1.024l-.684-.27c.46.443.652 1.485.65 2.908l2.645.859C18.767 2.981 17.899 1.746 16.728 1.024zM7.686 16.141l5.306 1.725c.673-1.44 1.322-3.087 1.899-4.862L9.007 11.093c-.577 1.774-1.02 3.489-1.321 5.048zM20.054 9.204l2.583.839c-.153-1.79-.678-3.481-1.519-4.943l-1.779-.579c.502 1.351.751 2.953.715 4.683zM3.845 14.893c-.036 1.73.212 3.332.714 4.684l2.645.859c.001-1.188.164-2.656.482-4.295l-3.841-1.248zM4.749 9.708l-2.865-.93c-.576 1.775-.768 3.57-.623 5.276l2.583.839c.036-1.646.328-3.41.905-5.185zM10.906 6.231L7.065 4.983c-.939 1.352-1.739 2.951-2.316 4.725l4.258 1.385c.577-1.775 1.226-3.422 1.899-4.862zM14.892 13.004l4.258 1.385c.576-1.775.869-3.539.904-5.185l-3.841-1.248c-.302 1.559-.745 3.274-1.321 5.048zM10.858 21.623l2.645.86c1.201-.8 2.342-1.948 3.33-3.369l-3.841-1.248c-.705 1.511-1.437 2.795-2.134 3.757zM10.395 1.614L8.616 1.036c-1.54.688-2.959 1.749-4.135 3.107l2.583.84c.989-1.421 2.13-2.571 3.331-3.369zM15.356.527L14.664.345c-1.402-.12-2.892.353-4.269 1.269l2.645.86C13.877 1.318 14.704.605 15.356.527zM3.25 3.744C2.038 5.007 1.083 6.554.501 8.328l1.383.45c.577-1.775 1.477-3.34 2.597-4.635L3.25 3.744zM0 13.644c.241 1.835.902 3.583 1.915 5.109l.865.245c-.841-1.462-1.366-3.153-1.519-4.943L0 13.644zM22.637 10.042c.146 1.706-.046 3.501-.623 5.276l1.404.454c.578-1.798.711-3.633.461-5.385l-1.242-.345zM15.282 23.06l.926.293c1.693-.641 3.235-1.659 4.493-2.986l-1.284-.414c-1.176 1.358-2.595 2.419-4.135 3.107zM16.834 19.113l2.583.84c1.12-1.294 2.02-2.86 2.597-4.635l-2.865-.93c-.577 1.774-1.376 3.373-2.315 4.725zM8.226 23.507c2.363.767 4.836.546 7.056-.447l-1.779-.578c-1.732 1.152-3.588 1.574-5.277 1.025zM10.858 21.623l-3.654-1.187c-.003 1.715.331 2.847 1.022 3.072.69.222 1.627-.497 2.632-1.885zM13.44.127C11.517-.115 9.607.118 7.854.753l.763.284C10.131.359 11.789.027 13.44.127zM4.559 19.577l-1.779-.579c1.213 2.109 3.084 3.741 5.446 4.509-1.69-.55-2.943-1.981-3.667-3.93z"/></svg>
+                <strong>AmigaOS 3.x (m68k)</strong>
+            </div></td>
+        <td><a href="../esbasic/releases/esBASIC_v0.8.4_amiga68k.lha" download class="dl-link"><code>esBASIC_v0.8.4_amiga68k.lha</code></a></td>
+        <td>Extraer con <code>lha x</code> y ejecutar <code>esBASIC script.ebs</code> desde Shell/CLI (<code>68020+</code>; si pierde el atributo ejecutable, usar <code>protect esBASIC +e</code>).</td>
+    </tr>
+    <tr>
+        <td><div class="plat-cell">
+				<!-- MorphOS (Mariposa Morpho) (PowerPC) -->
+				<svg class="plat-icon" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>MorphOS</title><path fill-rule="evenodd" d="M2.2 2.9C4.7 2.8 8.3 5 11.2 8.7c.2-.6.5-1 .8-1 .3 0 .6.4.8 1 2.9-3.7 6.5-5.9 9-5.8 1.5.1 2.2 1.2 1.8 3.1-.5 2.4-2.1 5.4-3.7 6.8 1.2 1.1 1.7 3 1.2 5-.4 1.8-1.6 3.2-3.2 3.4-.9.1-1.6-.2-2.2-.8-.6.6-1.4.8-2.3.2-.6-.4-1.1-1.1-1.4-2.1-.3 1-.8 1.7-1.4 2.1-.9.6-1.7.4-2.3-.2-.6.6-1.3.9-2.2.8-1.6-.2-2.8-1.6-3.2-3.4-.5-2 0-3.9 1.2-5-1.6-1.4-3.2-4.4-3.7-6.8-.4-1.9.3-3 1.8-3.1zm1 1.8c-.7.1-.9.8-.6 2.1.4 1.8 1.7 4.2 3.1 5.1 1.6.4 3.4.3 5.1-.2C8.4 8.3 5.2 4.6 3.2 4.7zm17.6 0c-2-.1-5.2 3.6-7.6 7 1.7.5 3.5.6 5.1.2 1.4-.9 2.7-3.3 3.1-5.1.3-1.3.1-2-.6-2.1zM5.6 13.4c-1 .9-1.4 2.4-1 4.1.3 1.3 1.2 2.2 2.2 2.3.7.1 1.2-.2 1.7-.7.5.4 1.1.5 1.7.1.6-.4 1.1-1.5 1.3-3.4v-2.6c-2 .4-4 .4-5.9.2zm12.8 0c-1.9.2-3.9.2-5.9-.2v2.6c.2 1.9.7 3 1.3 3.4.6.4 1.2.3 1.7-.1.5.5 1 .8 1.7.7 1-.1 1.9-1 2.2-2.3.4-1.7 0-3.2-1-4.1z"/></svg>
+                <strong>MorphOS (PowerPC)</strong>
+            </div></td>
+        <td><a href="../esbasic/releases/esBASIC_v0.8.4_morphos.lha" download class="dl-link"><code>esBASIC_v0.8.4_morphos.lha</code></a></td>
+		<td>Extraer con <code>lha x</code> y ejecutar <code>Install_MorphOS</code> (o lanzar <code>esBASIC script.ebs</code> desde Shell/CLI).</td>
+    </tr>
+	<tr>
+		<td>
+			<div class="plat-cell">
+				<!-- RISC OS (Engranaje de 8 dientes) -->
+				<svg class="plat-icon" role="img" viewBox="0 0 24 24" "http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M10.7 0h2.6l1.3 4.3c.7.2 1.4.5 2 .9l3.9-2.2 1.8 1.8-2.2 3.9c.4.6.7 1.3.9 2L24 12v2.6l-4.3 1.3c-.2.7-.5 1.4-.9 2l2.2 3.9-1.8 1.8-3.9-2.2c-.6.4-1.3.7-2 .9L12 24h-2.6l-1.3-4.3c-.7-.2-1.4-.5-2-.9l-3.9 2.2-1.8-1.8 2.2-3.9c-.4-.6-.7-1.3-.9-2L0 14.6V12l4.3-1.3c.2-.7.5-1.4.9-2L3 4.8 4.8 3l3.9 2.2c.6-.4 1.3-.7 2-.9L10.7 0zM12 7.2a4.8 4.8 0 1 0 0 9.6 4.8 4.8 0 0 0 0-9.6z"/></svg>
+				<strong>RISC OS (ARM)</strong>
+			</div>
+		</td>
+		<td><a href="../esbasic/releases/esBASIC_v0.8.4_riscos.zip" download class="dl-link"><code>esBASIC_v0.8.4_riscos.zip</code></a></td>
+		<td>Extraer la aplicación <code>!esBASIC</code> (incluye <code>esBASIC,ff8</code> y lanzador <code>!Run,feb</code>).</td>
+	</tr>
+    <tr>
+        <td><div class="plat-cell">
+                <svg class="plat-icon" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM11 19.93C7.05 19.44 4 16.08 4 12C4 11.38 4.08 10.79 4.21 10.21L9 15V16C9 17.1 9.9 18 11 18V19.93ZM17.9 17.39C17.64 16.58 16.9 16 16 16H15V13C15 12.45 14.55 12 14 12H8V10H10C10.55 10 11 9.55 11 9V7H13C14.1 7 15 6.1 15 5V4.59C17.93 5.78 20 8.65 20 12C20 14.08 19.2 15.97 17.9 17.39Z"/></svg>
+                <strong>Navegador Web (WASM)</strong>
+            </div></td>
+        <td><code>esbasic.js</code> + <code>esbasic.wasm</code></td>
+        <td>Sin instalación. Ejecución directa en el navegador mediante el IDE WebAssembly.</td>
+    </tr>
+    <!-- <tr>
+        <td><div class="plat-cell">
+                <!-- OpenIndiana (illumos / OpenSolaris) -->
+                <!-- <svg class="plat-icon" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>OpenIndiana</title><path fill-rule="evenodd" d="M16.2 2.1a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM9.2 5.4a4.6 4.6 0 1 1 0 9.2 4.6 4.6 0 0 1 0-9.2zm0 1.5a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2zm6.4-1h1.2v8.5h-1.2V5.9zm2.3 2.5c3.5-.1 5.8.9 6.1 2.4.4 2.1-4.3 4.9-10.6 6.2C7.1 18.3 1.7 17.7 1.3 15.6c-.3-1.3 1.4-2.8 4.4-4-.2.3-.3.6-.3.9-2.2 1-3.4 2-3.2 2.9.4 1.6 5.2 2 10.9.8 5.7-1.2 10-3.4 9.7-5-.2-.9-1.9-1.5-4.6-1.7-.1-.4-.2-.8-.3-1.1z"/></svg>
+                <strong>OpenIndiana (illumos)</strong>
+            </div></td>
+        <td><code>Próximamente</code></td>
+        <td>Extraer con <code>tar -xzf</code> y ejecutar <code>./install.sh</code> (o lanzar <code>./esbasic</code> en Terminal).</td>
+    </tr> -->
+    <tr>
+        <td><strong>Verificación (SHA-256)</strong></td>
+        <td><a href="../esbasic/releases/SHA256SUMS_v0.8.4.txt" download class="dl-link"><code>SHA256SUMS_v0.8.4.txt</code></a></td>
+        <td>Firmas criptográficas para comprobar la integridad de todos los paquetes (<code>sha256sum -c</code>).</td>
+    </tr>
+</tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="changelog">
+        <h2>Historial de Cambios (<code>changelog.log</code>)</h2>
+        <p style="margin-bottom: 1rem;">Consulta el registro detallado de mejoras, refactorizaciones y soporte multiplataforma de cada versión:</p>
+        <button type="button" id="btn-changelog" class="btn btn-secondary">📜 Ver changelog.log completo</button>
+    </section>
+
+    <div id="changelog-modal" class="modal-backdrop">
+        <div class="modal-box">
+            <div class="modal-header">
+                <strong>Historial de Cambios — changelog.log</strong>
+                <button type="button" id="btn-close-changelog" class="btn-clear">✕ Cerrar</button>
+            </div>
+            <div class="modal-content">
+                <pre id="log-container">Cargando changelog.log...</pre>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+		<p>Copyright &copy; 2026 The <strong>es&gt;BASIC</strong> Development Team &mdash; <a href="https://github.com" target="_blank" rel="noopener" style="color: var(--accent-cyan);">GitHub</a></p>
+		<p style="margin-top: 0.4rem;">Escrito íntegramente en FreeBASIC &mdash; Distribuido bajo Licencia MIT.</p>
+	</footer>
+
+    <script src="app.js"></script>
+	<script src="script.js?v=0.8.4"></script>
+</body>
+</html>

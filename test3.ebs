@@ -1,0 +1,17 @@
+open "test_bin.dat" for binary as #1
+put #1, , "EBS1"
+put #1, , 3.14159265
+dim datos() = {10, 20, 30}
+put #1, , datos()
+close #1
+
+open "test_bin.dat" for binary as #1
+cab$ = space$(4)
+get #1, 1, cab$
+get #1, , valor_pi
+dim leidos(2)
+get #1, , leidos()
+close #1
+kill "test_bin.dat"
+
+print "Cabecera: "; cab$; " | PI: "; valor_pi; " | Array: "; leidos(0); ", "; leidos(1); ", "; leidos(2)

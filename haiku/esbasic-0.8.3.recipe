@@ -1,0 +1,58 @@
+﻿SUMMARY="Modern cross-platform BASIC interpreter with matrix, complex & rational math"
+DESCRIPTION="ed>BASIC is a lightweight, fast console-based BASIC environment and \
+interpreter written in FreeBASIC. It provides native support for 2D matrix \
+algebra, complex numbers, exact rational fractions, associative dictionaries, \
+user-defined structures (TYPE), and structured programming."
+HOMEPAGE="https://aquiesta.org"
+COPYRIGHT="2026 J.Juan Hdez."
+LICENSE="MIT"
+REVISION="1"
+SOURCE_URI="https://github.com"
+CHECKSUM_SHA256="REEMPLAZA_CON_EL_SHA256_DEL_TAR_GZ_DE_FUENTES"
+SOURCE_DIR="edBASIC-$portVersion"
+
+ARCHITECTURES="all !x86_gcc2"
+SECONDARY_ARCHITECTURES="x86"
+
+PROVIDES="
+	edbasic$secondaryArchSuffix = $portVersion
+	cmd:edBASIC$secondaryArchSuffix = $portVersion
+	cmd:edbasic$secondaryArchSuffix = $portVersion
+	"
+REQUIRES="
+	haiku$secondaryArchSuffix
+	lib:libncurses$secondaryArchSuffix
+	"
+
+BUILD_REQUIRES="
+	haiku${secondaryArchSuffix}_devel
+	devel:libncurses$secondaryArchSuffix
+	"
+BUILD_PREREQUIRES="
+	cmd:fbc$secondaryArchSuffix
+	cmd:gcc$secondaryArchSuffix
+	cmd:ld$secondaryArchSuffix
+	"
+
+BUILD()
+{
+	fbc -O 3 -s console -x edBASIC edBASIC.bas
+}
+
+INSTALL()
+{
+	mkdir -p $binDir
+	cp edBASIC $binDir/edBASIC
+	ln -s edBASIC $binDir/edbasic
+
+	mkdir -p $docDir
+	cp -r README.md edBASIC.readme changelog.log ebnf.md docs/BASIC_MANUAL.TXT $docDir/ 2>/dev/null || true
+
+	mkdir -p $dataDir/edbasic
+	cp -r test $dataDir/edbasic/ 2>/dev/null || true
+}
+
+TEST()
+{
+	./edBASIC --batch test/super_test_matematicas.ebs
+}

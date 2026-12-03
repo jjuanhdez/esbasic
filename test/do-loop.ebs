@@ -1,0 +1,26 @@
+
+' 1. DO WHILE ... LOOP (con CONTINUE)
+x = 0
+do while x < 6
+    x = x + 1
+    if x = 3 then continue
+    print "do while x = "; x
+loop
+print
+
+' 2. DO ... LOOP UNTIL (se ejecuta al menos una vez)
+intentos = 0
+do
+    intentos = intentos + 1
+    print "Intento #"; intentos
+loop until intentos >= 3
+print
+
+' 3. DO ... LOOP infinito con salida mediante BREAK
+n = 10
+do
+    print "Cuenta atras: "; n
+    n = n - 1
+    if n < 7 then break
+loop
+print "Bucle terminado."

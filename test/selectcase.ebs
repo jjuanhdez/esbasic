@@ -1,0 +1,22 @@
+'cls
+input "Introduce una nota (0-10): ", nota
+
+select case nota
+    case is < 0, is > 10
+        color lightred
+        print "Nota fuera de rango"
+    case 9 to 10
+        color lightgreen
+        print "Sobresaliente"
+    case is >= 7
+        color lightcyan
+        print "Notable"
+    case is >= 5
+        color yellow
+        print "Aprobado"
+    case else
+        color lightred
+        print "Suspenso"
+end select
+color white, black
+
