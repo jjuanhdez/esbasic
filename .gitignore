@@ -4,6 +4,7 @@
 *.a
 *.bat
 *.sh
+*.ps1
 releases/
 
 # Ignorar .bas y .bi solo en el directorio raíz (conservando /src/)
