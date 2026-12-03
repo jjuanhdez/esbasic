@@ -1,5 +1,11 @@
+# Ignorar binarios y carpetas de compilación
 *.exe
 *.o
 *.a
 *.bat
 *.sh
+releases/
+
+# Ignorar .bas y .bi solo en el directorio raíz (conservando /src/)
+/*.bas
+/*.bi
