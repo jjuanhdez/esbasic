@@ -3,16 +3,20 @@
 </p>
 
 <p align="center">
-  <img src="https://shields.io" alt="Version 0.8.4">
-  <img src="https://shields.io" alt="Written in FreeBASIC">
-  <img src="https://shields.io" alt="Platforms">
-  <img src="https://shields.io" alt="MIT License">
+  <a href="https://github.com">
+    <img src="https://shields.io..." alt="Version 0.8.4">
+  </a>
+  <img src="https://shields.io..." alt="Written in FreeBASIC">
+  <img src="https://shields.io..." alt="Platforms">
+  <a href="https://github.com">
+    <img src="https://shields.io..." alt="MIT License">
+  </a>
 </p>
 
 <p align="center">
   <a href="https://aquiesta.org"><strong>&#9654; Probar Online (WebAssembly)</strong></a> &middot;
   <a href="https://aquiesta.org"><strong>Manual y Referencia Completa</strong></a> &middot;
-  <a href="https://github.com"><strong>Descargar v0.8.4</strong></a>
+  <a href="https://github.com/tag/v0.8.4"><strong>Descargar v0.8.4</strong></a>
 </p>
 
 
