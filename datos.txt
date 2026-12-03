@@ -1,6 +1,0 @@
-github.com/coolcoder613eb/haiku-freebasic
-
-
-retoforth github
-freshports.org/lang/retro12/
-retroforth.org/
