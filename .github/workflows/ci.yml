@@ -33,7 +33,10 @@ jobs:
 
       - name: Compilar es>BASIC
         run: |
-          fbc -O 2 src/esBASIC.bas -x esbasic
+          export PATH="/usr/local/bin:$PATH"
+          FBC_BIN=$(command -v fbc || find /usr /opt -name "fbc" -type f -executable 2>/dev/null | head -n 1)
+          echo "Usando compilador: $FBC_BIN"
+          "$FBC_BIN" -O 2 src/esBASIC.bas -x esbasic
           chmod +x esbasic
 
       - name: Ejecutar batería de pruebas de regresión (--batch)
