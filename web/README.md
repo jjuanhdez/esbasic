@@ -1,21 +1,3 @@
-<p align="center">
-  <img src="esbasic-banner.png" alt="es>BASIC - Educative & Scientific BASIC" width="100%">
-</p>
-
-<p align="center">
-  <img src="https://shields.io..." alt="Version 0.8.4">
-  <img src="https://shields.io..." alt="Written in FreeBASIC">
-  <img src="https://shields.io..." alt="Platforms">
-  <img src="https://shields.io..." alt="MIT License">
-</p>
-
-<p align="center">
-  <a href="https://aquiesta.org"><strong>&#9654; Probar Online (WebAssembly)</strong></a> &middot;
-  <a href="https://aquiesta.org"><strong>Manual y Referencia Completa</strong></a> &middot;
-  <a href="https://github.com"><strong>Descargar v0.8.4</strong></a>
-</p>
-
-
 # es>BASIC - Educative & Scientific BASIC
 Intérprete de lenguaje BASIC moderno, multiplataforma y embebible en la web (WebAssembly), escrito íntegramente en FreeBASIC.
  
@@ -23,24 +5,52 @@ Intérprete de lenguaje BASIC moderno, multiplataforma y embebible en la web (We
 
 ## Características principales
 
+<p align="center">
+  <img src="esbasic-banner.png" alt="es>BASIC - Educative & Scientific BASIC" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com">
+    <img src="https://shields.io" alt="Version 0.8.4">
+  </a>
+  <img src="https://shields.io" alt="Written in FreeBASIC">
+  <img src="https://shields.io" alt="Platforms">
+  <a href="https://github.com">
+    <img src="https://shields.io" alt="MIT License">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://aquiesta.org"><strong>&#9654; Probar Online (WebAssembly)</strong></a> &middot;
+  <a href="https://aquiesta.org"><strong>Manual y Referencia Completa</strong></a> &middot;
+  <a href="https://github.com/tag/v0.8.4"><strong>Descargar v0.8.4</strong></a>
+</p>
+
+# es>BASIC - Educative & Scientific BASIC
+Intérprete de lenguaje BASIC moderno, multiplataforma y embebible en la web (WebAssembly), escrito íntegramente en FreeBASIC.
+
+---
+
+## Características principales
+
 * **Tipos de datos nativos enriquecidos:**
   * Números reales de doble precisión (`Double`), cadenas dinámicas (`String`) y booleanos (`true` / `false`).
-  * **Números complejos nativos** (`3 + 4i`, `-2i`) con aritmética estable y funciones trascendentes (`cabs`, `carg`, `conj`, `creal`, `cimag`, `csqrt`, `cexp`, `clog`, `csin`, `ccos`, `ctan`, etc.).
+  * **Números complejos nativos** (`3 + 4i`, `-2i`) con aritmética estable y funciones trascendentes (`cabs`, `carg`, `conj`, `real`, `imag`, `csqrt`, `cexp`, `clog`, `csin`, `ccos`, `ctan`, etc.).
   * **Números racionales exactos** (`1/3r`, `355/113r`) sobre enteros de 64 bits con simplificación irreducible automática y aproximación por fracciones continuas (`rat(x)`).
 * **Estructuras de datos modernas:**
   * **Arrays dinámicos 1D y 2D** con límites personalizados (`DIM a(-3 TO 3)`), listas dinámicas (`DIM lista()`), operaciones funcionales (`PUSH`, `POP`, `INSERT`, `DELETE`, `SORT`, `REVERSE`, `FIND`, `EMPTY`, `JOIN$`, `SPLIT`) y bucles `FOR EACH` (`FOR item IN lista()`).
-  * **Diccionarios asociativos clave-valor** (`DICT`, `DSET`, `DGET`, `DGET$`, `DHAS`, `DDEL`, `DCLEAR`, `DLEN`, `DKEYS`).
+  * **Diccionarios asociativos clave-valor** (`DICT`, `DSET`, `DGET`, `DGET$`, `KEYEXISTS`, `KEYREMOVE`, `DCLEAR`, `DLEN`, `DKEYS`).
   * **Registros definidos por el usuario (`TYPE ... END TYPE`)** y arrays de estructuras.
 * **Álgebra matricial integrada:**
-  * Operaciones sobre matrices 2D (`MXDIM`, `MXZERO`, `MXEYE`, `MXADD`, `MXSUB`, `MXMUL`, `MXTRANS`, `MXINV`, `MXDET`, `MXTRACE`, `MXNORM`, `MXSOLVE`, `MAT PRINT`).
+  * Operaciones completas sobre matrices 2D y vectores 1D: creación (`MXDIM`, `MXZEROS`, `MXONES`, `MXID`, `MXLINSPACE`, `MXVANDER`), forma (`MXRESHAPE`, `MXOUTER`, `MXTRANS`), aritmética (`MXADD`, `MXSUB`, `MXPROD`, `MXPOW`, `MXINV`, `MXSOLVE`), descomposiciones y espectro (`MXLU`, `MXQR`, `MXCHOLESKY`, `MXJACOBI`) y salida formateada (`MAT PRINT`, `MXPRINT`).
 * **Programación estructurada y modular:**
-  * Subrutinas y funciones con variables locales, parámetros `BYVAL` y `BYREF`, recursividad e inclusión de ficheros (`IMPORT "modulo.ebs"`).
+  * Subrutinas y funciones con variables locales (`LOCAL`), parámetros `BYVAL` y `BYREF`, recursividad e inclusión de ficheros (`IMPORT "modulo.ebs"`).
   * Control de flujo completo: `IF / ELSEIF / ELSE / END IF`, `SELECT CASE`, `FOR / NEXT`, `FOR IN`, `WHILE / WEND`, `DO [WHILE|UNTIL] / LOOP [WHILE|UNTIL]`, `BREAK` y `CONTINUE`.
 * **Entrada/Salida de ficheros y consola:**
-  * Lectura y escritura en disco (`OPEN`, `CLOSE`, `PRINT #`, `INPUT #`, `LINE INPUT #`, `SEEK #`, `EOF`, `LOF`, `LOC`, `FREEFILE`, `FILEEXISTS`, `KILL`, `NAME`).
+  * Lectura y escritura secuencial y binaria en disco (`OPEN`, `CLOSE`, `PRINT #`, `INPUT #`, `LINE INPUT #`, `PUT #`, `GET #`, `SEEK #`, `EOF`, `LOF`, `TELL`, `FREEFILE`, `FILEEXISTS`, `KILL`, `NAME`).
   * Consola con resaltado automático de tipos, control de color (`COLOR`), posicionamiento (`LOCATE`) y síntesis de sonido (`BEEP`, `SOUND`, `PLAYSOUND`).
 * **Multiplataforma y WebAssembly:**
-  * Compila de forma nativa o cruzada en **Windows (x86, x64 y ARM64)**, **macOS (Universal Intel + Apple Silicon)**, **Linux (x86_64, ARM y RISC-V 64)**, **FreeBSD**, **Haiku OS**, **MS-DOS / FreeDOS**, **AmigaOS 3.x (m68k)**, **MorphOS (PowerPC)**, **RISC OS (ARM)** y en navegador web mediante **Emscripten (WASM)**.
+  * Compila de forma nativa o cruzada con **FreeBASIC** en **Windows (x86, x64 y ARM64)**, **macOS (Universal Intel + Apple Silicon)**, **Linux (x86_64, ARM y RISC-V 64)**, **FreeBSD**, **Haiku OS**, **MS-DOS / FreeDOS**, **AmigaOS 3.x (m68k)**, **MorphOS (PowerPC)**, **RISC OS (ARM)** y en navegador web mediante **Emscripten (WASM)**.
 
 ---
 
@@ -863,103 +873,97 @@ end
 
 ---
 
-## Compilación y Arquitectura (FreeBASIC)
+## Compilación y Arquitectura (FreeBASIC / FreeBASIC-NG)
 
-El código fuente de **es>BASIC** está escrito en FreeBASIC puro sin dependencias de bibliotecas gráficas propietarias, lo que permite compilarlo de forma nativa o cruzada en múltiples plataformas:
+El código fuente de **es>BASIC** está escrito en dialecto FreeBASIC puro sin dependencias de bibliotecas gráficas propietarias. Se compila con **FreeBASIC (`fbc`)** en las plataformas principales y con **FreeBASIC-NG (`fbc-ng`)** para arquitecturas retro y emergentes (AmigaOS 3.x, MorphOS, RISC OS, RISC-V 64 y Windows ARM64):
 
 ### Plataformas soportadas
 
-| Plataforma | Arquitectura | Paquete (`v0.8.4`) | Notas |
-| :--- | :--- | :--- | :--- |
-| **Windows** | `x86_64` (64-bit) / `x86` (32-bit) | `esBASIC_v0.8.4_Win64.zip` / `Win32.zip` | Ejecutable nativo de consola |
-| **macOS** | Universal (`x86_64` + `arm64`) | `esBASIC_v0.8.4_macOS_Universal.tar.gz` | Binario Universal2 (Intel y Apple Silicon) |
-| **Linux** | `x86_64` (64-bit) | `esBASIC_v0.8.4_linux64.tar.gz` | Incluye script `install.sh` |
-| **Linux RISC-V** | `riscv64` (64-bit) | `esBASIC_v0.8.4_riscv64.tar.gz` | Compilado vía C backend (`-gen gcc`, modo ANSI puro) |
-| **FreeBSD** | `x86_64` (64-bit) | `esBASIC_v0.8.4_freebsd64.tar.gz` | Incluye script `install.sh` |
-| **Haiku OS** | `x86_64` (64-bit) | `esBASIC_v0.8.4_haiku64.hpkg` | Paquete nativo instalable con `pkgman` |
-| **Raspberry Pi OS** | `ARMv6+` (32-bit) / AArch64 (64-bit) | `esBASIC_v0.8.4_rpi32.tar.gz` / `rpi64.tar.gz` | Compatible desde Pi Zero hasta Pi 5 (`install.sh`) |
-| **MS-DOS / FreeDOS** | `x86` (32-bit protegido) | `esBASIC_v0.8.4_DOS.zip` | Incluye extensor `CWSDPMI.EXE` |
-| **AmigaOS 3.x** | Motorola m68k (`68020+`) | `esBASIC_v0.8.4_amiga68k.lha` | Ejecutable nativo CLI/Shell (`-noixemul`) |
-| **MorphOS** | PowerPC (`PPC`) | `esBASIC_v0.8.4_morphos.lha` | Ejecutable nativo (`-noixemul` / `libnix`) |
-| **RISC OS** | ARM (`arm-unknown-riscos`) | `esBASIC_v0.8.4_riscos.zip` | Carpeta `!esBASIC` (`esBASIC,ff8` + `!Run,feb`) |
-| **Web / Navegador** | WebAssembly (`wasm32`) | `esbasic.js` + `esbasic.wasm` | Ejecución directa sin instalación |
+| Plataforma | Arquitectura | Compilador | Paquete (`v0.8.4`) | Notas |
+| :--- | :--- | :--- | :--- | :--- |
+| **Windows** | `x86_64` / `x86` | FreeBASIC | `esBASIC_v0.8.4_Win64.zip` / `Win32.zip` | Ejecutable nativo de consola |
+| **Windows ARM64** | `aarch64` | FreeBASIC-NG | `esBASIC_v0.8.4_WinARM64.zip` | Compilación cruzada vía `llvm-mingw` |
+| **macOS** | Universal (`x86_64` + `arm64`) | FreeBASIC | `esBASIC_v0.8.4_macOS_Universal.tar.gz` | Binario Universal2 (Intel y Apple Silicon) |
+| **Linux** | `x86_64` (64-bit) | FreeBASIC | `esBASIC_v0.8.4_linux64.tar.gz` | Incluye script `install.sh` |
+| **Linux RISC-V** | `riscv64` (64-bit) | FreeBASIC-NG | `esBASIC_v0.8.4_riscv64.tar.gz` | Backend C (`-gen gcc`), modo ANSI puro |
+| **FreeBSD** | `x86_64` (64-bit) | FreeBASIC | `esBASIC_v0.8.4_freebsd64.tar.gz` | Incluye script `install.sh` |
+| **Haiku OS** | `x86_64` (64-bit) | FreeBASIC | `esBASIC_v0.8.4_haiku64.hpkg` | Paquete nativo instalable con `pkgman` |
+| **Raspberry Pi OS** | `ARMv6+` (32-bit) / `AArch64` | FreeBASIC | `esBASIC_v0.8.4_rpi32.tar.gz` / `rpi64.tar.gz` | Compatible desde Pi Zero hasta Pi 5 (`install.sh`) |
+| **MS-DOS / FreeDOS** | `x86` (32-bit protegido) | FreeBASIC | `esBASIC_v0.8.4_DOS.zip` | Incluye extensor `CWSDPMI.EXE` |
+| **AmigaOS 3.x** | Motorola m68k (`68020+`) | FreeBASIC-NG | `esBASIC_v0.8.4_amiga68k.lha` | Ejecutable nativo CLI/Shell (`-noixemul`) |
+| **MorphOS** | PowerPC (`PPC`) | FreeBASIC-NG | `esBASIC_v0.8.4_morphos.lha` | Ejecutable nativo (`-noixemul` / `libnix`) |
+| **RISC OS** | ARM (`arm-unknown-riscos`) | FreeBASIC-NG | `esBASIC_v0.8.4_riscos.zip` | Carpeta `!esBASIC` (`esBASIC,ff8` + `!Run,feb`) |
+| **Web / Navegador** | WebAssembly (`wasm32`) | FreeBASIC + Emscripten | `esbasic.js` + `esbasic.wasm` | Ejecución directa sin instalación |
 
-### Windows (32 y 64 bits)
+### Windows (32 bits, 64 bits y ARM64)
 ```bash
-# 32 bits (por defecto en instalaciones x86)
-fbc -O 2 esbasic.bas -x esBASIC.exe
+# 32 bits (FreeBASIC)
+fbc -O 2 src/esbasic.bas -x esBASIC.exe
 
-# 64 bits (recomendado para matrices y diccionarios grandes)
-fbc -O 2 -arch x86_64 esbasic.bas -x esBASIC64.exe
+# 64 bits (FreeBASIC, recomendado para matrices y diccionarios grandes)
+fbc -O 2 -arch x86_64 src/esbasic.bas -x esBASIC64.exe
+
+# Windows ARM64 (FreeBASIC-NG + llvm-mingw)
+fbc-ng -gen gcc -r -target win32 -arch aarch64 src/esbasic.bas
+aarch64-w64-mingw32-gcc -O2 src/esbasic.c -L/opt/fbc-ng/lib/freebasic/win32-aarch64 -lfb -lkernel32 -luser32 -lwinmm -o esBASIC_arm64.exe
 ```
 
 ### Linux (x86 / x86_64 y Raspberry Pi ARM)
 ```bash
 # PC Linux (x86_64)
-fbc -O 2 esbasic.bas -x esbasic
+fbc -O 2 src/esbasic.bas -x esbasic
 
 # Raspberry Pi / ARM (requiere backend C de FreeBASIC)
-fbc -O 2 -gen gcc esbasic.bas -x esbasic
+fbc -O 2 -gen gcc src/esbasic.bas -x esbasic
 ```
 
 ### FreeBSD / OpenBSD / NetBSD
 ```bash
-fbc -O 2 -gen gcc esbasic.bas -x esbasic
+fbc -O 2 -gen gcc src/esbasic.bas -x esbasic
 ```
 
 ### Haiku OS
 ```bash
-fbc -O 2 esbasic.bas -x esbasic
+fbc -O 2 src/esbasic.bas -x esbasic
 ```
 
 ### macOS (Intel y Apple Silicon M1/M2/M3/M4)
 FreeBASIC compila en macOS utilizando el backend C (`-gen gcc`) enlazado con Clang/Xcode Command Line Tools:
 ```bash
-fbc -O 2 -gen gcc esbasic.bas -x esbasic
+fbc -O 2 -gen gcc src/esbasic.bas -x esbasic
 ```
 
 ### MS-DOS / FreeDOS / DOSBox (32 bits protegido con CWSDPMI)
 Compilable de forma cruzada desde Windows/Linux o de forma nativa en DOS con `fbc` para DJGPP:
 ```bash
-fbc -O 2 -target dos esbasic.bas -x esbasic.exe
+fbc -O 2 -target dos src/esbasic.bas -x esbasic.exe
 ```
 > **Notas para DOS / DOSBox:**
 > * Requiere el extensor DPMI **`CWSDPMI.EXE`** en el mismo directorio o en el `PATH` si se ejecuta en MS-DOS/FreeDOS puro.
 > * En **DOSBox**, se recomienda configurar **`memsize=64`** en `dosbox.conf` y ampliar la pila de DJGPP (`_stklen = 4 * 1024 * 1024` bajo `#Ifdef __FB_DOS__`) para evitar desbordamientos en expresiones profundamente anidadas.
 > * Los nombres de archivos cargados o abiertos mediante `OPEN` deben respetar el formato corto **8.3** (salvo que se cargue un controlador LFN como `DOSLFN`).
 
-### Instalación en Raspberry Pi OS (32-bit y 64-bit)
-1. Descarga el paquete correspondiente a tu modelo (`rpi32` para Raspberry Pi OS 32-bit / Pi Zero / Zero W, o `rpi64` para Raspberry Pi OS 64-bit).
-2. Descomprime el archivo y ejecuta el instalador incluido:
-   ```bash
-   tar -xzf esBASIC_v0.8.4_rpi32.tar.gz
-   cd esBASIC_v0.8.4_rpi32
-   chmod +x install.sh
-   ./install.sh
-   ```
-3. Una vez instalado, puedes iniciarlo desde cualquier terminal con el comando `esbasic` o desde el menú de aplicaciones (*Programación / Desarrollo*). Para desinstalarlo, ejecuta `./uninstall.sh`.
-
-### Linux RISC-V 64-bit (`riscv64`)
-Compilable de forma nativa en placas `riscv64` (VisionFive, Milk-V) o mediante compilación cruzada desde Linux/WSL usando `gcc-riscv64-linux-gnu` y la librería `libfb.a` compilada con `-DDISABLE_NCURSES` (modo ANSI puro):
+### Linux RISC-V 64-bit (`riscv64` con FreeBASIC-NG)
+Compilable de forma nativa en placas `riscv64` (VisionFive, Milk-V) o mediante compilación cruzada desde Linux/WSL usando **FreeBASIC-NG (`fbc-ng`)**, `gcc-riscv64-linux-gnu` y la librería `libfb.a` compilada con `-DDISABLE_NCURSES` (modo ANSI puro):
 ```bash
-# 1. Transpilar a C desde FreeBASIC
-fbc -gen gcc -r -target linux -arch 64 esBASIC.bas
+# 1. Transpilar a C desde FreeBASIC-NG
+fbc-ng -gen gcc -r -target linux -arch 64 src/esbasic.bas
 
 # 2. Compilar y enlazar con el toolchain cruzado RISC-V
-riscv64-linux-gnu-gcc -O2 esBASIC.c main_rv64.c -L/opt/fbc-ng/lib/freebasic/linux-riscv64 -lfb -lm -lpthread -ldl -o esBASIC_riscv64
+riscv64-linux-gnu-gcc -O2 src/esbasic.c riscv64/main_rv64.c -L/opt/fbc-ng/lib/freebasic/linux-riscv64 -lfb -lm -lpthread -ldl -o esBASIC_riscv64
 ```
-*(El script `install_riscv64.sh` automatiza la instalación del toolchain y la compilación de `libfb.a` para `riscv64` en Ubuntu/WSL).*
+*(El script `riscv64/install_riscv64.sh` automatiza la instalación del toolchain y la compilación de `libfb.a` para `riscv64` en Ubuntu/WSL).*
 
-### AmigaOS 3.x (Motorola m68k) y MorphOS (PowerPC)
+### AmigaOS 3.x (Motorola m68k) y MorphOS (PowerPC) con FreeBASIC-NG
 Se compilan de forma cruzada mediante **FreeBASIC-NG (`fbc-ng`)** usando el backend en C (`-r`) y GCC cruzado sin dependencias POSIX (`-noixemul`):
 ```bash
 # AmigaOS 3.x (68020+, soft-float)
-fbc -target m68k-amigaos -O 2 -s console -r esBASIC.bas
-m68k-amigaos-gcc -m68020 -msoft-float -noixemul -O2 main_amiga.c esBASIC.c -L/opt/fbc-ng/lib/freebasic/amiga-m68k -lfb -lm -o esBASIC_amiga68k
+fbc-ng -target m68k-amigaos -O 2 -s console -r src/esbasic.bas
+m68k-amigaos-gcc -m68020 -msoft-float -noixemul -O2 m64k_ppc/main_amiga.c src/esbasic.c -L/opt/fbc-ng/lib/freebasic/amiga-m68k -lfb -lm -o esBASIC_amiga68k
 
 # MorphOS (PowerPC)
-fbc -target ppc-morphos -O 2 -s console -r esBASIC.bas
-ppc-morphos-gcc -noixemul -O2 main_mos.c esBASIC.c -L/opt/fbc-ng/lib/freebasic/morphos-powerpc -lfb -lm -o esBASIC_morphos
+fbc-ng -target ppc-morphos -O 2 -s console -r src/esbasic.bas
+ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/lib/freebasic/morphos-powerpc -lfb -lm -o esBASIC_morphos
 ```
 
 ### Web / Navegador (WebAssembly vía Emscripten)
@@ -1015,7 +1019,12 @@ ppc-morphos-gcc -noixemul -O2 main_mos.c esBASIC.c -L/opt/fbc-ng/lib/freebasic/m
 * **Linux RISC-V (64-bit):** Descomprime `esBASIC_v0.8.4_riscv64.tar.gz` en sistemas `riscv64` y ejecuta `./install.sh`.
 * **FreeBSD (64-bit):** Descomprime `esBASIC_v0.8.4_freebsd64.tar.gz` y ejecuta `./install.sh` para instalarlo globalmente.
 * **Haiku OS (64-bit):** Haz doble clic sobre `esBASIC_v0.8.4_haiku64.hpkg` (o ejecuta `pkgman install esBASIC_v0.8.4_haiku64.hpkg`) y lanza `esBASIC` en Terminal.
-* **Raspberry Pi OS (32-bit / 64-bit):** Descomprime `esBASIC_v0.8.4_rpi32.tar.gz` (o `rpi64.tar.gz`) y ejecuta `./install.sh`.
+* **Raspberry Pi OS (32-bit / 64-bit):** Descomprime `esBASIC_v0.8.4_rpi32.tar.gz` (o `rpi64.tar.gz`) y ejecuta el instalador incluido (`./uninstall.sh` para desinstalar):
+  ```bash
+  tar -xzf esBASIC_v0.8.4_rpi32.tar.gz
+  cd esBASIC_v0.8.4_rpi32
+  chmod +x install.sh && ./install.sh
+  ```
 * **MS-DOS / FreeDOS:** Descomprime `esBASIC_v0.8.4_DOS.zip` y ejecuta `ESBASIC.EXE programa.ebs` (requiere `CWSDPMI.EXE`).
 * **AmigaOS 3.x / MorphOS:** Extrae `esBASIC_v0.8.4_amiga68k.lha` (o `morphos.lha`) con `lha x` y ejecuta `esBASIC` desde Shell/CLI (en MorphOS puedes usar `Install_MorphOS`).
 * **RISC OS (ARM):** Descomprime `esBASIC_v0.8.4_riscos.zip` y ejecuta `!esBASIC` (`esBASIC,ff8`).
