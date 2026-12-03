@@ -20,23 +20,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libncurses-dev libffi-dev libgl1-mesa-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxpm-dev curl
 
-      - name: Compilar es>BASIC
+      - name: Descargar e instalar FreeBASIC 1.10.1 (Linux x86_64)
         run: |
-          if [ -f "src/esbasic.bas" ]; then SRC="src/esbasic.bas"
-          elif [ -f "src/esBASIC.bas" ]; then SRC="src/esBASIC.bas"
-          elif [ -f "esbasic.bas" ]; then SRC="esbasic.bas"
-          elif [ -f "esBASIC.bas" ]; then SRC="esBASIC.bas"
-          else echo "No se encontró el archivo fuente .bas"; ls -la; exit 1; fi
-          echo "Compilando $SRC..."
-          fbc -O 2 "$SRC" -x esbasic
-          chmod +x esbasic
+          SF_HOST="https://sourceforge.net"
+          SF_PATH="projects/fbc/files/FreeBASIC-1.10.1/Binaries-Linux"
+          SF_FILE="FreeBASIC-1.10.1-ubuntu-22.04-x86_64.tar.gz"
+          curl -fSL -A "Wget/1.21" "${SF_HOST}/${SF_PATH}/${SF_FILE}/download" -o fbc.tar.gz
+          tar -xzf fbc.tar.gz
+          sudo cp -r FreeBASIC-1.10.1-ubuntu-22.04-x86_64/* /usr/local/
 
       - name: Compilar es>BASIC
         run: |
-          export PATH="/usr/local/bin:$PATH"
-          FBC_BIN=$(command -v fbc || find /usr /opt -name "fbc" -type f -executable 2>/dev/null | head -n 1)
-          echo "Usando compilador: $FBC_BIN"
-          "$FBC_BIN" -O 2 src/esBASIC.bas -x esbasic
+          /usr/local/bin/fbc -O 2 src/esBASIC.bas -x esbasic
           chmod +x esbasic
 
       - name: Ejecutar batería de pruebas de regresión (--batch)
