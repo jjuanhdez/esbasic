@@ -3,30 +3,22 @@
 </p>
 
 <p align="center">
-  <img src="https://shields.io..." alt="Version 0.8.4">
-  <img src="https://shields.io..." alt="Written in FreeBASIC">
-  <img src="https://shields.io..." alt="Platforms">
-  <img src="https://shields.io..." alt="MIT License">
-</p>
-
-<p align="center">
   <a href="https://github.com">
     <img src="https://img.shields.io/github/v/release/jjuanhdez/esbasic?" alt="Latest Release" label="release&color=00b4d8&style=flat-square">
-  </a>
+  </a> 
   <a href="https://freebasic.net">
     <img src="https://img.shields.io/badge/FreeBASIC-1.10%2B-1f6feb?style=flat-square" alt="FreeBASIC">
-  </a>
+  </a> 
   <a href="https://aquiesta.org">
     <img src="https://img.shields.io/badge/IDE%20Online-WebAssembly-6f42c1?style=flat-square" alt="WebAssembly">
-  </a>
+  </a> 
   <a href="https://aquiesta.org">
     <img src="https://img.shields.io/badge/docs-Referencia%20v0.8.4-0969da?style=flat-square" alt="Documentation">
-  </a>
+  </a> 
   <a href="https://github.com">
-    <img src="img.shields.io/github/license/jjuanhdez/esbasic?" alt="License" label="license&color=8b949e&style=flat-square">
+    <img src="https://img.shields.io/github/license/jjuanhdez/esbasic?" alt="License" label="license&color=8b949e&style=flat-square">
   </a>
 </p>
-
 
 <p align="center">
   <a href="https://aquiesta.org/esbasic/ide.html"><strong>&#9654; Probar Online (WebAssembly)</strong></a> &middot;
