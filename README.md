@@ -897,21 +897,21 @@ El código fuente de **es>BASIC** está escrito en dialecto FreeBASIC puro sin d
 
 ### Plataformas soportadas
 
-| Plataforma | Arquitectura | Compilador | Paquete (`v0.8.4`) | Notas |
+| Plataforma | Arquitectura | Compilador | Notas |
 | :--- | :--- | :--- | :--- | :--- |
-| **Windows** | `x86_64` / `x86` | FreeBASIC | `esBASIC_v0.8.4_Win64.zip` / `Win32.zip` | Ejecutable nativo de consola |
-| **Windows ARM64** | `aarch64` | FreeBASIC-NG | `esBASIC_v0.8.4_WinARM64.zip` | Compilación cruzada vía `llvm-mingw` |
-| **macOS** | Universal (`x86_64` + `arm64`) | FreeBASIC | `esBASIC_v0.8.4_macOS_Universal.tar.gz` | Binario Universal2 (Intel y Apple Silicon) |
-| **Linux** | `x86_64` (64-bit) | FreeBASIC | `esBASIC_v0.8.4_linux64.tar.gz` | Incluye script `install.sh` |
-| **Linux RISC-V** | `riscv64` (64-bit) | FreeBASIC-NG | `esBASIC_v0.8.4_riscv64.tar.gz` | Backend C (`-gen gcc`), modo ANSI puro |
-| **FreeBSD** | `x86_64` (64-bit) | FreeBASIC | `esBASIC_v0.8.4_freebsd64.tar.gz` | Incluye script `install.sh` |
-| **Haiku OS** | `x86_64` (64-bit) | FreeBASIC | `esBASIC_v0.8.4_haiku64.hpkg` | Paquete nativo instalable con `pkgman` |
-| **Raspberry Pi OS** | `ARMv6+` (32-bit) / `AArch64` | FreeBASIC | `esBASIC_v0.8.4_rpi32.tar.gz` / `rpi64.tar.gz` | Compatible desde Pi Zero hasta Pi 5 (`install.sh`) |
-| **MS-DOS / FreeDOS** | `x86` (32-bit protegido) | FreeBASIC | `esBASIC_v0.8.4_DOS.zip` | Incluye extensor `CWSDPMI.EXE` |
-| **AmigaOS 3.x** | Motorola m68k (`68020+`) | FreeBASIC-NG | `esBASIC_v0.8.4_amiga68k.lha` | Ejecutable nativo CLI/Shell (`-noixemul`) |
-| **MorphOS** | PowerPC (`PPC`) | FreeBASIC-NG | `esBASIC_v0.8.4_morphos.lha` | Ejecutable nativo (`-noixemul` / `libnix`) |
-| **RISC OS** | ARM (`arm-unknown-riscos`) | FreeBASIC-NG | `esBASIC_v0.8.4_riscos.zip` | Carpeta `!esBASIC` (`esBASIC,ff8` + `!Run,feb`) |
-| **Web / Navegador** | WebAssembly (`wasm32`) | FreeBASIC + Emscripten | `esbasic.js` + `esbasic.wasm` | Ejecución directa sin instalación |
+| **Windows** | `x86_64` / `x86` | FreeBASIC | Ejecutable nativo de consola |
+| **Windows ARM64** | `aarch64` | FreeBASIC-NG | Compilación cruzada vía `llvm-mingw` |
+| **macOS** | Universal (`x86_64` + `arm64`) | FreeBASIC | Binario Universal2 (Intel y Apple Silicon) |
+| **Linux** | `x86_64` | FreeBASIC | Incluye script `install.sh` |
+| **Linux RISC-V** | `riscv64` | FreeBASIC-NG | Backend C (`-gen gcc`), modo ANSI puro |
+| **FreeBSD** | `x86_64` | FreeBASIC | Incluye script `install.sh` |
+| **Haiku OS** | `x86_64` | FreeBASIC | Paquete nativo instalable con `pkgman` |
+| **Raspberry Pi OS** | `ARMv6+` / `AArch64` | FreeBASIC | Compatible desde Pi Zero hasta Pi 5 (`install.sh`) |
+| **MS-DOS / FreeDOS** | `x86` (32-bit protegido) | FreeBASIC | Incluye extensor `CWSDPMI.EXE` |
+| **AmigaOS 3.x** | Motorola m68k (`68020+`) | FreeBASIC-NG | Ejecutable nativo CLI/Shell (`-noixemul`) |
+| **MorphOS** | PowerPC (`PPC`) | FreeBASIC-NG | Ejecutable nativo (`-noixemul` / `libnix`) |
+| **RISC OS** | ARM (`arm-unknown-riscos`) | FreeBASIC-NG | Carpeta `!esBASIC` (`esBASIC,ff8` + `!Run,feb`) |
+| **Web / Navegador** | WebAssembly (`wasm32`) | FreeBASIC + Emscripten | Ejecución directa sin instalación |
 
 ### Windows (32 bits, 64 bits y ARM64)
 ```bash
@@ -970,7 +970,6 @@ fbc-ng -gen gcc -r -target linux -arch 64 src/esbasic.bas
 # 2. Compilar y enlazar con el toolchain cruzado RISC-V
 riscv64-linux-gnu-gcc -O2 src/esbasic.c riscv64/main_rv64.c -L/opt/fbc-ng/lib/freebasic/linux-riscv64 -lfb -lm -lpthread -ldl -o esBASIC_riscv64
 ```
-*(El script `riscv64/install_riscv64.sh` automatiza la instalación del toolchain y la compilación de `libfb.a` para `riscv64` en Ubuntu/WSL).*
 
 ### AmigaOS 3.x (Motorola m68k) y MorphOS (PowerPC) con FreeBASIC-NG
 Se compilan de forma cruzada mediante **FreeBASIC-NG (`fbc-ng`)** usando el backend en C (`-r`) y GCC cruzado sin dependencias POSIX (`-noixemul`):
@@ -985,7 +984,7 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 ```
 
 ### Web / Navegador (WebAssembly vía Emscripten)
-**es>BASIC** puede compilarse a WebAssembly mediante el backend C de FreeBASIC (`-gen gcc`) y **Emscripten (`emcc`)** utilizando el script automatizado `build_wasm.bat`:
+**es>BASIC** puede compilarse a WebAssembly mediante el backend C de FreeBASIC (`-gen gcc`) y **Emscripten (`emcc`)**:
 1. Genera el código C intermedio para arquitectura de 32 bits estilo POSIX con `-d WASM_WEB`.
 2. Adapta las alineaciones de estructuras y enlaza contra el runtime portátil (`libfb_wasm.a`) y `wasm_entry.c`.
 3. Produce los archivos autónomos `esbasic.js` y `esbasic.wasm`, listos para desplegar junto a `index.html` en cualquier servidor web (se recomienda declarar el tipo MIME `AddType application/wasm .wasm`).
@@ -1005,27 +1004,23 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 * Procedimental: Subrutinas (SUB) y funciones (FUNCTION) con variables aisladas (LOCAL) y parámetros por valor/referencia.
 * Basado en Registros (POO ligera): Estructuras personalizadas (TYPE ... END TYPE) con instanciación escalar, arrays de estructuras y copia completa.
 * Funcional (nivel base) y Recursivo: Funciones puras y recursivas (simple, ramificada y mutua) con retorno mediante RETURN expr o asignación al nombre de función.
-* (Hoja de ruta v0.9+: funciones como ciudadanos de primera clase / closures, programación lógica, consultas SQLite y álgebra simbólica).
+* (Hoja de ruta v0.9+: operadores a nivel de bits, arrays de complejos, funciones de primera clase/lambdas, gráficos de tortuga, consultas SQLite, ...)
 
 ---
 
 ### Estructura modular
-* `esbasic.bas`: Punto de entrada principal (`main`), cargador de scripts y bucle de ejecución (`executeStmts`).
-* `e_types.bi`: Definiciones de tokens (`TokenType`), nodos del AST, estructuras de datos y estado global.
-* `e_lexer.bi`: Lectura de archivos, preprocesador de librerías (`import`), analizador léxico (`tokenize_`) y tabla de símbolos (`MapT`).
-* `e_arrays.bi`: Gestión de arrays dinámicos 1D/2D y operaciones de lista (`push`, `pop`, `insert`, `delete`, `sort`, `reverse`).
-* `e_string.bi`: Manipulación avanzada de cadenas, conversión de bases, formateo, `strJoin_` y `strSplit_`.
-* `e_math.bi`: Biblioteca de funciones matemáticas, redondeo, trigonometría y comprobación IEEE 754.
-* `e_dict.bi`: Gestión de diccionarios clave-valor sobre `MapT` (`DICT`, `DSET`, `DGET$`, `DGET`, `KEYEXISTS`, `KEYREMOVE`, `DKEYS`).
-* `e_complx.bi`: Aritmética estable (algoritmo de Smith) y funciones trigonométricas, hiperbólicas e inversas de variable compleja (`TK_COMPLEX`).
-* `e_matrix.bi`: Motor de álgebra lineal, descomposiciones LU/QR y cálculo matricial (`mxprod`, `mxdet`, `mxinv`, `mxsolve`, `mxlu`, `mxqr`, `mxrank`, `mxPrint_`).
-* `e_ration.bi`: Motor de aritmética racional exacta (`TK_RATIONAL`), simplificación por MCD y aproximación por fracciones continuas (`rat`, `num`, `den`, `rinv`, `rabs`).
-* `e_files.bi`: Gestión multiplataforma de canales de entrada/salida secuencial y binario (`OPEN`, `CLOSE`, `PRINT #`, `INPUT #`, `LINE INPUT #`, `SEEK`, `EOF`, `LOF`, `LOC`).
-* `e_parser.bi`: Analizador sintáctico descendente recursivo y emparejamiento de bloques de control.
-* `e_eval.bi`: Evaluador de expresiones y biblioteca de funciones integradas.
-* `docs/BASIC_MANUAL.TXT` / `LICENSE`: Manual de referencia en texto plano y licencia MIT.
-* `win/icon.ico` / `win/icon.rc`: Recurso de icono incrustado en los ejecutables nativos de Windows.
-* `web/wasm_entry.c`: Puente de entrada C estándar (`main`) para la compilación hacia WebAssembly (`esbasic.js` + `esbasic.wasm`).
+### Estructura modular
+* `src/`: Núcleo del lenguaje en FreeBASIC (`esbasic.bas`, analizadores léxico y sintáctico, evaluador y módulos de tipos, arrays, cadenas, matemáticas, diccionarios, complejos, matrices, racionales y ficheros).
+* `docs/`: Manual de referencia en texto plano (`BASIC_MANUAL.TXT`) y documentación completa (`MANUAL_COMPLETO.md`).
+* `test/`: Batería automatizada de pruebas de regresión (`super_test_matrix.ebs`, `super_test_files.ebs`, etc.).
+* `win/`: Recurso de icono nativo para Windows (`icon.ico`, `icon.rc`).
+* `dos/`: Guía rápida de uso y configuración DPMI para MS-DOS / FreeDOS (`LEEME.TXT`).
+* `linux/`: Integración de escritorio XDG, asociación MIME `.ebs` e instaladores (`install.sh`, `uninstall.sh`, `esbasic.desktop`, `esbasic-ebs.xml`, `esbasic.png`).
+* `macos/`: Instalador y notas de ejecución para macOS (`install_macos.sh`, `LEEME_MACOS.txt`).
+* `haiku/`: Receta de empaquetado `.hpkg`, recursos e icono vectorial HVIF para Haiku OS (`esbasic-0.8.4.recipe`, `esbasic.rdef`, `esbasic.hvif`, `favicon.svg`).
+* `m64k_ppc/`: Documentación AmigaGuide, iconos `.info` e instaladores para AmigaOS 3.x y MorphOS (`esBASIC.guide`, `Install_MorphOS`, `Uninstall_MorphOS`, `favicon.png`).
+* `riscos/` y `riscv64/`: Scripts de construcción cruzada e instalación para RISC OS y Linux RISC-V 64-bit (`install_riscos.sh`, `install_riscv64.sh`).
+* `web/`: Puente de entrada C estándar (`wasm_entry.c`) para la compilación hacia WebAssembly (`esbasic.js` + `esbasic.wasm`).
 
 ---
 
