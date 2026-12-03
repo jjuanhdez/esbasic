@@ -13,17 +13,17 @@ jobs:
 
     steps:
       - name: Descargar código fuente
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Instalar dependencias de FreeBASIC en Ubuntu
         run: |
           sudo apt-get update
-          sudo apt-get install -y libncurses-dev libffi-dev libgl1-mesa-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxpm-dev wget
+          sudo apt-get install -y libncurses-dev libffi-dev libgl1-mesa-dev libx11-dev libxext-dev libxrender-dev libxrandr-dev libxpm-dev curl
 
       - name: Descargar e instalar FreeBASIC 1.10.1 (Linux x86_64)
         run: |
-          wget -q https://sourceforge.net
-          tar -xzf FreeBASIC-1.10.1-linux-x86_64.tar.gz
+          curl -fSL -A "Mozilla/5.0" "https://github.com" -o fbc.tar.gz
+          tar -xzf fbc.tar.gz
           cd FreeBASIC-1.10.1-linux-x86_64
           sudo ./install.sh -i
 
