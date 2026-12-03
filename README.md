@@ -1,0 +1,1027 @@
+<p align="center">
+  <img src="esbasic-banner.png" alt="es>BASIC - Educative & Scientific BASIC" width="100%">
+</p>
+
+<p align="center">
+  <img src="https://shields.io" alt="Version 0.8.4">
+  <img src="https://shields.io" alt="Written in FreeBASIC">
+  <img src="https://shields.io" alt="Platforms">
+  <img src="https://shields.io" alt="MIT License">
+</p>
+
+<p align="center">
+  <a href="https://aquiesta.org"><strong>&#9654; Probar Online (WebAssembly)</strong></a> &middot;
+  <a href="https://aquiesta.org"><strong>Manual y Referencia Completa</strong></a> &middot;
+  <a href="https://github.com"><strong>Descargar v0.8.4</strong></a>
+</p>
+
+
+# es>BASIC - Educative & Scientific BASIC
+Intérprete de lenguaje BASIC moderno, multiplataforma y embebible en la web (WebAssembly), escrito íntegramente en FreeBASIC.
+ 
+---
+
+## Características principales
+
+* **Tipos de datos nativos enriquecidos:**
+  * Números reales de doble precisión (`Double`), cadenas dinámicas (`String`) y booleanos (`true` / `false`).
+  * **Números complejos nativos** (`3 + 4i`, `-2i`) con aritmética estable y funciones trascendentes (`cabs`, `carg`, `conj`, `creal`, `cimag`, `csqrt`, `cexp`, `clog`, `csin`, `ccos`, `ctan`, etc.).
+  * **Números racionales exactos** (`1/3r`, `355/113r`) sobre enteros de 64 bits con simplificación irreducible automática y aproximación por fracciones continuas (`rat(x)`).
+* **Estructuras de datos modernas:**
+  * **Arrays dinámicos 1D y 2D** con límites personalizados (`DIM a(-3 TO 3)`), listas dinámicas (`DIM lista()`), operaciones funcionales (`PUSH`, `POP`, `INSERT`, `DELETE`, `SORT`, `REVERSE`, `FIND`, `EMPTY`, `JOIN$`, `SPLIT`) y bucles `FOR EACH` (`FOR item IN lista()`).
+  * **Diccionarios asociativos clave-valor** (`DICT`, `DSET`, `DGET`, `DGET$`, `DHAS`, `DDEL`, `DCLEAR`, `DLEN`, `DKEYS`).
+  * **Registros definidos por el usuario (`TYPE ... END TYPE`)** y arrays de estructuras.
+* **Álgebra matricial integrada:**
+  * Operaciones sobre matrices 2D (`MXDIM`, `MXZERO`, `MXEYE`, `MXADD`, `MXSUB`, `MXMUL`, `MXTRANS`, `MXINV`, `MXDET`, `MXTRACE`, `MXNORM`, `MXSOLVE`, `MAT PRINT`).
+* **Programación estructurada y modular:**
+  * Subrutinas y funciones con variables locales, parámetros `BYVAL` y `BYREF`, recursividad e inclusión de ficheros (`IMPORT "modulo.ebs"`).
+  * Control de flujo completo: `IF / ELSEIF / ELSE / END IF`, `SELECT CASE`, `FOR / NEXT`, `FOR IN`, `WHILE / WEND`, `DO [WHILE|UNTIL] / LOOP [WHILE|UNTIL]`, `BREAK` y `CONTINUE`.
+* **Entrada/Salida de ficheros y consola:**
+  * Lectura y escritura en disco (`OPEN`, `CLOSE`, `PRINT #`, `INPUT #`, `LINE INPUT #`, `SEEK #`, `EOF`, `LOF`, `LOC`, `FREEFILE`, `FILEEXISTS`, `KILL`, `NAME`).
+  * Consola con resaltado automático de tipos, control de color (`COLOR`), posicionamiento (`LOCATE`) y síntesis de sonido (`BEEP`, `SOUND`, `PLAYSOUND`).
+* **Multiplataforma y WebAssembly:**
+  * Compila de forma nativa o cruzada en **Windows (x86, x64 y ARM64)**, **macOS (Universal Intel + Apple Silicon)**, **Linux (x86_64, ARM y RISC-V 64)**, **FreeBSD**, **Haiku OS**, **MS-DOS / FreeDOS**, **AmigaOS 3.x (m68k)**, **MorphOS (PowerPC)**, **RISC OS (ARM)** y en navegador web mediante **Emscripten (WASM)**.
+
+---
+
+## Estructura del código, Etiquetas y Números de línea
+
+es>BASIC permite programar de forma estructurada (sin números de línea) o al estilo clásico de Tiny BASIC / GW-BASIC (con números de línea), e incluso combinar ambos en el mismo programa:
+
+* **Etiquetas:** Identificador seguido de `:` al inicio de línea (`inicio:`).
+* **Números de línea:** Entero al inicio de línea (`10`, `20`, `100`...).
+* **Múltiples sentencias por línea:** Separadas mediante dos puntos `:` (`10 x = 1 : print x : goto 10`).
+* **Comentarios:** Todo el texto que sigue a una comilla simple (`'`) hasta el final de la línea es ignorado.
+* **Inclusión de librerías (`import`):** Permite dividir programas grandes en varios archivos `.ebs` / `.bi` mediante `import "ruta/libreria.ebs"`. Las rutas relativas se resuelven respecto al archivo que realiza la llamada y se evita automáticamente la inclusión duplicada o circular.
+
+```basic
+10 x = 0 : print "Iniciando..."
+bucle:
+x = x + 1 : print "Paso: "; x
+if x < 3 then goto bucle
+```
+
+---
+
+## Tipos de datos y Variables
+
+es>BASIC utiliza tipado estático por sufijo en el nombre de la variable:
+
+* **Numérico (sin sufijo):** Almacena números enteros y decimales de punto flotante (`Double`). Valor inicial por defecto: `0`.
+  ```basic
+  x = 10
+  pi = 3.14159
+  ```
+* **Cadena (sufijo `$`):** Almacena texto entre comillas dobles. Valor inicial por defecto: `""`.
+  ```basic
+  nombre$ = "juan"
+  mensaje$ = "hola mundo"
+  ```
+  *(Intentar asignar un texto a una variable numérica o un número a una variable `$` genera un error `Type mismatch`).*
+
+* **Booleano (`true` / `false`):** Literales lógicos nativos que se imprimen como `true` o `false`, pero mantienen compatibilidad numérica (`1` y `0`) en expresiones aritméticas (`true + 4` = `5`).
+  ```basic
+  activo = true
+  print activo              ' imprime: true
+  print (true xor false)    ' imprime: true
+  ```
+* **Racional (sufijo `r` o `rat(p, q)`):** Almacena fracciones exactas $\frac{p}{q}$ sobre enteros de 64 bits (`LongInt`) con simplificación automática mediante el máximo común divisor (MCD). Evita errores de redondeo de punto flotante (`0.1r + 0.2r = 0.3r` es `true`) y permite aproximar decimales o constantes irracionales mediante fracciones continuas (`rat(pi)`).
+  ```basic
+  a = 1/3r
+  b = rat(1, 6)
+  print a + b          ' imprime: 1/2
+  print rat(pi)        ' imprime: 817696623/260280919
+  ```
+* **Complejo (sufijo `i` / `j` o `complex(re, im)`):** Almacena números complejos de la forma $a + bi$ en doble precisión. Se muestran formateados como `3 + 4i` y operan de forma natural con `+`, `-`, `*`, `/`, `^`, `=` y `<>` (incluso mezclados con reales).
+  ```basic
+  z1 = 3 + 4i
+  z2 = complex(1, -2)
+  print z1 * z2             ' imprime: 11 - 2i
+  print cexp(1i * pi) + 1   ' identidad de Euler -> 0
+  ```
+
+### Constantes predefinidas
+es>BASIC incluye constantes matemáticas de solo lectura (no pueden reasignarse):
+
+| Constante | Valor aproximado        | Descripción |
+| :---      | :---                    | :--- |
+| `pi`      | `3.141592653589793`     | Razón entre la circunferencia y su diámetro ($\pi$) |
+| `tau`     | `6.283185307179586`     | Circunferencia completa en radianes ($2\pi$) |
+| `euler`   | `2.718281828459045`     | Número de Euler, base de los logaritmos naturales ($e$) |
+| `epsilon` | `2.220446049250313e-16` | Épsilon de máquina para coma flotante `Double` (IEEE 754) |
+| `null`    | `0` / `""`              | Valor nulo o vacío |
+| `inf`     | `1.#INF` / `inf`        | Infinito positivo en coma flotante IEEE 754 |
+| `nan`     | `-1.#IND` / `nan`       | Valor no numérico (*Not a Number*) IEEE 754 |
+
+```basic
+print "area circulo (r=5): "; (pi * 5 ^ 2)
+print "numero e: "; euler
+```
+
+#### Secuencias de escape en cadenas
+Dentro de literales de texto entre comillas dobles se admiten las siguientes secuencias de escape (además de `""` para comilla doble):
+
+| Secuencia | Carácter ASCII | Descripción |
+| :---      | :---           | :--- |
+| `\a`      | `Chr(7)`       | Pitido / Alerta sonora (*Beep*) |
+| `\b`      | `Chr(8)`       | Retroceso (*Backspace*) |
+| `\f`      | `Chr(12)`      | Salto de página (*Formfeed*) |
+| `\n`      | `Chr(10)`      | Salto de línea (*Line Feed*) |
+| `\r`      | `Chr(13)`      | Retorno de carro (*Carriage Return*) |
+| `\t`      | `Chr(9)`       | Tabulador horizontal |
+| `\v`      | `Chr(11)`      | Tabulador vertical |
+| `\'`      | `'`            | Comilla simple |
+| `\"`      | `"`            | Comilla doble |
+| `\\`      | `\`            | Barra invertida literal |
+| `\0`      | `Chr(0)`       | Carácter nulo (*NUL*) |
+
+---
+
+## Comandos y Ejemplos
+
+### `print`
+Imprime texto, variables, expresiones o líneas en blanco.
+* `;` concatena elementos sin espacios.
+* `,` avanza el cursor a la siguiente zona de tabulación.
+* Si la línea termina en `;` o `,`, no se añade salto de línea al final.
+* `tab(n)` mueve el cursor a la columna `n`.
+* `spc(n)` / `space(n)` imprime `n` espacios en blanco.
+* `color(fg [, bg])` dentro de `print`: cambia el color de texto y fondo en línea en medio de la misma salida (acepta códigos `0`..`15`, cadenas o nombres como `lightgreen`, `yellow`, `blue`).
+* `print using formato$; expr1; expr2 ...`: Da formato numérico o de texto usando una cadena o variable de plantilla (`#` dígito, `.` decimal, `,` miles, `$$` moneda, `**` relleno de asteriscos, `^^^^` notación científica, `!` primer carácter, `\ \` ancho fijo).
+* `mat print M [, formato$]`: Imprime una matriz 2D o vector 1D formateado en cuadrícula alineada, con máscara numérica opcional.
+```basic
+print
+print "hola mundo"
+print "x = "; x
+print "Estado: "; color(lightgreen); "ACTIVO"; color(white); " (100%)"
+print "Juan"; tab(17); 55; space(10); "Salamanca"
+print "cargando...";
+
+fmt = "$$#,###.##"
+print using fmt$; 1250.5
+print using "**####.##"; 45.8
+print using " ####"; 7; 13; 29
+
+mat print A, "0.000"
+```
+
+### `input`
+Lee una o varias variables desde teclado. Admite `;` opcional tras `input` (mantiene el cursor en la misma línea) y un texto de aviso (`prompt`) opcional seguido de `;` (muestra `? `) o `,` (sin `? `).
+```basic
+input nombre$
+input "introduce tu edad: ", edad
+input "dime tu nombre"; usuario$
+input "dos numeros separados por coma: ", a, b
+input ; "sin salto de linea: ", dato$
+```
+
+### Asignación (`let`), incremento/decremento (`++`, `--`) y operadores compuestos
+* `let` asigna valores a variables escalares o elementos de arrays (la palabra `let` es opcional).
+* `++` y `--` incrementan o decrementan en `1` una variable numérica o elemento de array (también disponibles como comandos `inc x [, paso]` y `dec x [, paso]`).
+* **Asignación compuesta:** `+=`, `-=`, `*=`, `/=`, `\=`, `^=` para números y `&=` para concatenar cadenas.
+* `swap` intercambia el valor de dos variables, dos elementos de array o dos arrays completos del mismo tipo.
+```basic
+let a = 10
+a++                ' a = 11
+a += 5             ' a = 16
+a *= 2             ' a = 32
+inc a, 8           ' a = 40
+
+saludo$ = "Hola"
+saludo$ &= " Mundo!"
+
+swap a, b
+```
+
+### Arrays (1D y 2D) y Listas Dinámicas
+
+#### Declaración y redimensionado: `dim`, `redim [preserve]`, `ubound`, `lbound` y `erase`
+* `dim a(N)` o `dim a(inicio to fin)`: Crea un array 1D indexado de `0` a `N`, o con límites personalizados (incluidos índices negativos como `dim eje(-3 to 3)` o base 1 como `dim mes$(1 to 12)`).
+* `dim a()`: Crea una **lista vacía** (`0` elementos, `ubound = -1`) lista para crecer con `push` / `append`.
+* `dim a() = {e1, e2, ...}` o `dim a(N) = {e1, e2}`: Inicializa un array 1D con valores iniciales.
+* `dim m(filas, cols)` o `dim m(f1 to f2, c1 to c2)`: Crea un array de 2 dimensiones con límites estándar o personalizados.
+* `redim [preserve] a(N)`: Redimensiona un array; con `preserve` conserva los datos existentes.
+* `ubound(array [, dim])` / `lbound(array [, dim])`: Límites superior e inferior declarados para esa dimensión.
+* `erase a, b$`: Libera uno o varios arrays de memoria.
+* `split texto$, sep$, destino$()`: Divide `texto$` usando el delimitador `sep$` y almacena cada fragmento en el array de cadenas `destino$` (redimensionándolo automáticamente al tamaño exacto).
+
+#### Operaciones de lista (1D): `push`/`append`, `pop`, `insert`, `delete`, `sort`, `reverse` y `find`
+* `push lista, valor` / `append lista, valor`: Añade `valor` al final de la lista 1D.
+* `pop lista [, variable]`: Extrae el último elemento (guardándolo opcionalmente en `variable`) y reduce el tamaño.
+* `insert lista, indice, valor`: Inserta `valor` en la posición `indice`.
+* `delete lista, indice`: Elimina el elemento en la posición `indice`.
+* `sort lista` o `sort array[()], inicio, fin [, columna]`:
+  * Sin rango (`sort lista`), ordena todo el array 1D de forma ascendente.
+  * Con rango (`sort array(), i, j`), ordena desde `i` hasta `j`. Si `i > j` (ej. `sort array(), 10, 1`), ordena en **orden descendente**.
+  * En arrays 2D (`sort matriz(), filaIni, filaFin, colClave`), ordena las filas completas según la columna clave indicada.
+* `reverse lista`: Invierte el orden posicional actual de una lista 1D.
+* `find(lista, valor)`: Función que devuelve el índice de `valor` en `lista`, o `-1` si no existe.
+
+```basic
+' Crear dinámica 1D vacía e ir añadiendo elementos
+dim cola$()
+push cola$, "Juan"
+push cola$, "Rosario"
+insert cola$, 1, "Lucia"
+
+sort cola$
+print "Posicion de Rosario: "; find(cola$, "Rosario")
+
+' Redimensionar conservando contenido
+dim nums() = {10, 20}
+redim preserve nums(4)
+nums(2) = 30
+
+' Ordenación descendente y por columna clave en 2D
+dim registro$(3, 2)
+registro$(1, 1) = "Tom Maloney" : registro$(1, 2) = "1993-01-09"
+registro$(2, 1) = "Mary Burns"  : registro$(2, 2) = "1993-01-10"
+registro$(3, 1) = "Ed Dole"     : registro$(3, 2) = "1993-01-08"
+
+sort registro$(), 1, 3, 2   ' ordena filas por fecha (columna 2)
+sort registro$(), 3, 1, 1   ' ordena filas por nombre descendente (columna 1)
+
+' Dividir texto en array con SPLIT
+split "Madrid,Barcelona,Valencia", ",", ciudades$()
+for c$ in ciudades$
+    print c$
+next
+```
+
+### Control de pantalla, colores, sonido y memoria: `cls`, `clear`, `color`, `locate`, `inverse`, `normal`, `alert`, `beep`, `sound`, `nop`
+* `cls`: Limpia la pantalla.
+* `clear`: Elimina todas las variables y arrays en memoria.
+* `color fg [, bg]`: Cambia el color de primer plano y fondo de la consola (acepta códigos numéricos `0`..`15` o nombres como `yellow`, `blue`, `"white"`, `"black"`).
+* `locate fila, col` / `at(fila, col)`: Posiciona el cursor de texto en las coordenadas indicadas (base 1).
+* `inverse` / `normal`: Activa vídeo inverso (texto negro sobre fondo blanco) o restaura el modo normal.
+* `beep` / `bell`: Emite un pitido estándar del sistema.
+* `sound frecuencia_hz, duracion_ms`: Emite un tono de la frecuencia (Hz) y duración (ms) indicadas.
+* `alert expr`: Emite un pitido, muestra un recuadro destacado en vídeo inverso con el mensaje y espera a pulsar una tecla.
+* `nop`: No realiza ninguna operación (*No Operation*); útil como marcador de posición en ramas o bucles vacíos.
+
+```basic
+cls
+color yellow, blue
+locate 2, 10
+print " === PANEL INTERACTIVO ES>BASIC === "
+color white, black
+print
+
+inverse
+print " modo inverso "
+normal
+
+sound 440, 150
+sound 554, 150
+sound 659, 300
+beep
+
+playsound "musica.mp3", "async"
+alert "Reproduciendo audio en segundo plano"
+playsound ""
+
+alert "Proceso finalizado correctamente"
+```
+
+### `sleep` / `wait` / `pause`
+Pausa la ejecución. Sin argumentos espera a pulsar una tecla; con un argumento numérico espera los milisegundos indicados.
+
+```basic
+sleep 500   ' pausa de medio segundo
+pause 1000  ' pausa de un segundo
+wait        ' espera pulsación de tecla
+```
+
+### Saltos, Subrutinas y Terminación: `goto`, `gosub`, `return`, `end`, `stop` y `system`
+* `gosub etiqueta` / `return`: Salta a una subrutina y regresa a la instrucción siguiente (limpiando automáticamente cualquier bucle pendiente dentro de la subrutina).
+* `end`: Finaliza la ejecución del programa de forma limpia.
+* `stop`: Detiene la ejecución mostrando la sentencia donde se produjo la interrupción (útil para depuración).
+* `system [codigo]`: Cierra inmediatamente el intérprete devolviendo al sistema operativo el código de salida indicado (`0` por defecto).
+
+```basic
+gosub saludo
+goto fin
+
+saludo:
+print "hola desde subrutina"
+return
+
+fin:
+end
+```
+
+### Condicionales: `if ... then ... elseif ... else ... end if`
+Soporta sentencias directas en una línea (incluso varias separadas por `:`), saltos a etiquetas o números de línea, y bloques multilínea:
+
+```basic
+' 1. Sentencia(s) directa(s) en una línea
+if x = 10 then print "vale diez" : y = 20
+if edad >= 18 then print "adulto" else print "menor"
+
+' 2. Salto a etiqueta o número de línea
+if a = b then iguales
+if d < 1 then goto 10
+
+' 3. Bloque multilínea
+if nota >= 9 then
+    inverse
+    print "sobresaliente"
+    normal
+elseif nota >= 5 then
+    print "aprobado"
+else
+    print "suspenso"
+end if
+```
+
+### Selección múltiple: `select case ... case ... case else ... end select`
+Evalúa una expresión numérica o de cadena y ejecuta el bloque `case` coincidente. Soporta valores individuales o listas separadas por comas, rangos inclusivos (`to`), comparaciones relacionales (`is <`, `is >=`, `is <>`, etc.) y rama por defecto (`case else`):
+
+```basic
+input "Introduce una nota (0-10): ", nota
+
+select case nota
+    case 9, 10
+        color lightgreen
+        print "Sobresaliente"
+    case 7 to 8.99
+        color lightcyan
+        print "Notable"
+    case 5 to 6.99
+        color yellow
+        print "Aprobado"
+    case is < 0, is > 10
+        color lightred
+        print "Nota fuera de rango"
+    case else
+        color lightred
+        print "Suspenso"
+end select
+color white, black
+```
+
+### Bucles: `for ... next`, `for ... in`, `while ... wend`, `do ... loop`, `break` y `continue`
+* `for i = inicio to fin [step paso] ... next`: Bucle numérico con contador.
+* `for item in array ... next`: Recorre todos los elementos de un array 1D.
+* `while condicion ... wend`: Bucle condicional con evaluación al inicio.
+* `do [while | until condicion] ... loop [while | until condicion]`: Bucle flexible con condición al inicio, al final (se ejecuta al menos una vez) o sin condición (bucle infinito controlado por `break`).
+* `break [n]`: Sale inmediatamente del bucle actual (o de `n` bucles anidados si se indica `n`).
+* `continue [n]` / `cycle [n]`: Salta inmediatamente a la siguiente iteración del bucle actual (o del n-ésimo bucle exterior).
+
+```basic
+' Saltar números pares con CONTINUE
+for i = 1 to 6
+    if i mod 2 = 0 then continue
+    print "Impar: "; i
+next
+
+' Recorrer array con FOR ... IN
+dim colores$() = {"rojo", "verde", "azul"}
+for c$ in colores$
+    print c$
+next
+
+' Bucle DO ... LOOP UNTIL (garantiza al menos una ejecución)
+intentos = 0
+do
+    intentos = intentos + 1
+    print "Intento #"; intentos
+loop until intentos >= 3
+
+' Bucle DO ... LOOP con salida mediante BREAK 2 desde bucles anidados
+for i = 1 to 10
+    do
+        if i * 2 > 10 then break 2
+        i = i + 1
+    loop
+next
+```
+
+### Diccionarios clave-valor (`dict`, `dset`, `keyremove`, `dclear`, `dkeys`)
+Permite almacenar y consultar pares clave-valor de cualquier tipo (cadenas, números, booleanos, complejos y racionales exactos):
+* `dict d`: Crea un diccionario vacío llamado `d`.
+* `dset d, clave$, valor`: Inserta o actualiza `clave$` con `valor`.
+* `dget$(d, clave$ [, defecto$])` / `dget(d, clave$ [, defecto])`: Recupera el valor como cadena o número (devolviendo el valor por defecto opcional si la clave no existe).
+* `keyexists(d, clave$)` / `dhas(d, clave$)`: Devuelve `true` si la clave existe.
+* `keyremove d, clave$` / `ddel d, clave$`: Elimina la clave indicada.
+* `dlen(d)`: Número de elementos almacenados en el diccionario.
+* `dclear d`: Vacía todas las entradas del diccionario.
+* `dkeys d, arr$()`: Extrae todas las claves en un array 1D de cadenas.
+
+```basic
+dict usuario
+dset usuario, "nombre", "Elena"
+dset usuario, "edad", 29
+dset usuario, "ratio", 3/4r
+
+if keyexists(usuario, "edad") then
+    print dget$(usuario, "nombre"); " -> "; dget(usuario, "edad")
+end if
+```
+
+### Entrada/Salida y gestión de ficheros (`open`, `print #`, `input #`, `line input #`, `seek`, `close`, `name`, `kill`)
+Soporta hasta 32 canales simultáneos (`#1`..`#32`) en modos secuencial y binario:
+* `freefile`: Devuelve el primer número de canal libre disponible (`1`..`32`).
+* `open archivo$ for input|output|append|binary as #n`: Abre un archivo para lectura (`input`), escritura nueva (`output`), adición al final (`append`) o acceso aleatorio/binario (`binary`).
+* `print #n, expr...`: Escribe datos en el canal `#n` (soporta `;`, `,` y `using`).
+* `input #n, var1, var2...`: Lee valores separados por comas o saltos de línea.
+* `line input #n, var$`: Lee una línea completa de texto hasta el salto de línea.
+* `eof(n)`: Devuelve `true` cuando el canal `#n` alcanza el final del archivo.
+* `lof(n)`: Devuelve el tamaño total en bytes del archivo abierto en `#n`.
+* `tell(n)` / `loc(n)` / `seek(n)`: Devuelve la posición actual en bytes del puntero de lectura/escritura (base 1).
+* `seek #n, pos`: Mueve el puntero del canal `#n` al byte `pos` (base 1).
+* `close [#n [, #m ...]]`: Cierra los canales indicados (o todos los abiertos si se omite `#n`).
+* `fileexists(archivo$)`: Devuelve `true` si el archivo existe en disco.
+* `name viejo$ as nuevo$`: Renombra o mueve un archivo en disco.
+* `kill archivo$`: Elimina un archivo del disco.
+
+```basic
+ch = freefile()
+open "datos.txt" for output as #ch
+print #ch, "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+close #ch
+
+open "datos.txt" for input as #ch
+print "Tamano: "; lof(ch); " bytes"
+seek #ch, 11
+line input #ch, resto$
+print "Desde byte 11: "; resto$
+close #ch
+
+name "datos.txt" as "datos_old.txt"
+kill "datos_old.txt"
+```
+
+### Bloques de datos estáticos (`data`, `read`, `restore`)
+Permite incrustar tablas de valores constantes dentro del programa y leerlas secuencialmente hacia variables escalares o arrays 1D/2D:
+* `data v1, v2, ...`: Define una lista de valores constantes (números, cadenas, booleanos, racionales `a/br` o complejos `a+bi`). Puede colocarse en cualquier parte del programa.
+* `read var1, arr(i), ...`: Lee los siguientes valores pendientes desde el puntero interno de `DATA` y los asigna respetando su tipo.
+* `restore [etiqueta | linea]`: Reinicia el puntero de lectura al primer `DATA` del programa, o al primer `DATA` situado tras la etiqueta o número de línea indicado.
+
+```basic
+dim primos(4)
+for i = 0 to 4 : read primos(i) : next
+
+restore constantes
+read nombre$, aprox, exacto, z
+print nombre$; ": "; aprox; " | "; exacto; " | "; z
+end
+
+data 2, 3, 5, 7, 11
+constantes:
+data "PI", 3.14159, 355/113r, 1+2i
+```
+
+### Mutación directa de subcadenas (`left$`, `mid$`, `right$`)
+Permite reemplazar caracteres dentro de una variable de cadena existente sin reconstruirla manualmente:
+* `left$(var$, n) = texto$`: Sustituye los primeros `n` caracteres de `var$`.
+* `mid$(var$, inicio [, longitud]) = texto$`: Sustituye caracteres en `var$` a partir de `inicio` (base 1).
+* `right$(var$, n) = texto$`: Sustituye los últimos `n` caracteres de `var$`.
+
+```basic
+frase$ = "Hola Mundo"
+left$(frase$, 4)  = "Adio"
+right$(frase$, 5) = "Tierra"
+print frase$   ' imprime: Adio Tierr
+```
+
+### Estructuras / Registros personalizados (`type ... end type`)
+Permite definir tipos de datos compuestos con múltiples campos numéricos o de cadena, instanciar variables escalares o arrays de estructuras, acceder mediante punto (`.`) y copiar registros completos (`p2 = p1`):
+
+```basic
+type Punto
+    nombre$
+    x
+    y
+end type
+
+dim p1 as Punto
+p1.nombre$ = "Origen" : p1.x = 10 : p1.y = 25
+
+dim p2 as Punto
+p2 = p1
+p2.x += 5
+
+dim ruta(1) as Punto
+ruta(0).nombre$ = "A" : ruta(0).x = 0 : ruta(0).y = 0
+```
+
+### Subrutinas y Funciones con ámbito `local` (`sub`, `function`, `local`)
+Soporta programación modular y recursividad (simple, múltiple y mutua) mediante aislamiento de variables locales por marco de pila, paso de estructuras `TYPE`, salida anticipada (`exit sub` / `exit function`) y retorno estilo BASIC (`nombreFunc = valor`):
+
+```basic
+sub saludar(persona$, veces)
+    local i
+    for i = 1 to veces
+        print i; ": Hola, "; persona$
+    next
+end sub
+
+function factorial(n)
+    local ant
+    if n <= 1 then
+        factorial = 1
+        exit function
+    end if
+    ant = factorial(n - 1)
+    factorial = n * ant
+end function
+
+saludar "Mundo", 3
+print "10! = "; factorial(10)
+```
+
+---
+
+## Operadores y Precedencia
+
+De mayor a menor prioridad de evaluación:
+
+| Nivel | Operadores | Descripción |
+| :--- | :---        | :--- |
+|   1  | `()`        | Paréntesis |
+|   2  | `-`         | Negación aritmética unaria |
+|   3  | `^` `**`    | Potencia (asociativa por la derecha: `2 ^ 3 ^ 2` = `512`) |
+|   4  | `*` `/`     | Multiplicación y división en coma flotante |
+|   5  | `\` `div` `mod` `%` | División entera y resto (módulo) entero |
+|   6  | `+` `-` `&` | Suma, resta y concatenación exclusiva de cadenas (& requiere operandos de texto) |
+|   7  | `=` `<` `>` `<=` `>=` `<>` | Comparación relacional (`1` = verdadero, `0` = falso) |
+|   8  | `not`       | Negación lógica |
+|   9  | `and`       | Conjunción lógica |
+|  10  | `xor`       | Disyunción exclusiva lógica |
+|  11  | `or`        | Disyunción inclusiva lógica |
+
+---
+
+## Funciones integradas
+
+### Cadenas, búsqueda y conversión
+* `len(s$)`: Longitud (número de caracteres) de `s$`.
+* `empty(x)`: Devuelve `true` si la cadena es `""`, el número es `0` o el array está vacío.
+* `left$(s$, n)`: Primeros `n` caracteres de `s$`.
+* `right$(s$, n)`: Últimos `n` caracteres de `s$`.
+* `mid$(s$, inicio [, longitud])`: Subcadena desde `inicio` (base 1).
+* `instr([inicio,] s$, sub$)`: Posición (base 1) de la primera aparición de `sub$` dentro de `s$` (o `0` si no existe).
+* `ucase$(s$)`, `lcase$(s$)`: Convierte `s$` a mayúsculas o minúsculas.
+* `trim$(s$)`, `ltrim$(s$)`, `rtrim$(s$)`: Elimina espacios en blanco a ambos lados, a la izquierda o a la derecha.
+* `chr$(codigo)`: Carácter correspondiente al código ASCII (`0`..`255`).
+* `asc(s$)`: Código ASCII del primer carácter de `s$`.
+* `val(s$)` / `cnum(s$)`: Convierte una cadena de texto a número.
+* `str$(n)`: Convierte un número a cadena de texto.
+* `word$(s$, n [, sep$])` / `token$(s$, n [, sep$])`: Extrae la `n`-ésima palabra o fragmento (base 1) separado por `sep$` (por defecto espacio `" "`).
+* `replace$(s$, buscar$, nuevo$)`: Sustituye todas las apariciones de `buscar$` dentro de `s$` por `nuevo$`.
+* `slice$(s$, inicio [, fin])`: Extrae la subcadena desde `inicio` hasta `fin` (base 1; admite índices negativos desde el final, como `-1`).
+* `join$(array [, sep$])`: Une todos los elementos de un array 1D en una única cadena separados por `sep$` (inverso de `split`).
+* `format$(valor, plantilla$)`: Formatea un número según `plantilla$` (`$#,##0.00`, `00000`, `0.0%`, etc.) y devuelve el texto resultante.
+* `rinstr([inicio,] s$, sub$)` / `instrrev(...)`: Posición (base 1) de la última aparición de `sub$` dentro de `s$` buscando desde la derecha (o `0` si no existe).
+* `string$(n, s$ | ascii)`: Repite la cadena `s$` (o el carácter correspondiente al código `ascii`) `n` veces.
+* `space$(n)` / `spc$(n)`: Devuelve una cadena formada por `n` espacios en blanco utilizable dentro de expresiones.
+
+### Fecha y hora
+* `date$` / `date$()`: Devuelve la fecha actual del sistema (`MM-DD-YYYY`).
+* `time$` / `time$()`: Devuelve la hora actual del sistema (`HH:MM:SS`).
+* `timer` / `timer()`: Devuelve los segundos transcurridos desde medianoche con precisión de milisegundos.
+
+### Conversión de bases numéricas
+* `bin$(n [, digitos])` / `bin(...)`: Devuelve la representación binaria de `n` como cadena.
+* `hex$(n [, digitos])` / `hex(...)`: Devuelve la representación hexadecimal de `n` como cadena.
+* `oct$(n [, digitos])` / `oct(...)`: Devuelve la representación octal de `n` como cadena.
+* `base$(n, base [, min_digitos])`: Convierte n a cualquier base numérica entre 2 y 36 como cadena.
+
+### Matemáticas, redondeo y trigonometría
+* `sqr(x)` / `sqrt(x)`: Raíz cuadrada de `x` ($x \ge 0$).
+* `abs(x)`: Valor absoluto de `x`.
+* `sgn(x)`: Signo de `x` (`-1`, `0` o `1`).
+* `int(x)` / `floor(x)`: Redondeo hacia abajo al entero inferior o igual a `x`.
+* `ceil(x)`: Redondeo hacia arriba al entero superior o igual a `x`.
+* `fix(x)`: Trunca la parte decimal hacia cero (`fix(-3.9)` = `-3`).
+* `frac(x)`: Parte fraccionaria de `x` con su signo (`frac(-3.75)` = `-0.75`).
+* `round(x [, decimales])`: Redondea x al entero más cercano o a decimales cifras.
+* `remainder(a, b)`: Resto en coma flotante de dividir a entre b.
+* `min(a, b [, ...])`, `max(a, b [, ...])`: Mínimo o máximo de los valores indicados (hasta 8 argumentos).
+* `rnd` / `rnd([n])`: Número aleatorio decimal en el intervalo `[0, 1)`.
+* `isnan(x)`, `isinf(x)`: Devuelve `1` si x es `NaN` o infinito (±inf), o `0` en caso contrario.
+* `sin(x)`, `cos(x)`, `tan(x)`: Seno, coseno y tangente (x en radianes).
+* `asin(x)`, `acos(x)`, `atn(x)` / `atan(x)`: Arcoseno, arcocoseno y arcotangente.
+* `atan2(y, x)`: Arcotangente de y / x teniendo en cuenta el cuadrante.
+* `sinh(x)`, `cosh(x)`, `tanh(x)`: Seno, coseno y tangente hiperbólicos.
+* `log(x [, base]) `/ `ln(x [, base])`: Logaritmo natural (base $e$) si se omite base, o logaritmo en base base de x ($x > 0$).
+* `log10(x)`: Logaritmo decimal (base 10) para $x > 0$.
+* `exp(x)`: Función exponencial $e^x$.
+
+### Arrays y listas
+* `ubound(array [, dim])`: Límite superior del array (-1 si la lista está vacía) (1 por defecto, 2 para columnas).
+* `lbound(array [, dim])`: Límite inferior del array (0).
+* `find(array, valor)`: Índice de la primera aparición de valor en array (o -1 si no está).
+* `sum(array)` / `sum(v1, v2, ...)`: Suma de todos los elementos de un array numérico o de los argumentos indicados.
+* `avg(array)` / `avg(v1, v2, ...)`: Media aritmética de todos los elementos de un array numérico o de los argumentos indicados.
+
+### Expresión condicional (Operador ternario)
+* `iif(condicion, valor_verdadero, valor_falso)`: Evalúa `condicion`; si es verdadera devuelve `valor_verdadero` y en caso contrario devuelve `valor_falso` (funciona tanto con números como con cadenas o booleanos, evaluando únicamente la rama elegida).
+
+```basic
+edad = 20
+estado$ = iif(edad >= 18, "Mayor de edad", "Menor de edad")
+mayor = iif(a > b, a, b)
+```
+
+### Cálculo matricial
+Todas las funciones matriciales operan sobre arrays numéricos 2D (y vectores 1D donde aplica), creándolos o redimensionándolos automáticamente cuando actúan como destino (admiten tanto el identificador directo `M` como su nombre entre comillas `"M"`):
+
+* **Creación, forma e inicialización:**
+  * `mxdim(M, filas, cols)` / `mxzeros(M, filas, cols)`: Crea o rellena la matriz `M` inicializada a ceros (`0`).
+  * `mxones(M [, filas, cols])`: Rellena la matriz `M` con `1`.
+  * `mxid(M [, n])`: Crea o rellena `M` como matriz identidad $n \times n$.
+  * `mxrnd(M [, filas, cols])`: Rellena `M` con valores aleatorios en $[0, 1)$.
+  * `mxlinspace(v, ini, fin, n)`: Genera un vector 1D `v` con `n` puntos equiespaciados entre `ini` y `fin` (inclusive).
+  * `mxvander(x, grado, V)`: Genera la matriz de Vandermonde $V_{i,j} = x_i^j$ para $j = 0 \dots \text{grado}$ (ideal para interpolación y regresión polinómica).
+  * `mxcopy(A, B)`: Clona exactamente los datos y dimensiones de `A` en `B`.
+  * `mxreshape(A, filas, cols, B)`: Reorganiza un vector 1D o matriz 2D en una nueva forma $\text{filas} \times \text{cols}$ conservando los elementos por filas (soporta uso *in-place*).
+  * `mxequal(A, B [, tol])`: Devuelve `true` si `A` y `B` tienen iguales dimensiones y sus elementos coinciden dentro de `tol` (`1e-9` por defecto).
+* **Aritmética, vectores y álgebra lineal:**
+  * `mxadd(A, B, C)`, `mxsub(A, B, C)`: Suma ($C = A + B$) y resta matricial ($C = A - B$).
+  * `mxscale(A, k, B)`: Multiplicación por un escalar ($B = k \cdot A$).
+  * `mxprod(A, B, C)`: Producto matricial estándar ($C = A \times B$).
+  * `mxpow(A, p, B)`: Potencia matricial entera ($B = A^p$, para $p \ge 0$ sobre matrices cuadradas).
+  * `mxouter(u, v, M)`: Producto exterior de dos vectores 1D ($M_{i,j} = u_i \cdot v_j$).
+  * `mxhadamard(A, B, C)`, `mxdivel(A, B, C)`, `mxpowel(A, p, B)`: Producto, división y potencia elemento a elemento.
+  * `mxdot(u, v)`: Producto escalar (*dot product*) de dos vectores 1D.
+  * `mxcross(u, v, w)`: Producto vectorial en $\mathbb{R}^3$ ($w = u \times v$).
+  * `mxtrans(A, B)`: Matriz transpuesta ($B = A^T$).
+  * `mxinv(A, B)`: Matriz inversa ($B = A^{-1}$) mediante Gauss-Jordan; devuelve `1` si es invertible o `0` si es singular.
+  * `mxsolve(A, b, x)`: Resuelve el sistema de ecuaciones lineales $A \cdot x = b$ mediante eliminación gaussiana con pivoteo parcial.
+  * `mxdiag(src, dst)`: Extrae la diagonal principal de una matriz 2D en un vector 1D, o construye una matriz diagonal cuadrada a partir de un vector 1D.
+  * `mxrow(M, r, dst)`, `mxcol(M, c, dst)`: Extrae la fila `r` o la columna `c` de `M` en el vector 1D `dst`.
+  * `mxprint(M [, formato$])` / `mat print M [, formato$]`: Imprime una matriz 2D o vector 1D en formato tabular alineado con máscara numérica opcional (ej. `"#0.00"`).
+* **Descomposiciones y análisis espectral:**
+  * `mxlu(A, L, U)`: Factorización LU de Doolittle ($A = L \cdot U$, con diagonal unitaria en $L$).
+  * `mxqr(A, Q, R)`: Factorización QR mediante Gram-Schmidt modificado ($A = Q \cdot R$).
+  * `mxcholesky(A, L)`: Factorización de Cholesky ($A = L \cdot L^T$) para matrices simétricas definidas positivas.
+  * `mxjacobi(A, vals, vecs)`: Calcula los autovalores (`vals`, ordenados de mayor a menor) y autovectores ortonormales (`vecs`, por columnas) de una matriz simétrica real mediante rotaciones de Jacobi ($A \cdot V = V \cdot \text{diag}(\lambda)$).
+* **Propiedades, rango y estadística matricial:**
+  * `mxrows(M)`, `mxcolumns(M)` / `mxcols(M)`: Número de filas y columnas de `M`.
+  * `mxorder(M)`: Orden $n$ si `M` es cuadrada ($n \times n$), o `0` si no lo es.
+  * `mxsym(M [, tol])`: Devuelve `true` si `M` es cuadrada y simétrica ($M = M^T$) dentro de `tol` (`1e-9` por defecto).
+  * `mxrank(M)`: Rango de la matriz mediante eliminación gaussiana con pivoteo parcial.
+  * `mxtrace(M)`: Traza de `M` (suma de su diagonal principal).
+  * `mxdet(M)`: Determinante de una matriz cuadrada `M`.
+  * `mxnorm(M)`: Norma de Frobenius ($\sqrt{\sum M_{i,j}^2}$) o norma euclídea $L_2$ en vectores.
+  * `mxisum(M)`, `mxiprod(M)`, `mxmin(M)`, `mxmax(M)`, `mxmean(M)`: Estadística sobre todos los elementos de `M`.
+
+### Números racionales exactos
+* `rat(p, q)` / `rat(x)`: Crea una fracción exacta $\frac{p}{q}$ simplificada, o convierte un número decimal/irracional `x` a su mejor aproximación racional mediante fracciones continuas.
+* `num(q)`, `den(q)`: Extraen el numerador y el denominador (siempre positivo) de la fracción `q`.
+* `rinv(q)`: Devuelve el inverso multiplicativo ($\frac{q}{p}$).
+* `rabs(q)`: Devuelve el valor absoluto racional ($|\frac{p}{q}|$).
+* `real(q)`: Convierte la fracción exacta a su valor decimal en coma flotante (`Double`).
+
+### Números complejos
+* `complex(re, im)`: Crea un número complejo a partir de su parte real e imaginaria.
+* `rect(r, phi)`: Crea un número complejo a partir de su módulo `r` y fase `phi` en radianes ($r e^{i\phi}$).
+* `real(z)`, `imag(z)`: Extraen la parte real y la parte imaginaria de `z`.
+* `cabs(z)`: Módulo o valor absoluto ($|z| = \sqrt{a^2 + b^2}$).
+* `carg(z)`: Argumento o ángulo de fase en radianes ($\operatorname{atan2}(b, a) \in (-\pi, \pi]$).
+* `conj(z)`: Complejo conjugado ($\bar{z} = a - bi$).
+* `cexp(z)`, `clog(z)`, `clog10(z)`: Exponencial compleja ($e^z$), logaritmo natural principal ($\ln z$) y logaritmo decimal ($\log_{10} z$).
+* `csqrt(z)`: Raíz cuadrada compleja principal ($\sqrt{z}$).
+* `csin(z)`, `ccos(z)`, `ctan(z)`: Seno, coseno y tangente complejos.
+* `csinh(z)`, `ccosh(z)`, `ctanh(z)`: Seno, coseno y tangente hiperbólicos complejos.
+* `casin(z)`, `cacos(z)`, `catan(z)`: Arcoseno, arcocoseno y arcotangente complejos.
+
+### Teclado e interacción en consola
+* `inkey$` / `inkey$()` / `inkey$(segundos)`: Lee una tecla del búfer sin bloquear la ejecución (o espera hasta `segundos` si se indica tiempo). Devuelve teclas especiales normalizadas como `"up"`, `"down"`, `"left"`, `"right"`, `"enter"`, `"esc"`, `"backspace"`, `"tab"`, `"home"`, `"end"`, `"pgup"`, `"pgdn"`, `"del"` o `"ins"`.
+
+---
+
+## Gramática (EBNF)
+
+```ebnf
+digit       ::= "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"
+letter      ::= "a".."z" | "A".."Z"
+
+number      ::= digit {digit} ["." digit {digit}]
+complex     ::= number ("i" | "j")
+rational    ::= number "r"
+string      ::= '"' { any-character-except-quote | '""' } '"'
+boolean     ::= "true" | "false"
+constant    ::= "pi" | "tau" | "euler" | "epsilon" | "null" | "inf" | "nan"
+identifier  ::= letter { letter | digit | "_" } ["$"]
+label       ::= ( letter { letter | digit | "_" } ":" ) | number
+
+factor      ::= number
+              | complex
+			  | rational
+			  | string
+			  | boolean
+              | constant
+              | identifier [ "(" [ expression { "," expression } ] ")" ]
+              | "-" factor
+              | "(" expression ")"
+
+power       ::= factor [ ("^" | "**") power ]
+term        ::= power { ("*" | "/") power }
+divmodexpr  ::= term { ("\" | "div" | "mod" | "%") term }
+sumexpr     ::= divmodexpr { ("+" | "-" | "&") divmodexpr }
+compexpr    ::= sumexpr { ("=" | "<" | ">" | "<=" | ">=" | "<>") sumexpr }
+notexpr     ::= "not" notexpr | compexpr
+andexpr     ::= notexpr { "and" notexpr }
+xorexpr     ::= andexpr { "xor" andexpr }
+expression  ::= andexpr { "or" andexpr }
+
+print_item  ::= expression | "tab" "(" expression ")" | ("spc" | "space") "(" expression ")"
+print_list  ::= print_item { (";" | ",") [print_item] }
+
+init_list   ::= "{" [ expression { "," expression } ] "}"
+dim_range   ::= [ expression "to" ] expression
+dim_decl    ::= identifier "(" [ dim_range [ "," dim_range ] ] ")" [ "=" init_list ]
+lvalue      ::= identifier [ "(" expression [ "," expression ] ")" ]
+comp_op     ::= "+=" | "-=" | "*=" | "/=" | "\=" | "^=" | "&="
+
+inline_seq  ::= statement { ":" statement }
+
+case_item   ::= "is" ("=" | "<" | ">" | "<=" | ">=" | "<>") expression
+              | expression "to" expression
+              | expression
+			  
+statement   ::= ( "import" ) string
+
+              | "print" [ "using" expression (";" | ",") ] [ print_list ]
+			  | "mat" "print" identifier [ "(" ")" ] [ ("," | ";") expression ]
+              | "input" [ ";" ] [ string (";" | ",") ] identifier { "," identifier }
+              | ["let"] lvalue "=" expression
+			  | lvalue comp_op expression
+			  
+			  | lvalue ( "++" | "--" )
+              | ( "inc" | "dec" ) lvalue [ "," expression ]
+			  
+              | "dim" dim_decl { "," dim_decl }
+			  | "redim" [ "preserve" ] identifier "(" expression [ "," expression ] ")"
+              | "erase" identifier { "," identifier }
+              | "swap" lvalue "," lvalue
+			  | "split" expression "," expression "," identifier [ "(" ")" ]
+			  
+			  | ("push" | "append") identifier "," expression
+			  | "pop" identifier [ "," identifier ]
+			  | "insert" identifier "," expression "," expression
+			  | "delete" identifier "," expression
+			  | "sort" identifier [ "(" ")" ] [ "," expression "," expression [ "," expression ] ]
+			  | "reverse" identifier [ "(" ")" ]
+
+              | "goto" ( identifier | number )
+              | "gosub" ( identifier | number )
+              | "return"
+
+              | "if" expression "then" ( identifier | number | inline_seq ) [ "else" inline_seq ]
+              | "if" expression "then"
+              | "elseif" expression "then"
+              | "else"
+			  
+              | ("end" "if" | "endif")
+			  
+              | "for" identifier "=" expression "to" expression [ "step" expression ]
+              | "for" identifier "in" identifier
+              | "next"
+			  
+              | "while" expression
+              | "wend"
+			  
+			  | "do" [ ("while" | "until") expression ]
+			  | "loop" [ ("while" | "until") expression ]
+			  
+			  | "select" [ "case" ] expression
+
+              | "case" ( "else" | case_item { "," case_item } )
+              | ( "end" "select" | "endselect" | "endsel" )
+              | "color" expression [ "," expression ]
+			  
+			  | "break" [ expression ]
+			  
+			  | ("continue" | "cycle") [ expression ]
+			  
+			  | "data" expression { "," expression }
+              | "read" lvalue { "," lvalue }
+
+              | "restore" [ identifier | number ]
+              | ("left$" | "right$") "(" identifier "," expression ")" "=" expression
+              | "mid$" "(" identifier "," expression [ "," expression ] ")" "=" expression
+
+              | "cls"
+              | "clear"
+              | "inverse"
+              | "normal"
+			  | "alert" expression
+			  | "nop"
+			  
+              | ( "locate" | "at" ) ( expression "," expression | "(" expression "," expression ")" )
+              | ( "beep" | "bell" )
+              | "sound" expression "," expression
+			  | "playsound" expression [ "," expression ]
+			  
+              | "open" expression "for" ("input" | "output" | "append" | "binary") "as" ["#"] expression
+              | "close" [ ["#"] expression { "," ["#"] expression } ]
+              | "seek" ["#"] expression "," expression
+              | "kill" expression
+              | "name" expression "as" expression
+              | "line" "input" [ ["#"] expression "," ] identifier
+
+			  | ("sleep" | "wait" | "pause") [ expression ]
+              | "stop"
+              | "system" [ expression ]
+              | "end"
+
+line        ::= [label] [ statement { ":" statement } ]
+```
+
+---
+
+## Programa de ejemplo completo
+
+```basic
+cls
+inverse
+print "=== ANALIZADOR Y RANKING ES>BASIC ==="
+normal
+print "Fecha: "; date$; " | Hora: "; time$
+inicio = timer
+print
+dim tabla$(3, 2)
+tabla$(1, 1) = "Carlos" : tabla$(1, 2) = "0085"
+tabla$(2, 1) = "Ana"    : tabla$(2, 2) = "0120"
+tabla$(3, 1) = "Luis"   : tabla$(3, 2) = "0095"
+' Ordenar por puntuación descendente (columna 2, filas 3 a 1)
+sort tabla$(), 3, 1, 2
+print "RANKING DE PUNTUACION:"
+for r = 1 to 3
+print r & ". " & tabla$(r, 1), val(tabla$(r, 2)) & " pts"
+next
+print
+transcurrido = round(timer - inicio, 4)
+print "Tiempo de ejecucion: " & transcurrido & " s"
+alert "Proceso completado"
+end
+```
+
+---
+
+## Compilación y Arquitectura (FreeBASIC)
+
+El código fuente de **es>BASIC** está escrito en FreeBASIC puro sin dependencias de bibliotecas gráficas propietarias, lo que permite compilarlo de forma nativa o cruzada en múltiples plataformas:
+
+### Plataformas soportadas
+
+| Plataforma | Arquitectura | Paquete (`v0.8.4`) | Notas |
+| :--- | :--- | :--- | :--- |
+| **Windows** | x86_64 (64-bit) / x86 (32-bit) | `esBASIC_v0.8.4_Win64.zip` / `Win32.zip` | Ejecutable nativo de consola |
+| **macOS** | Universal (`x86_64` + `arm64`) | `esBASIC_v0.8.4_macOS_Universal.tar.gz` | Binario Universal2 (Intel y Apple Silicon) |
+| **Linux** | x86_64 (64-bit) | `esBASIC_v0.8.4_linux64.tar.gz` | Incluye script `install.sh` |
+| **Linux RISC-V** | `riscv64` (64-bit) | `esBASIC_v0.8.4_riscv64.tar.gz` | Compilado vía C backend (`-gen gcc`, modo ANSI puro) |
+| **FreeBSD** | x86_64 (64-bit) | `esBASIC_v0.8.4_freebsd64.tar.gz` | Incluye script `install.sh` |
+| **Haiku OS** | x86_64 (64-bit) | `esBASIC_v0.8.4_haiku64.hpkg` | Paquete nativo instalable con `pkgman` |
+| **Raspberry Pi OS** | ARMv6+ (32-bit) / AArch64 (64-bit) | `esBASIC_v0.8.4_rpi32.tar.gz` / `rpi64.tar.gz` | Compatible desde Pi Zero hasta Pi 5 (`install.sh`) |
+| **MS-DOS / FreeDOS** | x86 (32-bit protegido) | `esBASIC_v0.8.4_DOS.zip` | Incluye extensor `CWSDPMI.EXE` |
+| **AmigaOS 3.x** | Motorola m68k (`68020+`) | `esBASIC_v0.8.4_amiga68k.lha` | Ejecutable nativo CLI/Shell (`-noixemul`) |
+| **MorphOS** | PowerPC (`PPC`) | `esBASIC_v0.8.4_morphos.lha` | Ejecutable nativo (`-noixemul` / `libnix`) |
+| **RISC OS** | ARM (`arm-unknown-riscos`) | `esBASIC_v0.8.4_riscos.zip` | Carpeta `!esBASIC` (`esBASIC,ff8` + `!Run,feb`) |
+| **Web / Navegador** | WebAssembly (`wasm32`) | `esbasic.js` + `esbasic.wasm` | Ejecución directa sin instalación |
+
+### Windows (32 y 64 bits)
+```bash
+# 32 bits (por defecto en instalaciones x86)
+fbc -O 2 esbasic.bas -x esBASIC.exe
+
+# 64 bits (recomendado para matrices y diccionarios grandes)
+fbc -O 2 -arch x86_64 esbasic.bas -x esBASIC64.exe
+```
+
+### Linux (x86 / x86_64 y Raspberry Pi ARM)
+```bash
+# PC Linux (x86_64)
+fbc -O 2 esbasic.bas -x esbasic
+
+# Raspberry Pi / ARM (requiere backend C de FreeBASIC)
+fbc -O 2 -gen gcc esbasic.bas -x esbasic
+```
+
+### FreeBSD / OpenBSD / NetBSD
+```bash
+fbc -O 2 -gen gcc esbasic.bas -x esbasic
+```
+
+### Haiku OS
+```bash
+fbc -O 2 esbasic.bas -x esbasic
+```
+
+### macOS (Intel y Apple Silicon M1/M2/M3/M4)
+FreeBASIC compila en macOS utilizando el backend C (`-gen gcc`) enlazado con Clang/Xcode Command Line Tools:
+```bash
+fbc -O 2 -gen gcc esbasic.bas -x esbasic
+```
+
+### MS-DOS / FreeDOS / DOSBox (32 bits protegido con CWSDPMI)
+Compilable de forma cruzada desde Windows/Linux o de forma nativa en DOS con `fbc` para DJGPP:
+```bash
+fbc -O 2 -target dos esbasic.bas -x esbasic.exe
+```
+> **Notas para DOS / DOSBox:**
+> * Requiere el extensor DPMI **`CWSDPMI.EXE`** en el mismo directorio o en el `PATH` si se ejecuta en MS-DOS/FreeDOS puro.
+> * En **DOSBox**, se recomienda configurar **`memsize=64`** en `dosbox.conf` y ampliar la pila de DJGPP (`_stklen = 4 * 1024 * 1024` bajo `#Ifdef __FB_DOS__`) para evitar desbordamientos en expresiones profundamente anidadas.
+> * Los nombres de archivos cargados o abiertos mediante `OPEN` deben respetar el formato corto **8.3** (salvo que se cargue un controlador LFN como `DOSLFN`).
+
+### Instalación en Raspberry Pi OS (32-bit y 64-bit)
+1. Descarga el paquete correspondiente a tu modelo (`rpi32` para Raspberry Pi OS 32-bit / Pi Zero / Zero W, o `rpi64` para Raspberry Pi OS 64-bit).
+2. Descomprime el archivo y ejecuta el instalador incluido:
+   ```bash
+   tar -xzf esBASIC_v0.8.4_rpi32.tar.gz
+   cd esBASIC_v0.8.4_rpi32
+   chmod +x install.sh
+   ./install.sh
+   ```
+3. Una vez instalado, puedes iniciarlo desde cualquier terminal con el comando `esbasic` o desde el menú de aplicaciones (*Programación / Desarrollo*). Para desinstalarlo, ejecuta `./uninstall.sh`.
+
+### Linux RISC-V 64-bit (`riscv64`)
+Compilable de forma nativa en placas `riscv64` (VisionFive, Milk-V) o mediante compilación cruzada desde Linux/WSL usando `gcc-riscv64-linux-gnu` y la librería `libfb.a` compilada con `-DDISABLE_NCURSES` (modo ANSI puro):
+```bash
+# 1. Transpilar a C desde FreeBASIC
+fbc -gen gcc -r -target linux -arch 64 esBASIC.bas
+
+# 2. Compilar y enlazar con el toolchain cruzado RISC-V
+riscv64-linux-gnu-gcc -O2 esBASIC.c main_rv64.c -L/opt/fbc-ng/lib/freebasic/linux-riscv64 -lfb -lm -lpthread -ldl -o esBASIC_riscv64
+```
+*(El script `install_riscv64.sh` automatiza la instalación del toolchain y la compilación de `libfb.a` para `riscv64` en Ubuntu/WSL).*
+
+### AmigaOS 3.x (Motorola m68k) y MorphOS (PowerPC)
+Se compilan de forma cruzada mediante **FreeBASIC-NG (`fbc-ng`)** usando el backend en C (`-r`) y GCC cruzado sin dependencias POSIX (`-noixemul`):
+```bash
+# AmigaOS 3.x (68020+, soft-float)
+fbc -target m68k-amigaos -O 2 -s console -r esBASIC.bas
+m68k-amigaos-gcc -m68020 -msoft-float -noixemul -O2 main_amiga.c esBASIC.c -L/opt/fbc-ng/lib/freebasic/amiga-m68k -lfb -lm -o esBASIC_amiga68k
+
+# MorphOS (PowerPC)
+fbc -target ppc-morphos -O 2 -s console -r esBASIC.bas
+ppc-morphos-gcc -noixemul -O2 main_mos.c esBASIC.c -L/opt/fbc-ng/lib/freebasic/morphos-powerpc -lfb -lm -o esBASIC_morphos
+```
+
+### Web / Navegador (WebAssembly vía Emscripten)
+**es>BASIC** puede compilarse a WebAssembly mediante el backend C de FreeBASIC (`-gen gcc`) y **Emscripten (`emcc`)** utilizando el script automatizado `build_wasm.bat`:
+1. Genera el código C intermedio para arquitectura de 32 bits estilo POSIX con `-d WASM_WEB`.
+2. Adapta las alineaciones de estructuras y enlaza contra el runtime portátil (`libfb_wasm.a`) y `wasm_entry.c`.
+3. Produce los archivos autónomos `esbasic.js` y `esbasic.wasm`, listos para desplegar junto a `index.html` en cualquier servidor web (se recomienda declarar el tipo MIME `AddType application/wasm .wasm`).
+
+#### Limitaciones y particularidades en entorno Web (WASM)
+* **Sistema de archivos virtual (`MEMFS`):** Los comandos `OPEN`, `PRINT #`, `INPUT #`, `LINE INPUT #`, `SEEK`, `NAME` y `KILL` funcionan en la memoria RAM de la pestaña del navegador y se reinician al recargar la página.
+* **Entrada interactiva (`INPUT`):** Debido al modelo de ejecución de un solo hilo en el navegador, las sentencias `INPUT` se resuelven mediante cuadros de diálogo `prompt()` antes de iniciar el ciclo de ejecución del script.
+* **Colores y consola:** La salida estándar se renderiza línea a línea; cuando se cambian varios colores en una misma línea con `PRINT COLOR(...) ;`, prevalece el último color activo antes del salto de línea.
+* **Audio (`BEEP` / `SOUND`):** Los tonos y arpegios se sintetizan mediante la **Web Audio API** del navegador con onda cuadrada (`square`) en cola secuencial. El comando externo `PLAYSOUND` (archivos `.wav`/`.mp3` del sistema operativo) no está disponible en WASM.
+* **Comandos de sistema:** `IMPORT` solo puede cargar librerías previamente escritas en el sistema de archivos virtual `MEMFS`.
+
+---
+
+### Paradigmas de programación soportados en es>BASIC v0.8.4
+* Clásico / Imperativo lineal: Números de línea, etiquetas y saltos GOTO / GOSUB.
+* Estructurado: Bloques IF/ELSEIF/ELSE/END IF, SELECT CASE, FOR/NEXT, FOR...IN, WHILE/WEND, DO/LOOP y BREAK/CONTINUE multinivel.
+* Procedimental: Subrutinas (SUB) y funciones (FUNCTION) con variables aisladas (LOCAL) y parámetros por valor/referencia.
+* Basado en Registros (POO ligera): Estructuras personalizadas (TYPE ... END TYPE) con instanciación escalar, arrays de estructuras y copia completa.
+* Funcional (nivel base) y Recursivo: Funciones puras y recursivas (simple, ramificada y mutua) con retorno mediante RETURN expr o asignación al nombre de función.
+* (Hoja de ruta v0.9+: funciones como ciudadanos de primera clase / closures, programación lógica, consultas SQLite y álgebra simbólica).
+
+---
+
+### Estructura modular
+* `esbasic.bas`: Punto de entrada principal (`main`), cargador de scripts y bucle de ejecución (`executeStmts`).
+* `e_types.bi`: Definiciones de tokens (`TokenType`), nodos del AST, estructuras de datos y estado global.
+* `e_lexer.bi`: Lectura de archivos, preprocesador de librerías (`import`), analizador léxico (`tokenize_`) y tabla de símbolos (`MapT`).
+* `e_arrays.bi`: Gestión de arrays dinámicos 1D/2D y operaciones de lista (`push`, `pop`, `insert`, `delete`, `sort`, `reverse`).
+* `e_string.bi`: Manipulación avanzada de cadenas, conversión de bases, formateo, `strJoin_` y `strSplit_`.
+* `e_math.bi`: Biblioteca de funciones matemáticas, redondeo, trigonometría y comprobación IEEE 754.
+* `e_dict.bi`: Gestión de diccionarios clave-valor sobre `MapT` (`DICT`, `DSET`, `DGET$`, `DGET`, `KEYEXISTS`, `KEYREMOVE`, `DKEYS`).
+* `e_complx.bi`: Aritmética estable (algoritmo de Smith) y funciones trigonométricas, hiperbólicas e inversas de variable compleja (`TK_COMPLEX`).
+* `e_matrix.bi`: Motor de álgebra lineal, descomposiciones LU/QR y cálculo matricial (`mxprod`, `mxdet`, `mxinv`, `mxsolve`, `mxlu`, `mxqr`, `mxrank`, `mxPrint_`).
+* `e_ration.bi`: Motor de aritmética racional exacta (`TK_RATIONAL`), simplificación por MCD y aproximación por fracciones continuas (`rat`, `num`, `den`, `rinv`, `rabs`).
+* `e_files.bi`: Gestión multiplataforma de canales de entrada/salida secuencial y binario (`OPEN`, `CLOSE`, `PRINT #`, `INPUT #`, `LINE INPUT #`, `SEEK`, `EOF`, `LOF`, `LOC`).
+* `e_parser.bi`: Analizador sintáctico descendente recursivo y emparejamiento de bloques de control.
+* `e_eval.bi`: Evaluador de expresiones y biblioteca de funciones integradas.
+* `docs/BASIC_MANUAL.TXT` / `LICENSE`: Manual de referencia en texto plano y licencia MIT.
+* `win/icon.ico` / `win/icon.rc`: Recurso de icono incrustado en los ejecutables nativos de Windows.
+* `web/wasm_entry.c`: Puente de entrada C estándar (`main`) para la compilación hacia WebAssembly (`esbasic.js` + `esbasic.wasm`).
+
+---
+
+## Descarga e Instalación rápida (Releases v0.8.4)
+
+* **Windows (x64 / x86 / ARM64):** Descomprime `esBASIC_v0.8.4_Win64.zip` (`Win32.zip` o `WinARM64.zip`) y ejecuta `esBASIC64.exe programa.ebs`. Soporta `--batch`.
+* **macOS (Intel y Apple Silicon):** Descomprime `esBASIC_v0.8.4_macOS_Universal.tar.gz` y ejecuta `./esBASIC programa.ebs` (si Gatekeeper lo bloquea, ejecuta `xattr -d com.apple.quarantine esBASIC`).
+* **Linux (64-bit):** Descomprime `esBASIC_v0.8.4_linux64.tar.gz` y ejecuta `./install.sh` (o `./esBASIC_linux64 programa.ebs`).
+* **Linux RISC-V (64-bit):** Descomprime `esBASIC_v0.8.4_riscv64.tar.gz` en sistemas `riscv64` y ejecuta `./install.sh`.
+* **FreeBSD (64-bit):** Descomprime `esBASIC_v0.8.4_freebsd64.tar.gz` y ejecuta `./install.sh` para instalarlo globalmente.
+* **Haiku OS (64-bit):** Haz doble clic sobre `esBASIC_v0.8.4_haiku64.hpkg` (o ejecuta `pkgman install esBASIC_v0.8.4_haiku64.hpkg`) y lanza `esBASIC` en Terminal.
+* **Raspberry Pi OS (32-bit / 64-bit):** Descomprime `esBASIC_v0.8.4_rpi32.tar.gz` (o `rpi64.tar.gz`) y ejecuta `./install.sh`.
+* **MS-DOS / FreeDOS:** Descomprime `esBASIC_v0.8.4_DOS.zip` y ejecuta `ESBASIC.EXE programa.ebs` (requiere `CWSDPMI.EXE`).
+* **AmigaOS 3.x / MorphOS:** Extrae `esBASIC_v0.8.4_amiga68k.lha` (o `morphos.lha`) con `lha x` y ejecuta `esBASIC` desde Shell/CLI (en MorphOS puedes usar `Install_MorphOS`).
+* **RISC OS (ARM):** Descomprime `esBASIC_v0.8.4_riscos.zip` y ejecuta `!esBASIC` (`esBASIC,ff8`).
+
+---
+
+## Licencia
+
+Distribuido bajo la **Licencia MIT**. Consulta el archivo `LICENSE` incluido en la distribución.
