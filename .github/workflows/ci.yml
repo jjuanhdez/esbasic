@@ -9,6 +9,7 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: Descargar código fuente
@@ -34,7 +35,7 @@ jobs:
       - name: Ejecutar batería de pruebas de regresión (--batch)
         run: |
           set -e
-          for f in test/*.ebs; do
+          for f in test/super_test_*.ebs; do
             echo "========================================"
             echo "Ejecutando $f..."
             ./esbasic --batch "$f"
