@@ -22,10 +22,10 @@ jobs:
 
       - name: Descargar e instalar FreeBASIC 1.10.1 (Linux x86_64)
         run: |
-          BASE="https://github.com"
-          REPO="freebasic/fbc/releases/download/1.10.1"
+          HOST="https://sourceforge.net"
+          PATH_FB="project/fbc/FreeBASIC-1.10.1"
           FILE="FreeBASIC-1.10.1-linux-x86_64.tar.gz"
-          curl -fSL "${BASE}/${REPO}/${FILE}" -o fbc.tar.gz
+          curl -fSL -A "Mozilla/5.0" "${HOST}/${PATH_FB}/${FILE}" -o fbc.tar.gz
           tar -xzf fbc.tar.gz
           cd FreeBASIC-1.10.1-linux-x86_64
           sudo ./install.sh -i
