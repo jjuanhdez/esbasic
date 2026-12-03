@@ -10,12 +10,29 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com">
+    <img src="https://img.shields.io/github/v/release/jjuanhdez/esbasic?" alt="Latest Release" label="release&color=00b4d8&style=flat-square">
+  </a>
+  <a href="https://freebasic.net">
+    <img src="https://img.shields.io/badge/FreeBASIC-1.10%2B-1f6feb?style=flat-square" alt="FreeBASIC">
+  </a>
+  <a href="https://aquiesta.org">
+    <img src="https://img.shields.io/badge/IDE%20Online-WebAssembly-6f42c1?style=flat-square" alt="WebAssembly">
+  </a>
+  <a href="https://aquiesta.org">
+    <img src="https://img.shields.io/badge/docs-Referencia%20v0.8.4-0969da?style=flat-square" alt="Documentation">
+  </a>
+  <a href="https://github.com">
+    <img src="img.shields.io/github/license/jjuanhdez/esbasic?" alt="License" label="license&color=8b949e&style=flat-square">
+  </a>
+</p>
+
+
+<p align="center">
   <a href="https://aquiesta.org/esbasic/ide.html"><strong>&#9654; Probar Online (WebAssembly)</strong></a> &middot;
   <a href="https://www.aquiesta.org/esbasic/referencia.html"><strong>Manual y Referencia Completa</strong></a> &middot;
   <a href="https://github.com/tag/v0.8.4"><strong>Descargar v0.8.4</strong></a>
 </p>
-
---
 
 # es>BASIC - Educative & Scientific BASIC
 Intérprete de lenguaje BASIC moderno, multiplataforma y embebible en la web (WebAssembly), escrito íntegramente en FreeBASIC.
