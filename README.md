@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jjuanhdez/esbasic/releases"><img src="https://img.shields.io/github/v/release/jjuanhdez/esbasic?" alt="Latest Release" label="release&color=00b4d8&style=flat-square" style="max-width: 100%;"></a>&nbsp;<a href="https://aquiesta.org/esbasic/ide.html"><img src="https://img.shields.io/badge/IDE%20Online-WebAssembly-6f42c1?style=flat-square" alt="WebAssembly" style="max-width: 100%;"></a>&nbsp;<a href="https://aquiesta.org"><img src="https://img.shields.io/github/v/release/jjuanhdez/esbasic?label=docs&color=0969da&style=flat-square" alt="Documentation" style="max-width: 100%;"></a>&nbsp;<a href="https://aquiesta.org/esbasic/referencia.html"><img src="https://img.shields.io/github/license/jjuanhdez/esbasic?" alt="License" label="license&color=8b949e&style=flat-square" style="max-width: 100%;"></a>
+  <a href="https://github.com/jjuanhdez/esbasic/releases"><img src="https://img.shields.io/github/v/release/jjuanhdez/esbasic?" alt="Latest Release" label="release&color=00b4d8&style=flat-square" style="max-width: 100%;"></a>&nbsp;<a href="https://aquiesta.org/esbasic/ide.html"><img src="https://img.shields.io/badge/IDE%20Online-WebAssembly-6f42c1?style=flat-square" alt="WebAssembly" style="max-width: 100%;"></a>&nbsp;<a href="https://aquiesta.org/esbasic/referencia.html"><img src="https://img.shields.io/github/v/release/jjuanhdez/esbasic?label=docs&color=0969da&style=flat-square" alt="Documentation" style="max-width: 100%;"></a>&nbsp;<a href="https://aquiesta.org/esbasic/LICENSE"><img src="https://img.shields.io/github/license/jjuanhdez/esbasic?" alt="License" label="license&color=8b949e&style=flat-square" style="max-width: 100%;"></a>
 </p>
 
 <!-- <p align="center">
