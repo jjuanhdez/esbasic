@@ -21,6 +21,24 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com">
+    <img src="https://img.shields.io/github/downloads/jjuanhdez/esbasic/total?" alt="Latest Release" label="downloads&color=2ea043&style=flat-square">
+  </a> 
+  <a href="https://github.com">
+    <img src="https://img.shields.io/github/last-commit/jjuanhdez/esbasic?" alt="Último commit" label="last%20commit&color=blue&style=flat-square">
+  </a> 
+  <a href="https://github.com">
+    <img src="https://img.shields.io/github/languages/code-size/jjuanhdez/esbasic?" alt="Tamaño" label="code%20size&style=flat-square">
+  </a> 
+  <a href="https://github.com">
+    <img src="https://img.shields.io/github/stars/jjuanhdez/esbasic?style=social" alt="Estrellas">
+  </a> 
+  <a href="https://github.com">
+    <img src="https://img.shields.io/github/actions/workflow/status/jjuanhdez/esbasic/ci.yml?" alt="Estrellas" branch="main&label=build%20%26%20tests&style=flat-square">
+  </a>
+</p>
+
+<p align="center">
   <a href="https://aquiesta.org/esbasic/ide.html"><strong>&#9654; Probar Online (WebAssembly)</strong></a> &middot;
   <a href="https://www.aquiesta.org/esbasic/referencia.html"><strong>Manual y Referencia Completa</strong></a> &middot;
   <a href="https://github.com/tag/v0.8.4"><strong>Descargar v0.8.4</strong></a>
