@@ -6,9 +6,9 @@
   <a href="https://github.com/jjuanhdez/esbasic/releases"><img src="https://img.shields.io/github/v/release/jjuanhdez/esbasic?" alt="Latest Release" label="release&color=00b4d8&style=flat-square" style="max-width: 100%;"></a>&nbsp;<a href="https://aquiesta.org/esbasic/ide.html"><img src="https://img.shields.io/badge/IDE%20Online-WebAssembly-6f42c1?style=flat-square" alt="WebAssembly" style="max-width: 100%;"></a>&nbsp;<a href="https://aquiesta.org/esbasic/referencia.html"><img src="https://img.shields.io/github/v/release/jjuanhdez/esbasic?label=docs&color=0969da&style=flat-square" alt="Documentation" style="max-width: 100%;"></a>&nbsp;<a href="https://aquiesta.org/esbasic/LICENSE"><img src="https://img.shields.io/github/license/jjuanhdez/esbasic?" alt="License" label="license&color=8b949e&style=flat-square" style="max-width: 100%;"></a>
 </p>
 
-<!-- <p align="center">
+<p align="center">
   <a href="https://github.com/jjuanhdez/esbasic/releases"><img src="https://img.shields.io/github/downloads/jjuanhdez/esbasic/total?" alt="Latest Release" label="downloads&color=2ea043&style=flat-square" style="max-width: 100%;"></a>&nbsp;<a href="https://github.com"><img src="https://img.shields.io/github/last-commit/jjuanhdez/esbasic?" alt="Último commit" label="last%20commit&color=blue&style=flat-square" style="max-width: 100%;"></a>&nbsp;<a href="https://github.com/jjuanhdez/esbasic/releases"><img src="https://img.shields.io/github/languages/code-size/jjuanhdez/esbasic?" alt="Tamaño" label="code%20size&style=flat-square" style="max-width: 100%;"></a>&nbsp;<a href="https://github.com"><img src="https://img.shields.io/github/stars/jjuanhdez/esbasic?style=social" alt="Estrellas" style="max-width: 100%;"></a>&nbsp;<a href="https://github.com"><img src="https://img.shields.io/github/actions/workflow/status/jjuanhdez/esbasic/ci.yml?" alt="Estrellas" branch="main&label=build%20%26%20tests&style=flat-square" style="max-width: 100%;"></a>
-</p> -->
+</p>
 
 # es>BASIC - Educative & Scientific BASIC
 Intérprete de lenguaje BASIC moderno, multiplataforma y embebible en la web (WebAssembly), escrito íntegramente en FreeBASIC.
@@ -674,7 +674,7 @@ Todas las funciones matriciales operan sobre arrays numéricos 2D (y vectores 1D
 * `rect(r, phi)`: Crea un número complejo a partir de su módulo `r` y fase `phi` en radianes ($r e^{i\phi}$).
 * `real(z)`, `imag(z)`: Extraen la parte real y la parte imaginaria de `z`.
 * `cabs(z)`: Módulo o valor absoluto ($|z| = \sqrt{a^2 + b^2}$).
-* `carg(z)`: Argumento o ángulo de fase en radianes ($\operatorname{atan2}(b, a) \in (-\pi, \pi]$).
+* `carg(z)`: Argumento o ángulo de fase en radianes ($\mathrm{atan2}(b, a) \in (-\pi, \pi]$).
 * `conj(z)`: Complejo conjugado ($\bar{z} = a - bi$).
 * `cexp(z)`, `clog(z)`, `clog10(z)`: Exponencial compleja ($e^z$), logaritmo natural principal ($\ln z$) y logaritmo decimal ($\log_{10} z$).
 * `csqrt(z)`: Raíz cuadrada compleja principal ($\sqrt{z}$).
