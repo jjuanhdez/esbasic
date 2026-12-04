@@ -18,7 +18,10 @@ Declare Function arrayFind_(al As ArrayListT Ptr, nombre As String) As ArrayItem
 Declare Function arrayCreate_(al As ArrayListT Ptr, nombre As String, dims As Integer, lb1 As Integer, ub1 As Integer, lb2 As Integer = 0, ub2 As Integer = 0) As Boolean
 Declare Sub arrayErase_(al As ArrayListT Ptr, nombre As String)
 Declare Function arrayRedim_(al As ArrayListT Ptr, nombre As String, preserva As Boolean, dims As Integer, ub1 As Integer, ub2 As Integer = 0) As Boolean
-Declare Sub arrayInsertAt_(arr As ArrayItemT Ptr, idx As Integer, numVal As Double, strVal As String)
+Declare Sub arrayInsertAt_(arr As ArrayItemT Ptr, idx As Integer, numVal As Double, strVal As String, rawCode As String = "")
+Declare Function arrayUnique_(al As ArrayListT Ptr, srcName As String, dstName As String) As Boolean
+Declare Function arrayCount_(al As ArrayListT Ptr, arrName As String, isStrSearch As Boolean, numTarget As Double, strTarget As String) As Integer
+Declare Sub arraySetNumElem_(arr As ArrayItemT Ptr, flatIdx As Integer, numVal As Double, encodedVal As String, isComplexOrRat As Boolean)
 Declare Sub arrayDeleteAt_(arr As ArrayItemT Ptr, idx As Integer)
 
 
@@ -189,17 +192,20 @@ Function arrayRedim_(al As ArrayListT Ptr, arrName As String, preserv As Boolean
         arr->strData = newStr
     Else
         Dim newNum As Double Ptr = Iif(newTotal > 0, Callocate(Sizeof(Double) * newTotal), 0)
+        Dim newAuxStr As String Ptr = Iif(arr->strData <> 0 Andalso newTotal > 0, Callocate(Sizeof(String) * newTotal), 0)
         If arr->numData <> 0 And newNum <> 0 Then
             Dim copyR As Integer = Iif(oldD1 < newD1, oldD1, newD1)
             Dim copyC As Integer = Iif(oldD2 < newD2, oldD2, newD2)
             For r As Integer = 0 To copyR - 1
                 For c As Integer = 0 To copyC - 1
                     newNum[r * newD2 + c] = arr->numData[r * oldD2 + c]
+                    If newAuxStr <> 0 Then newAuxStr[r * newD2 + c] = arr->strData[r * oldD2 + c]
                 Next
             Next
         End If
         arrayFreeData_(arr)
         arr->numData = newNum
+        arr->strData = newAuxStr
     End If
     
     arr->upperBound = ub1
@@ -210,7 +216,7 @@ End Function
 
 ' 3. OPERACIONES DE LISTA DINÁMICA 1D (INSERT, DELETE, ERASE)
 ' Inserta un elemento en la posición absoluta idx (0-based relativo a lowerBound)
-Sub arrayInsertAt_(arr As ArrayItemT Ptr, idx As Integer, numVal As Double, strVal As String)
+Sub arrayInsertAt_(arr As ArrayItemT Ptr, idx As Integer, numVal As Double, strVal As String, rawCode As String = "")
     If arr = 0 Or arr->dims <> 1 Then Exit Sub
     Dim oldCnt As Integer = arr->upperBound - arr->lowerBound + 1
     If oldCnt < 0 Then oldCnt = 0
@@ -231,17 +237,24 @@ Sub arrayInsertAt_(arr As ArrayItemT Ptr, idx As Integer, numVal As Double, strV
         arrayFreeData_(arr)
         arr->strData = newBuf
     Else
+        Dim hasAux As Boolean = (arr->strData <> 0) Orelse (Len(rawCode) > 0)
         Dim newBuf As Double Ptr = Callocate(Sizeof(Double) * newCnt)
+        Dim newAux As String Ptr = Iif(hasAux, Callocate(Sizeof(String) * newCnt), 0)
         For i As Integer = 0 To relIdx - 1
             newBuf[i] = arr->numData[i]
+            If newAux <> 0 Then newAux[i] = Iif(arr->strData <> 0, arr->strData[i], Trim(Str(arr->numData[i])))
         Next
         newBuf[relIdx] = numVal
+        If newAux <> 0 Then newAux[relIdx] = Iif(Len(rawCode) > 0, rawCode, Trim(Str(numVal)))
         For i As Integer = relIdx To oldCnt - 1
             newBuf[i + 1] = arr->numData[i]
+            If newAux <> 0 Then newAux[i + 1] = Iif(arr->strData <> 0, arr->strData[i], Trim(Str(arr->numData[i])))
         Next
         arrayFreeData_(arr)
         arr->numData = newBuf
+        arr->strData = newAux
     End If
+    
     arr->upperBound = arr->lowerBound + newCnt - 1
 End Sub
 
@@ -275,15 +288,20 @@ Sub arrayDeleteAt_(arr As ArrayItemT Ptr, idx As Integer)
         arr->strData = newBuf
     Else
         Dim newBuf As Double Ptr = Callocate(Sizeof(Double) * newCnt)
+        Dim newAux As String Ptr = Iif(arr->strData <> 0, Callocate(Sizeof(String) * newCnt), 0)
         For i As Integer = 0 To relIdx - 1
             newBuf[i] = arr->numData[i]
+            If newAux <> 0 Then newAux[i] = arr->strData[i]
         Next
         For i As Integer = relIdx + 1 To oldCnt - 1
             newBuf[i - 1] = arr->numData[i]
+            If newAux <> 0 Then newAux[i - 1] = arr->strData[i]
         Next
         arrayFreeData_(arr)
         arr->numData = newBuf
+        arr->strData = newAux
     End If
+    
     arr->upperBound = arr->lowerBound + newCnt - 1
 End Sub
 
@@ -306,7 +324,119 @@ Sub arrayErase_(al As ArrayListT Ptr, arrName As String)
             Exit Sub
         End If
     Next
-     Print "Array not dimensioned in ERASE: "; arrName
+    Print "Array not dimensioned in ERASE: "; arrName
+End Sub
+
+' Copia en dstName los elementos únicos de srcName conservando el orden de aparición
+Function arrayUnique_(al As ArrayListT Ptr, srcName As String, dstName As String) As Boolean
+    Dim src As ArrayItemT Ptr = arrayFind_(al, srcName)
+    If src = 0 Then
+        Print "Source array not dimensioned in UNIQUE: "; srcName
+        Return False
+    End If
+    
+    Dim cleanDst As String = Trim(dstName)
+    Dim dstIsStr As Boolean = (Right(cleanDst, 1) = "$")
+    If src->isStr <> dstIsStr Then
+        Print "Type mismatch in UNIQUE between "; srcName; " and "; cleanDst
+        Return False
+    End If
+    
+    Dim d1 As Integer = src->upperBound - src->lowerBound + 1
+    Dim d2 As Integer = Iif(src->dims = 2, src->upperBound2 - src->lowerBound2 + 1, 1)
+    Dim totalElems As Integer = Iif(d1 > 0 And d2 > 0, d1 * d2, 0)
+    
+    If totalElems <= 0 Then Return arrayCreate_(al, cleanDst, 1, 0, -1)
+    
+    If src->isStr Then
+        Dim tmpStr As String Ptr = Callocate(Sizeof(String) * totalElems)
+        Dim uCnt As Integer = 0
+        For i As Integer = 0 To totalElems - 1
+            Dim v As String = src->strData[i]
+            Dim found As Boolean = False
+            For j As Integer = 0 To uCnt - 1
+                If tmpStr[j] = v Then found = True: Exit For
+            Next
+            If Not found Then
+                tmpStr[uCnt] = v
+                uCnt += 1
+            End If
+        Next
+        Dim ok As Boolean = arrayCreate_(al, cleanDst, 1, 0, uCnt - 1)
+        If ok Then
+            Dim dst As ArrayItemT Ptr = arrayFind_(al, cleanDst)
+            For i As Integer = 0 To uCnt - 1
+                dst->strData[i] = tmpStr[i]
+                tmpStr[i] = ""
+            Next
+        Else
+            For i As Integer = 0 To uCnt - 1: tmpStr[i] = "": Next
+        End If
+        Deallocate(tmpStr)
+        Return ok
+    Else
+        Dim tmpNum As Double Ptr = Callocate(Sizeof(Double) * totalElems)
+        Dim uCnt As Integer = 0
+        For i As Integer = 0 To totalElems - 1
+            Dim v As Double = src->numData[i]
+            Dim found As Boolean = False
+            For j As Integer = 0 To uCnt - 1
+                If tmpNum[j] = v Then found = True: Exit For
+            Next
+            If Not found Then
+                tmpNum[uCnt] = v
+                uCnt += 1
+            End If
+        Next
+        Dim ok As Boolean = arrayCreate_(al, cleanDst, 1, 0, uCnt - 1)
+        If ok Then
+            Dim dst As ArrayItemT Ptr = arrayFind_(al, cleanDst)
+            For i As Integer = 0 To uCnt - 1
+                dst->numData[i] = tmpNum[i]
+            Next
+        End If
+        Deallocate(tmpNum)
+        Return ok
+    End If
+End Function
+
+' Cuenta cuántas veces aparece un número o cadena dentro de un array 1D/2D
+Function arrayCount_(al As ArrayListT Ptr, arrName As String, isStrSearch As Boolean, numTarget As Double, strTarget As String) As Integer
+    Dim arr As ArrayItemT Ptr = arrayFind_(al, arrName)
+    If arr = 0 Then Return 0
+    If arr->isStr <> isStrSearch Then Return 0
+    
+    Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
+    Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
+    Dim totalElems As Integer = Iif(d1 > 0 And d2 > 0, d1 * d2, 0)
+    
+    Dim cnt As Integer = 0
+    For i As Integer = 0 To totalElems - 1
+        If arr->isStr Then
+            If arr->strData[i] = strTarget Then cnt += 1
+        Else
+            If arr->numData[i] = numTarget Then cnt += 1
+        End If
+    Next
+    Return cnt
+End Function
+
+' Función auxiliar
+Sub arraySetNumElem_(arr As ArrayItemT Ptr, flatIdx As Integer, numVal As Double, encodedVal As String, isComplexOrRat As Boolean)
+    If arr = 0 Or arr->isStr Then Exit Sub
+    arr->numData[flatIdx] = numVal
+    If isComplexOrRat Andalso arr->strData = 0 Then
+        Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
+        Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
+        Dim tot As Integer = d1 * d2
+        If tot > 0 Then
+            arr->strData = Callocate(Sizeof(String) * tot)
+            For k As Integer = 0 To tot - 1
+                arr->strData[k] = Trim(Str(arr->numData[k]))
+            Next
+        End If
+    End If
+    If arr->strData <> 0 Then arr->strData[flatIdx] = encodedVal
 End Sub
 
 ' Libera toda la tabla maestra de arrays al finalizar el intérprete

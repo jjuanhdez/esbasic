@@ -1,440 +1,1047 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>es&gt;BASIC &mdash; Manual y Referencia Completa v0.8.4</title>
-    <meta name="description" content="Indice completo de comandos, funciones integradas, sintaxis y ejemplos ejecutables de es&gt;BASIC (Educative &amp; Scientific BASIC).">
-    <meta name="theme-color" content="#0d1117">
-    <link rel="canonical" href="https://aquiesta.org">
-    <link rel="icon" type="image/svg+xml" href="favicon.svg">
-    <link rel="stylesheet" href="style.css?v=0.8.4">
-    <style>
-        .filter-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
-        .pill-btn {
-            background: #161b22; color: #c9d1d9; border: 1px solid #30363d;
-            padding: 0.45rem 0.9rem; border-radius: 999px; cursor: pointer;
-            font-size: 0.88rem; transition: all 0.15s ease;
-        }
-        .pill-btn:hover { border-color: #58a6ff; color: #f0f6fc; }
-        .pill-btn.active { background: #1f6feb; border-color: #58a6ff; color: #ffffff; font-weight: 600; }
-        .cat-badge {
-            display: inline-block; font-size: 0.75rem; padding: 0.15rem 0.5rem;
-            border-radius: 6px; background: #161b22; border: 1px solid #30363d; color: #8b949e;
-        }
-        .try-btn {
-            display: inline-block; margin-top: 0.35rem; padding: 0.2rem 0.55rem;
-            font-size: 0.78rem; border-radius: 6px; background: #238636; color: #fff;
-            text-decoration: none; font-weight: 600;
-        }
-        .try-btn:hover { background: #2ea043; }
-        .ex-out { display: block; color: #8b949e; font-size: 0.85rem; margin-top: 0.25rem; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>es&gt;BASIC &mdash; Manual y Referencia Completa v0.9.0</title>
+  <meta name="description" content="Indice completo de comandos, funciones integradas, sintaxis y ejemplos ejecutables de es&gt;BASIC (Educative &amp; Scientific BASIC)." />
+  <meta name="theme-color" content="#0d1117" />
+  <link rel="canonical" href="https://aquiesta.org/esbasic" />
+  <link rel="icon" type="image/svg+xml" href="../haiku/favicon.svg" />
+  <link rel="stylesheet" href="style.css?v=0.9.0" />
+  <style>
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .pill-btn {
+      background: #161b22;
+      color: #c9d1d9;
+      border: 1px solid #30363d;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover {
+      border-color: #58a6ff;
+      color: #f0f6fc;
+    }
+    .pill-btn.active {
+      background: #1f6feb;
+      border-color: #58a6ff;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .cat-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      color: #8b949e;
+    }
+    .try-btn {
+      display: inline-block;
+      margin-top: 0.35rem;
+      padding: 0.2rem 0.55rem;
+      font-size: 0.78rem;
+      border-radius: 6px;
+      background: #238636;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .try-btn:hover {
+      background: #2ea043;
+    }
+    .ex-out {
+      display: block;
+      color: #8b949e;
+      font-size: 0.85rem;
+      margin-top: 0.25rem;
+    }
+  </style>
 </head>
 <body>
+  <header>
+    <a href="index.html" class="brand">
+      <img src="../haiku/favicon.svg" alt="Logo es&gt;BASIC" width="26" height="26" />
+      <span class="logo">es&gt;BASIC</span>
+      <span class="badge">v0.9.0</span>
+    </a>
+    <button class="menu-btn" aria-label="Abrir men&uacute;" onclick="document.querySelector('nav').classList.toggle('open')">
+      &#9776;
+    </button>
+    <nav>
+      <a href="index.html">Inicio</a>
+      <a href="index.html#caracteristicas">Caracter&iacute;sticas</a>
+      <a href="index.html#descargas">Descargas</a>
+      <a href="ide.html" style="color: var(--accent-cyan); font-weight: 600">&#9654; IDE WebAssembly</a>
+    </nav>
+  </header>
+  <div class="hero" style="padding-bottom: 1.5rem">
+    <h1 class="hero-title">
+      <span>Manual y Referencia Completa</span>
+    </h1>
+    <p style="color: var(--accent-cyan); font-weight: 600; margin-bottom: 0.5rem">
+      es&gt;BASIC v0.9.0 &mdash; Educative &amp; Scientific BASIC
+    </p>
+    <p>
+      &Iacute;ndice detallado de todos los comandos, funciones integradas, sintaxis y ejemplos
+      listos para ejecutar en el navegador.
+    </p>
+  </div>
+  <section style="padding-top: 0.5rem">
+    <!-- Filtros por categoria -->
+    <div class="filter-pills" id="catFilters">
+      <button type="button" class="pill-btn active" onclick="setCategory('all', this)">
+        Todas
+      </button>
+      <button type="button" class="pill-btn" onclick="setCategory('rat-comp', this)">
+        Racionales y Complejos
+      </button>
+      <button type="button" class="pill-btn" onclick="setCategory('matrix', this)">
+        Matrices (MX*)
+      </button>
+      <button type="button" class="pill-btn" onclick="setCategory('math', this)">
+        Matem&aacute;ticas
+      </button>
+      <button type="button" class="pill-btn" onclick="setCategory('strings', this)">
+        Cadenas y Bases
+      </button>
+      <button type="button" class="pill-btn" onclick="setCategory('data', this)">
+        Arrays, Dict y TYPE
+      </button>
+      <button type="button" class="pill-btn" onclick="setCategory('flow-io', this)">
+        Control, Consola y Ficheros
+      </button>
+	  <button type="button" class="pill-btn" onclick="setCategory('funcional', this)">
+	    Funcional y Bits
+	</button>
 
-    <header>
-        <a href="index.html" class="brand">
-            <img src="favicon.svg" alt="Logo es&gt;BASIC" width="26" height="26">
-            <span class="logo">es&gt;BASIC</span>
-            <span class="badge">v0.8.4</span>
-        </a>
-
-        <button class="menu-btn" aria-label="Abrir men&uacute;" onclick="document.querySelector('nav').classList.toggle('open')">&#9776;</button>
-
-        <nav>
-            <a href="index.html">Inicio</a>
-            <a href="index.html#caracteristicas">Caracter&iacute;sticas</a>
-            <a href="index.html#descargas">Descargas</a>
-            <a href="ide.html" style="color: var(--accent-cyan); font-weight: 600;">&#9654; IDE WebAssembly</a>
-        </nav>
-    </header>
-
-    <div class="hero" style="padding-bottom: 1.5rem;">
-        <h1 class="hero-title">
-            <span>Manual y Referencia Completa</span>
-        </h1>
-        <p style="color: var(--accent-cyan); font-weight: 600; margin-bottom: 0.5rem;">
-            es&gt;BASIC v0.8.4 &mdash; Educative &amp; Scientific BASIC
-        </p>
-        <p>
-            &Iacute;ndice detallado de todos los comandos, funciones integradas, sintaxis y ejemplos listos para ejecutar en el navegador.
-        </p>
     </div>
-
-    <section style="padding-top: 0.5rem;">
-        <!-- Filtros por categoria -->
-        <div class="filter-pills" id="catFilters">
-            <button type="button" class="pill-btn active" onclick="setCategory('all', this)">Todas</button>
-            <button type="button" class="pill-btn" onclick="setCategory('rat-comp', this)">Racionales y Complejos</button>
-            <button type="button" class="pill-btn" onclick="setCategory('matrix', this)">Matrices (MX*)</button>
-            <button type="button" class="pill-btn" onclick="setCategory('math', this)">Matem&aacute;ticas</button>
-            <button type="button" class="pill-btn" onclick="setCategory('strings', this)">Cadenas y Bases</button>
-            <button type="button" class="pill-btn" onclick="setCategory('data', this)">Arrays, Dict y TYPE</button>
-            <button type="button" class="pill-btn" onclick="setCategory('flow-io', this)">Control, Consola y Ficheros</button>
-        </div>
-
-        <!-- Buscador en vivo -->
-        <div class="search-bar">
-            <input type="text" id="manualSearch" placeholder="Buscar funci&oacute;n, sintaxis o descripci&oacute;n (ej. mxjacobi, rat, split, select case)..." oninput="filterManual()">
-            <button type="button" id="clearSearchBtn" class="btn-clear" style="display:none;" onclick="clearManualSearch()">&#10005; Limpiar</button>
-            <span id="manualCount" class="search-count">Mostrando todas las entradas</span>
-        </div>
-
-        <div class="table-wrap">
-            <table id="manualTable">
-                <thead>
-                    <tr>
-                        <th style="width: 26%;">Sintaxis</th>
-                        <th style="width: 42%;">Uso y Descripci&oacute;n</th>
-                        <th style="width: 32%;">Ejemplo y Salida</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <!-- ==================== 1. RACIONALES Y COMPLEJOS ==================== -->
-                    <tr data-cat="rat-comp">
-                        <td><code>p/qr</code> | <code>rat(p, q)</code><br><span class="cat-badge">Racionales</span></td>
-                        <td>Crea una fracci&oacute;n irreducible exacta con enteros de 64 bits (<code>LongInt</code>).</td>
-                        <td><code>print 1/3r + 1/6r</code><span class="ex-out">&rarr; 1/2</span><a class="try-btn" href="ide.html?code=print%201%2F3r%20%2B%201%2F6r">&#9654; Probar</a></td>
-                    </tr>
-                    <tr data-cat="rat-comp">
-                        <td><code>rat(x)</code><br><span class="cat-badge">Racionales</span></td>
-                        <td>Aproxima un n&uacute;mero decimal o irracional mediante fracciones continuas.</td>
-                        <td><code>print rat(pi)</code><span class="ex-out">&rarr; 817696623/260280919</span><a class="try-btn" href="ide.html?code=print%20rat(pi)">&#9654; Probar</a></td>
-                    </tr>
-                    <tr data-cat="rat-comp">
-                        <td><code>num(q)</code> | <code>den(q)</code><br><span class="cat-badge">Racionales</span></td>
-                        <td>Devuelven el numerador (con signo) y el denominador positivo de <code>q</code>.</td>
-                        <td><code>print num(-3/4r), den(-3/4r)</code><span class="ex-out">&rarr; -3   4</span></td>
-                    </tr>
-                    <tr data-cat="rat-comp">
-                        <td><code>rinv(q)</code> | <code>rabs(q)</code><br><span class="cat-badge">Racionales</span></td>
-                        <td>Inverso multiplicativo exacto (<code>q/p</code>) y valor absoluto exacto.</td>
-                        <td><code>print rinv(2/5r), rabs(-7/3r)</code><span class="ex-out">&rarr; 5/2   7/3</span></td>
-                    </tr>
-                    <tr data-cat="rat-comp">
-                        <td><code>a + bi</code> | <code>complex(re, im)</code><br><span class="cat-badge">Complejos</span></td>
-                        <td>Construye un n&uacute;mero complejo en doble precisi&oacute;n (admite sufijo <code>i</code> o <code>j</code>).</td>
-                        <td><code>z = complex(3, 4) : print z * 2</code><span class="ex-out">&rarr; 6 + 8i</span><a class="try-btn" href="ide.html?code=z%20%3D%20complex(3%2C%204)%0Aprint%20z%20*%202">&#9654; Probar</a></td>
-                    </tr>
-                    <tr data-cat="rat-comp">
-                        <td><code>rect(r, phi)</code><br><span class="cat-badge">Complejos</span></td>
-                        <td>Construye un complejo desde forma polar (m&oacute;dulo <code>r</code> y &aacute;ngulo <code>phi</code> en rad).</td>
-                        <td><code>print rect(1, pi)</code><span class="ex-out">&rarr; -1</span></td>
-                    </tr>
-                    <tr data-cat="rat-comp">
-                        <td><code>real(z)</code> | <code>imag(z)</code> | <code>conj(z)</code><br><span class="cat-badge">Complejos</span></td>
-                        <td>Extraen parte real (tambi&eacute;n convierte racionales a Double), imaginaria y conjugado.</td>
-                        <td><code>print conj(3 + 4i)</code><span class="ex-out">&rarr; 3 - 4i</span></td>
-                    </tr>
-                    <tr data-cat="rat-comp">
-                        <td><code>cabs(z)</code> | <code>carg(z)</code><br><span class="cat-badge">Complejos</span></td>
-                        <td>Calculan el m&oacute;dulo <code>|z|</code> y el argumento principal en radianes <code>[-pi, pi]</code>.</td>
-                        <td><code>print cabs(3 + 4i)</code><span class="ex-out">&rarr; 5</span></td>
-                    </tr>
-                    <tr data-cat="rat-comp">
-                        <td><code>cexp(z)</code> | <code>clog(z)</code> | <code>clog10(z)</code> | <code>csqrt(z)</code><br><span class="cat-badge">Complejos</span></td>
-                        <td>Exponencial compleja, logaritmo natural, logaritmo base 10 y ra&iacute;z cuadrada principal.</td>
-                        <td><code>print cexp(1i * pi) + 1</code><span class="ex-out">&rarr; 0</span><a class="try-btn" href="ide.html?code=print%20cexp(1i%20*%20pi)%20%2B%201">&#9654; Probar</a></td>
-                    </tr>
-                    <tr data-cat="rat-comp">
-                        <td><code>csin</code> | <code>ccos</code> | <code>ctan</code> | <code>csinh</code> | <code>ccosh</code> | <code>ctanh</code> | <code>casin</code> | <code>cacos</code> | <code>catan</code><br><span class="cat-badge">Complejos</span></td>
-                        <td>Funciones trigonom&eacute;tricas, hiperb&oacute;licas y trigonom&eacute;tricas inversas complejas.</td>
-                        <td><code>print ccosh(1i * pi)</code><span class="ex-out">&rarr; -1</span></td>
-                    </tr>
-
-                                        <!-- ==================== 2. MATRICES (MX*) ==================== -->
-                    <tr data-cat="matrix">
-                        <td><code>mxdim(M, f, c)</code> | <code>mxzeros(M, f, c)</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Crea o redimensiona la matriz <code>M</code> inicializada a ceros (<code>0</code>).</td>
-                        <td><code>ok = mxzeros(Z(), 2, 3) : mxprint Z()</code><span class="ex-out">&rarr; matriz 2x3 de ceros</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxones(M [, f, c])</code> | <code>mxid(M [, n])</code> | <code>mxrnd(M [, f, c])</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Inicializa matrices de unos, identidad <code>n x n</code> o aleatorias en <code>[0, 1)</code>.</td>
-                        <td><code>ok = mxid(I(), 3) : mxprint I()</code><span class="ex-out">&rarr; matriz identidad 3x3</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxlinspace(v, ini, fin, n)</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Genera un vector 1D con <code>n</code> puntos equiespaciados entre <code>ini</code> y <code>fin</code>.</td>
-                        <td><code>ok = mxlinspace(x(), 0, 10, 5) : mxprint x()</code><span class="ex-out">&rarr; 0 2.5 5 7.5 10</span><a class="try-btn" href="ide.html?code=ok%20%3D%20mxlinspace(x()%2C%200%2C%2010%2C%205)%0Amat%20print%20x">&#9654; Probar</a></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxvander(x, grado, V)</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Genera la matriz de Vandermonde <code>V(i, j) = x(i)^j</code> (<code>j = 0..grado</code>).</td>
-                        <td><code>dim x()={1,2,3} : ok=mxvander(x(),2,V()) : mxprint V()</code><span class="ex-out">&rarr; columnas 1, x, x^2</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxcopy(A, B)</code> | <code>mxreshape(A, f, c, B)</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Clona <code>A</code> en <code>B</code>, o reorganiza las dimensiones de <code>A</code> por filas (soporta <em>in-place</em>).</td>
-                        <td><code>ok = mxreshape(A(), 3, 2, B())</code><span class="ex-out">&rarr; redimensiona 2x3 a 3x2</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxequal(A, B [, tol])</code> | <code>mxsym(A [, tol])</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Comprueban igualdad matricial o simetr&iacute;a (<code>A = A^T</code>) dentro de <code>tol</code> (<code>1e-9</code>).</td>
-                        <td><code>print mxsym(S())</code><span class="ex-out">&rarr; true / false</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxadd(A,B,C)</code> | <code>mxsub(A,B,C)</code> | <code>mxscale(A,k,B)</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Suma, resta matricial y multiplicaci&oacute;n por un escalar <code>k</code>.</td>
-                        <td><code>ok = mxscale(I(), 5, B())</code><span class="ex-out">&rarr; diagonal de 5s</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxprod(A, B, C)</code> | <code>mxpow(A, p, B)</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Producto matricial <code>A * B</code> y potencia matricial entera <code>A^p</code> (<code>p &gt;= 0</code>).</td>
-                        <td><code>ok = mxpow(A(), 2, A2())</code><span class="ex-out">&rarr; calcula A * A</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxouter(u, v, M)</code> | <code>mxdot(u, v)</code> | <code>mxcross(u, v, w)</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Producto exterior (<code>u_i * v_j</code>), producto escalar y producto vectorial en <code>R^3</code>.</td>
-                        <td><code>dim u()={2,3} : dim v()={4,5} : ok=mxouter(u(),v(),M()) : mxprint M()</code><span class="ex-out">&rarr; matriz 2x2</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxhadamard(A,B,C)</code> | <code>mxdivel(A,B,C)</code> | <code>mxpowel(A,p,B)</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Multiplicaci&oacute;n, divisi&oacute;n y potencia elemento a elemento.</td>
-                        <td><code>ok = mxpowel(A(), 2, B())</code><span class="ex-out">&rarr; eleva cada celda al cuadrado</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxtrans(A, B)</code> | <code>mxinv(A, B)</code> | <code>mxsolve(A, b, x)</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Transpuesta, inversa por Gauss-Jordan y resoluci&oacute;n de sistemas lineales <code>A*x = b</code>.</td>
-                        <td><code>ok = mxsolve(A(), b(), x())</code><span class="ex-out">&rarr; resuelve Ax = b</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxdiag(src, dst)</code> | <code>mxrow(M, r, dst)</code> | <code>mxcol(M, c, dst)</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Extrae/construye diagonal principal y extrae fila <code>r</code> o columna <code>c</code> en un vector.</td>
-                        <td><code>ok = mxdiag(A(), d())</code><span class="ex-out">&rarr; diagonal principal en d()</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxlu(A,L,U)</code> | <code>mxqr(A,Q,R)</code> | <code>mxcholesky(A,L)</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Descomposiciones LU (Doolittle), QR (Gram-Schmidt) y Cholesky (<code>A = L*L^T</code>).</td>
-                        <td><code>ok = mxcholesky(S(), L())</code><span class="ex-out">&rarr; factor triangular L</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxjacobi(A, vals, vecs)</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Calcula autovalores (ordenados de mayor a menor) y autovectores de matriz sim&eacute;trica real.</td>
-                        <td><code>ok = mxjacobi(S(), l(), V())</code><span class="ex-out">&rarr; autovalores y autovectores</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxrows</code> | <code>mxcols</code> | <code>mxorder</code> | <code>mxrank</code> | <code>mxtrace</code> | <code>mxdet</code> | <code>mxnorm</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Dimensiones, orden, rango, traza, determinante y norma de Frobenius / L2.</td>
-                        <td><code>print mxdet(A()), mxrank(A())</code><span class="ex-out">&rarr; determinante y rango</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxisum</code> | <code>mxiprod</code> | <code>mxmin</code> | <code>mxmax</code> | <code>mxmean</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Suma, producto, m&iacute;nimo, m&aacute;ximo y media aritm&eacute;tica de todos los elementos.</td>
-                        <td><code>print mxmean(A())</code><span class="ex-out">&rarr; media de celdas</span></td>
-                    </tr>
-                    <tr data-cat="matrix">
-                        <td><code>mxprint(M [, fmt$])</code> | <code>mat print M [, fmt$]</code><br><span class="cat-badge">Matrices MX*</span></td>
-                        <td>Imprime la matriz o vector en cuadr&iacute;cula tabular alineada con formato opcional.</td>
-                        <td><code>mat print A, "0.00"</code><span class="ex-out">&rarr; tabla formateada</span></td>
-                    </tr>
-
-                    <!-- ==================== 3. MATEMATICAS ==================== -->
-                    <tr data-cat="math">
-                        <td><code>abs(x)</code> | <code>sgn(x)</code> | <code>sqr(x)</code> | <code>sqrt(x)</code><br><span class="cat-badge">Matem&aacute;ticas</span></td>
-                        <td>Valor absoluto, signo (<code>-1, 0, 1</code>) y ra&iacute;z cuadrada.</td>
-                        <td><code>print sqr(144), sgn(-8)</code><span class="ex-out">&rarr; 12   -1</span></td>
-                    </tr>
-                    <tr data-cat="math">
-                        <td><code>int(x)</code> | <code>floor(x)</code> | <code>ceil(x)</code> | <code>fix(x)</code> | <code>frac(x)</code><br><span class="cat-badge">Matem&aacute;ticas</span></td>
-                        <td>Redondeo al suelo, techo, truncamiento hacia cero y parte fraccionaria con signo.</td>
-                        <td><code>print floor(-3.2), fix(-3.2)</code><span class="ex-out">&rarr; -4   -3</span></td>
-                    </tr>
-                    <tr data-cat="math">
-                        <td><code>round(x [, decs])</code> | <code>remainder(a, b)</code><br><span class="cat-badge">Matem&aacute;ticas</span></td>
-                        <td>Redondea <code>x</code> a <code>decs</code> decimales y calcula resto en punto flotante.</td>
-                        <td><code>print round(pi, 4)</code><span class="ex-out">&rarr; 3.1416</span></td>
-                    </tr>
-                    <tr data-cat="math">
-                        <td><code>min(...)</code> | <code>max(...)</code> | <code>rnd [ (x) ]</code><br><span class="cat-badge">Matem&aacute;ticas</span></td>
-                        <td>M&iacute;nimo y m&aacute;ximo de argumentos o arrays, y generador aleatorio en <code>[0, 1)</code>.</td>
-                        <td><code>print max(4, 19, -2)</code><span class="ex-out">&rarr; 19</span></td>
-                    </tr>
-                    <tr data-cat="math">
-                        <td><code>isnan(x)</code> | <code>isinf(x)</code><br><span class="cat-badge">IEEE 754</span></td>
-                        <td>Comprueban si un n&uacute;mero en coma flotante es <code>nan</code> o infinito (<code>inf</code>).</td>
-                        <td><code>print isnan(nan), isinf(inf)</code><span class="ex-out">&rarr; true   true</span></td>
-                    </tr>
-                    <tr data-cat="math">
-                        <td><code>sin</code> | <code>cos</code> | <code>tan</code> | <code>asin</code> | <code>acos</code> | <code>atan</code> | <code>atan2(y,x)</code><br><span class="cat-badge">Trigonometr&iacute;a</span></td>
-                        <td>Funciones trigonom&eacute;tricas directas e inversas en radianes (<code>atn</code> es alias de <code>atan</code>).</td>
-                        <td><code>print sin(pi / 2), atan2(1, -1)</code><span class="ex-out">&rarr; 1   2.356194...</span></td>
-                    </tr>
-                    <tr data-cat="math">
-                        <td><code>sinh</code> | <code>cosh</code> | <code>tanh</code> | <code>exp</code> | <code>log(x[,b])</code> | <code>log10</code><br><span class="cat-badge">Matem&aacute;ticas</span></td>
-                        <td>Funciones hiperb&oacute;licas, exponencial <code>e^x</code>, logaritmo natural (<code>ln</code>) o base <code>b</code> y base 10.</td>
-                        <td><code>print log(8, 2), exp(1)</code><span class="ex-out">&rarr; 3   2.718281...</span></td>
-                    </tr>
-
-                    <!-- ==================== 4. CADENAS Y BASES ==================== -->
-                    <tr data-cat="strings">
-                        <td><code>len(s$)</code> | <code>left$(s$,n)</code> | <code>right$(s$,n)</code> | <code>mid$(s$,p[,n])</code><br><span class="cat-badge">Cadenas</span></td>
-                        <td>Longitud y extracci&oacute;n de subcadenas (base 1). Admite mutaci&oacute;n directa <code>mid$(s$,p,n)=t$</code>.</td>
-                        <td><code>print mid$("es&gt;BASIC", 4, 5)</code><span class="ex-out">&rarr; BASIC</span></td>
-                    </tr>
-                    <tr data-cat="strings">
-                        <td><code>slice$(s$, ini [, fin])</code> | <code>replace$(s$, v$, n$)</code><br><span class="cat-badge">Cadenas</span></td>
-                        <td>Subcadena estilo Python (admite &iacute;ndices negativos) y reemplazo global de subcadenas.</td>
-                        <td><code>print slice$("es&gt;BASIC", 4, -1)</code><span class="ex-out">&rarr; BASI</span></td>
-                    </tr>
-                    <tr data-cat="strings">
-                        <td><code>instr([i,] s$, sub$)</code> | <code>rinstr(s$, sub$ [, i])</code><br><span class="cat-badge">Cadenas</span></td>
-                        <td>B&uacute;squeda de subcadena desde la izquierda o desde la derecha (<code>instrrev</code>).</td>
-                        <td><code>print instr("es&gt;BASIC", "BASIC")</code><span class="ex-out">&rarr; 4</span></td>
-                    </tr>
-                    <tr data-cat="strings">
-                        <td><code>word$(s$, n [, sep$])</code> | <code>split</code> | <code>join$(arr$()[,sep$])</code><br><span class="cat-badge">Cadenas</span></td>
-                        <td>Extrae palabra <code>n</code>-&eacute;sima (<code>token$</code>), divide cadena en array y une array en cadena.</td>
-                        <td><code>split "a:b:c", ":", p$() : print join$(p$(), "-")</code><span class="ex-out">&rarr; a-b-c</span></td>
-                    </tr>
-                    <tr data-cat="strings">
-                        <td><code>ucase$</code> | <code>lcase$</code> | <code>trim$</code> | <code>ltrim$</code> | <code>rtrim$</code><br><span class="cat-badge">Cadenas</span></td>
-                        <td>Conversi&oacute;n a may&uacute;sculas/min&uacute;sculas y eliminaci&oacute;n de espacios en los extremos.</td>
-                        <td><code>print ucase$(trim$("  basic  "))</code><span class="ex-out">&rarr; BASIC</span></td>
-                    </tr>
-                    <tr data-cat="strings">
-                        <td><code>string$(n, c$ | asc)</code> | <code>space$(n)</code> | <code>spc$(n)</code><br><span class="cat-badge">Cadenas</span></td>
-                        <td>Repite <code>n</code> veces un car&aacute;cter, patr&oacute;n o c&oacute;digo ASCII, o genera <code>n</code> espacios.</td>
-                        <td><code>print string$(6, "=")</code><span class="ex-out">&rarr; ======</span></td>
-                    </tr>
-                    <tr data-cat="strings">
-                        <td><code>asc(s$)</code> | <code>chr$(c)</code> | <code>val(s$)</code> | <code>str$(n)</code> | <code>format$(v, f$)</code><br><span class="cat-badge">Cadenas</span></td>
-                        <td>Conversi&oacute;n ASCII, texto-n&uacute;mero (<code>cnum</code>) y formateo con plantillas <code>PRINT USING</code>.</td>
-                        <td><code>print format$(12.5, "#0.000")</code><span class="ex-out">&rarr; 12.500</span></td>
-                    </tr>
-                    <tr data-cat="strings">
-                        <td><code>bin$(n[,d])</code> | <code>hex$(n[,d])</code> | <code>oct$(n[,d])</code> | <code>base$(n,b[,d])</code><br><span class="cat-badge">Bases</span></td>
-                        <td>Convierte enteros a binario, hexadecimal, octal o cualquier base entre <code>2</code> y <code>36</code>.</td>
-                        <td><code>print bin$(10, 8), hex$(255), base$(255, 16)</code><span class="ex-out">&rarr; 00001010   FF   FF</span></td>
-                    </tr>
-
-                    <!-- ==================== 5. ARRAYS, DICT Y TYPE ==================== -->
-                    <tr data-cat="data">
-                        <td><code>dim a(N)</code> | <code>dim a(i to f)</code> | <code>dim a()={...}</code> | <code>redim [preserve]</code><br><span class="cat-badge">Arrays</span></td>
-                        <td>Declara arrays 1D/2D con rangos personalizados, listas vac&iacute;as o inicializaci&oacute;n en l&iacute;nea.</td>
-                        <td><code>dim v() = {10, 20, 30} : redim preserve v(4)</code><span class="ex-out">&rarr; array din&aacute;mico de 5 elementos</span></td>
-                    </tr>
-                    <tr data-cat="data">
-                        <td><code>ubound</code> | <code>lbound</code> | <code>empty</code> | <code>erase</code> | <code>swap</code><br><span class="cat-badge">Arrays</span></td>
-                        <td>Consulta l&iacute;mites de dimensiones, comprueba si est&aacute; vac&iacute;o, libera memoria o intercambia.</td>
-                        <td><code>print ubound(v()), empty(v())</code><span class="ex-out">&rarr; 4   false</span></td>
-                    </tr>
-                    <tr data-cat="data">
-                        <td><code>push</code> | <code>pop</code> | <code>insert</code> | <code>delete</code> | <code>sort</code> | <code>reverse</code><br><span class="cat-badge">Listas</span></td>
-                        <td>Operaciones de lista din&aacute;mica 1D y ordenaci&oacute;n de arrays 1D o filas de matrices 2D.</td>
-                        <td><code>dim l()={3,1,2} : sort l() : print l(0), l(1), l(2)</code><span class="ex-out">&rarr; 1   2   3</span></td>
-                    </tr>
-                    <tr data-cat="data">
-                        <td><code>find(a, val)</code> | <code>sum(a)</code> | <code>avg(a)</code><br><span class="cat-badge">Arrays</span></td>
-                        <td>Busca &iacute;ndice de un valor (<code>-1</code> si no est&aacute;) y calcula suma o media aritm&eacute;tica.</td>
-                        <td><code>dim n()={10,20,30} : print sum(n()), avg(n())</code><span class="ex-out">&rarr; 60   20</span></td>
-                    </tr>
-                    <tr data-cat="data">
-                        <td><code>dict d</code> | <code>dset</code> | <code>dget$</code> | <code>dget</code> | <code>keyexists</code> | <code>keyremove</code> | <code>dlen</code> | <code>dkeys</code><br><span class="cat-badge">Diccionarios</span></td>
-                        <td>Diccionarios asociativos clave-valor con soporte de n&uacute;meros, cadenas, racionales y complejos.</td>
-                        <td><code>dict d : dset d,"k",1/3r : print dget(d,"k")</code><span class="ex-out">&rarr; 1/3</span></td>
-                    </tr>
-                    <tr data-cat="data">
-                        <td><code>type Nombre ... end type</code> | <code>dim p as Nombre</code><br><span class="cat-badge">Estructuras</span></td>
-                        <td>Registros compuestos con campos tipados, arrays de estructuras y copia completa (<code>p2 = p1</code>).</td>
-                        <td><code>type P : x : y : end type : dim a as P : a.x = 7</code><span class="ex-out">&rarr; registro estructurado</span></td>
-                    </tr>
-
-                    <!-- ==================== 6. CONTROL, CONSOLA Y FICHEROS ==================== -->
-                    <tr data-cat="flow-io">
-                        <td><code>if ... then ... elseif ... else ... end if</code> | <code>select case</code><br><span class="cat-badge">Control</span></td>
-                        <td>Condicionales simples, multil&iacute;nea y selecci&oacute;n m&uacute;ltiple con listas, rangos (<code>to</code>) e <code>is &lt;</code>.</td>
-                        <td><code>select case x : case 1 to 10 : print "OK" : end select</code><span class="ex-out">&rarr; ramificaci&oacute;n m&uacute;ltiple</span></td>
-                    </tr>
-                    <tr data-cat="flow-io">
-                        <td><code>for ... next</code> | <code>for x in arr()</code> | <code>while ... wend</code> | <code>do ... loop</code><br><span class="cat-badge">Bucles</span></td>
-                        <td>Bucles determinados, iteraci&oacute;n sobre listas y bucles condicionales con <code>break [n]</code> y <code>continue [n]</code>.</td>
-                        <td><code>for i = 1 to 5 : print i; " "; : next</code><span class="ex-out">&rarr; 1 2 3 4 5</span></td>
-                    </tr>
-                    <tr data-cat="flow-io">
-                        <td><code>sub ... end sub</code> | <code>function ... end function</code> | <code>local</code> | <code>return</code><br><span class="cat-badge">Subrutinas</span></td>
-                        <td>Subprogramas modulares y recursivos con variables locales aisladas y retorno tipado.</td>
-                        <td><code>function f(x) : return x * x : end function</code><span class="ex-out">&rarr; subprograma recursivo</span></td>
-                    </tr>
-                    <tr data-cat="flow-io">
-                        <td><code>data</code> | <code>read</code> | <code>restore</code> | <code>import "lib.ebs"</code> | <code>iif(c, t, f)</code><br><span class="cat-badge">Control</span></td>
-                        <td>Datos est&aacute;ticos embebidos, inclusi&oacute;n modular de librer&iacute;as y operador ternario perezoso.</td>
-                        <td><code>data 42 : read n : print iif(n=42, "Si", "No")</code><span class="ex-out">&rarr; Si</span></td>
-                    </tr>
-                    <tr data-cat="flow-io">
-                        <td><code>print [using]</code> | <code>input</code> | <code>line input</code> | <code>cls</code> | <code>clear</code> | <code>color</code> | <code>locate</code><br><span class="cat-badge">Consola</span></td>
-                        <td>E/S en consola con colores ANSI 16, posicionamiento de cursor, <code>tab(n)</code> y <code>spc(n)</code>.</td>
-                        <td><code>color yellow, blue : print "es&gt;BASIC"</code><span class="ex-out">&rarr; texto amarillo sobre azul</span></td>
-                    </tr>
-                    <tr data-cat="flow-io">
-                        <td><code>inkey$</code> | <code>beep</code> | <code>sound hz, ms</code> | <code>playsound</code> | <code>sleep</code> | <code>date$</code> | <code>time$</code> | <code>timer</code><br><span class="cat-badge">Sistema</span></td>
-                        <td>Lectura no bloqueante de teclado, s&iacute;ntesis de tonos (Web Audio en WASM), pausas y reloj.</td>
-                        <td><code>sound 440, 200 : print date$, time$</code><span class="ex-out">&rarr; tono La4 y fecha/hora</span></td>
-                    </tr>
-                    <tr data-cat="flow-io">
-                        <td><code>open</code> | <code>close</code> | <code>print #</code> | <code>input #</code> | <code>put #</code> | <code>get #</code> | <code>seek</code> | <code>tell</code> | <code>eof</code> | <code>lof</code> | <code>freefile</code><br><span class="cat-badge">Ficheros</span></td>
-                        <td>Gesti&oacute;n de hasta 32 canales (<code>#1..#32</code>) en modos <code>input</code>, <code>output</code>, <code>append</code> y <code>binary</code> (escalares, cadenas y arrays completos), m&aacute;s <code>fileexists</code>, <code>name</code> y <code>kill</code>.</td>
-                        <td><code>open "b.dat" for binary as #1 : put #1, , 42 : close #1</code><span class="ex-out">&rarr; E/S secuencial y binaria</span></td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <footer>
-        <p>Copyright &copy; 2026 The <strong>es&gt;BASIC</strong> Development Team</p>
-        <p style="margin-top: 0.4rem;">Escrito &iacute;ntegramente en FreeBASIC &mdash; Distribuido bajo Licencia MIT.</p>
-    </footer>
-
-    <script>
-        let currentCat = 'all';
-
-        function setCategory(cat, btn) {
-            currentCat = cat;
-            document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            filterManual();
+    <!-- Buscador en vivo -->
+    <div class="search-bar">
+      <input type="text" id="manualSearch" placeholder="Buscar funci&oacute;n, sintaxis o descripci&oacute;n (ej. mxjacobi, rat, split, select case)..." oninput="filterManual()" />
+      <button type="button" id="clearSearchBtn" class="btn-clear" style="display: none" onclick="clearManualSearch()">
+        &#10005; Limpiar
+      </button>
+      <span id="manualCount" class="search-count">Mostrando todas las entradas</span>
+    </div>
+    <div class="table-wrap">
+      <table id="manualTable">
+        <thead>
+          <tr>
+            <th style="width: 26%">Sintaxis</th>
+            <th style="width: 42%">Uso y Descripci&oacute;n</th>
+            <th style="width: 32%">Ejemplo y Salida</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- ==================== 1. RACIONALES Y COMPLEJOS ==================== -->
+          <tr data-cat="rat-comp">
+            <td>
+              <code>p/qr</code> | <code>rat(p, q)</code>
+              <br />
+              <span class="cat-badge">Racionales</span>
+            </td>
+            <td>
+              Crea una fracci&oacute;n irreducible exacta con enteros de 64 bits
+              (<code>LongInt</code>).
+            </td>
+            <td>
+              <code>print 1/3r + 1/6r</code><span class="ex-out">&rarr; 1/2</span><a class="try-btn" href="ide.html?code=print%201%2F3r%20%2B%201%2F6r">&#9654; Probar</a>
+            </td>
+          </tr>
+          <tr data-cat="rat-comp">
+            <td>
+              <code>rat(x)</code>
+              <br />
+              <span class="cat-badge">Racionales</span>
+            </td>
+            <td>Aproxima un n&uacute;mero decimal o irracional mediante fracciones continuas.</td>
+            <td>
+              <code>print rat(pi)</code><span class="ex-out">&rarr; 817696623/260280919</span><a class="try-btn" href="ide.html?code=print%20rat(pi)">&#9654; Probar</a>
+            </td>
+          </tr>
+          <tr data-cat="rat-comp">
+            <td>
+              <code>num(q)</code> | <code>den(q)</code>
+              <br />
+              <span class="cat-badge">Racionales</span>
+            </td>
+            <td>
+              Devuelven el numerador (con signo) y el denominador positivo de <code>q</code>.
+            </td>
+            <td>
+              <code>print num(-3/4r), den(-3/4r)</code><span class="ex-out">&rarr; -3 4</span>
+            </td>
+          </tr>
+          <tr data-cat="rat-comp">
+            <td>
+              <code>rinv(q)</code> | <code>rabs(q)</code>
+              <br />
+              <span class="cat-badge">Racionales</span>
+            </td>
+            <td>Inverso multiplicativo exacto (<code>q/p</code>) y valor absoluto exacto.</td>
+            <td>
+              <code>print rinv(2/5r), rabs(-7/3r)</code><span class="ex-out">&rarr; 5/2 7/3</span>
+            </td>
+          </tr>
+        <tr>
+          <td><code>rat(x [, tol]) | rmod(a, b)</code><br />
+          <span class="cat-badge">Racionales</span></td>
+          <td>Aproxima <code>x</code> dentro de la tolerancia <code>tol</code> (estilo Julia <code>rationalize</code>) y calcula el m&oacute;dulo racional exacto.</td>
+          <td><code>print rat(pi, 0.01), rmod(5/2r, 1r)</code> &rarr; <code>22/7  1/2</code></td>
+        </tr>
+          <tr data-cat="rat-comp">
+            <td>
+              <code>a + bi</code> | <code>complex(re, im)</code>
+              <br />
+              <span class="cat-badge">Complejos</span>
+            </td>
+            <td>
+              Construye un n&uacute;mero complejo en doble precisi&oacute;n (admite sufijo
+              <code>i</code> o <code>j</code>).
+            </td>
+            <td>
+              <code>z = complex(3, 4) : print z * 2</code><span class="ex-out">&rarr; 6 + 8i</span><a class="try-btn" href="ide.html?code=z%20%3D%20complex(3%2C%204)%0Aprint%20z%20*%202">&#9654; Probar</a>
+            </td>
+          </tr>
+          <tr data-cat="rat-comp">
+            <td>
+              <code>rect(r, phi)</code>
+              <br />
+              <span class="cat-badge">Complejos</span>
+            </td>
+            <td>
+              Construye un complejo desde forma polar (m&oacute;dulo <code>r</code> y
+              &aacute;ngulo <code>phi</code> en rad).
+            </td>
+            <td>
+              <code>print rect(1, pi)</code><span class="ex-out">&rarr; -1</span>
+            </td>
+          </tr>
+          <tr data-cat="rat-comp">
+            <td>
+              <code>real(z)</code> | <code>imag(z)</code> | <code>conj(z)</code>
+              <br />
+              <span class="cat-badge">Complejos</span>
+            </td>
+            <td>
+              Extraen parte real (tambi&eacute;n convierte racionales a Double), imaginaria y
+              conjugado.
+            </td>
+            <td>
+              <code>print conj(3 + 4i)</code><span class="ex-out">&rarr; 3 - 4i</span>
+            </td>
+          </tr>
+          <tr data-cat="rat-comp">
+            <td>
+              <code>cabs(z)</code> | <code>carg(z)</code>
+              <br />
+              <span class="cat-badge">Complejos</span>
+            </td>
+            <td>
+              Calculan el m&oacute;dulo <code>|z|</code> y el argumento principal en radianes
+              <code>[-pi, pi]</code>.
+            </td>
+            <td>
+              <code>print cabs(3 + 4i)</code><span class="ex-out">&rarr; 5</span>
+            </td>
+          </tr>
+          <tr data-cat="rat-comp">
+            <td>
+              <code>cexp(z)</code> | <code>clog(z)</code> | <code>clog10(z)</code> |
+              <code>csqrt(z)</code>
+              <br />
+              <span class="cat-badge">Complejos</span>
+            </td>
+            <td>
+              Exponencial compleja, logaritmo natural, logaritmo base 10 y ra&iacute;z cuadrada
+              principal.
+            </td>
+            <td>
+              <code>print cexp(1i * pi) + 1</code><span class="ex-out">&rarr; 0</span><a class="try-btn" href="ide.html?code=print%20cexp(1i%20*%20pi)%20%2B%201">&#9654; Probar</a>
+            </td>
+          </tr>
+          <tr data-cat="rat-comp">
+            <td>
+              <code>csin</code> | <code>ccos</code> | <code>ctan</code> | <code>csinh</code> |
+              <code>ccosh</code> | <code>ctanh</code> | <code>casin</code> | <code>cacos</code> |
+              <code>catan</code>
+              <br />
+              <span class="cat-badge">Complejos</span>
+            </td>
+            <td>
+              Funciones trigonom&eacute;tricas, hiperb&oacute;licas y trigonom&eacute;tricas
+              inversas complejas.
+            </td>
+            <td>
+              <code>print ccosh(1i * pi)</code><span class="ex-out">&rarr; -1</span>
+            </td>
+          </tr>
+          <!-- ==================== 2. MATRICES (MX*) ==================== -->
+          <tr data-cat="matrix">
+            <td>
+              <code>mxdim(M, f, c)</code> | <code>mxzeros(M, f, c)</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Crea o redimensiona la matriz <code>M</code> inicializada a ceros (<code>0</code>).
+            </td>
+            <td>
+              <code>ok = mxzeros(Z(), 2, 3) : mxprint Z()</code><span class="ex-out">&rarr; matriz 2x3 de ceros</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxones(M [, f, c])</code> | <code>mxid(M [, n])</code> |
+              <code>mxrnd(M [, f, c])</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Inicializa matrices de unos, identidad <code>n x n</code> o aleatorias en
+              <code>[0, 1)</code>.
+            </td>
+            <td>
+              <code>ok = mxid(I(), 3) : mxprint I()</code><span class="ex-out">&rarr; matriz identidad 3x3</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxlinspace(v, ini, fin, n)</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Genera un vector 1D con <code>n</code> puntos equiespaciados entre
+              <code>ini</code> y <code>fin</code>.
+            </td>
+            <td>
+              <code>ok = mxlinspace(x(), 0, 10, 5) : mxprint x()</code><span class="ex-out">&rarr; 0 2.5 5 7.5 10</span><a class="try-btn" href="ide.html?code=ok%20%3D%20mxlinspace(x()%2C%200%2C%2010%2C%205)%0Amat%20print%20x">&#9654; Probar</a>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxvander(x, grado, V)</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Genera la matriz de Vandermonde <code>V(i, j) = x(i)^j</code> (<code>j = 0..grado</code>).
+            </td>
+            <td>
+              <code>dim x()={1,2,3} : ok=mxvander(x(),2,V()) : mxprint V()</code><span class="ex-out">&rarr; columnas 1, x, x^2</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxcopy(A, B)</code> | <code>mxreshape(A, f, c, B)</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Clona <code>A</code> en <code>B</code>, o reorganiza las dimensiones de
+              <code>A</code> por filas (soporta <em>in-place</em>).
+            </td>
+            <td>
+              <code>ok = mxreshape(A(), 3, 2, B())</code><span class="ex-out">&rarr; redimensiona 2x3 a 3x2</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxequal(A, B [, tol])</code> | <code>mxsym(A [, tol])</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Comprueban igualdad matricial o simetr&iacute;a (<code>A = A^T</code>) dentro de
+              <code>tol</code> (<code>1e-9</code>).
+            </td>
+            <td>
+              <code>print mxsym(S())</code><span class="ex-out">&rarr; true / false</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxadd(A,B,C)</code> | <code>mxsub(A,B,C)</code> | <code>mxscale(A,k,B)</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>Suma, resta matricial y multiplicaci&oacute;n por un escalar <code>k</code>.</td>
+            <td>
+              <code>ok = mxscale(I(), 5, B())</code><span class="ex-out">&rarr; diagonal de 5s</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxprod(A, B, C)</code> | <code>mxpow(A, p, B)</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Producto matricial <code>A * B</code> y potencia matricial entera
+              <code>A^p</code> (<code>p &gt;= 0</code>).
+            </td>
+            <td>
+              <code>ok = mxpow(A(), 2, A2())</code><span class="ex-out">&rarr; calcula A * A</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxouter(u, v, M)</code> | <code>mxdot(u, v)</code> |
+              <code>mxcross(u, v, w)</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Producto exterior (<code>u_i * v_j</code>), producto escalar y producto vectorial en
+              <code>R^3</code>.
+            </td>
+            <td>
+              <code>dim u()={2,3} : dim v()={4,5} : ok=mxouter(u(),v(),M()) : mxprint M()</code><span class="ex-out">&rarr; matriz 2x2</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxhadamard(A,B,C)</code> | <code>mxdivel(A,B,C)</code> |
+              <code>mxpowel(A,p,B)</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>Multiplicaci&oacute;n, divisi&oacute;n y potencia elemento a elemento.</td>
+            <td>
+              <code>ok = mxpowel(A(), 2, B())</code><span class="ex-out">&rarr; eleva cada celda al cuadrado</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxtrans(A, B)</code> | <code>mxinv(A, B)</code> | <code>mxsolve(A, b, x)</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Transpuesta, inversa por Gauss-Jordan y resoluci&oacute;n de sistemas lineales
+              <code>A*x = b</code>.
+            </td>
+            <td>
+              <code>ok = mxsolve(A(), b(), x())</code><span class="ex-out">&rarr; resuelve Ax = b</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxdiag(src, dst)</code> | <code>mxrow(M, r, dst)</code> |
+              <code>mxcol(M, c, dst)</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Extrae/construye diagonal principal y extrae fila <code>r</code> o columna
+              <code>c</code> en un vector.
+            </td>
+            <td>
+              <code>ok = mxdiag(A(), d())</code><span class="ex-out">&rarr; diagonal principal en d()</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxlu(A,L,U)</code> | <code>mxqr(A,Q,R)</code> | <code>mxcholesky(A,L)</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Descomposiciones LU (Doolittle), QR (Gram-Schmidt) y Cholesky (<code>A = L*L^T</code>).
+            </td>
+            <td>
+              <code>ok = mxcholesky(S(), L())</code><span class="ex-out">&rarr; factor triangular L</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxjacobi(A, vals, vecs)</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Calcula autovalores (ordenados de mayor a menor) y autovectores de matriz
+              sim&eacute;trica real.
+            </td>
+            <td>
+              <code>ok = mxjacobi(S(), l(), V())</code><span class="ex-out">&rarr; autovalores y autovectores</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxrows</code> | <code>mxcols</code> | <code>mxorder</code> |
+              <code>mxrank</code> | <code>mxtrace</code> | <code>mxdet</code> | <code>mxnorm</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>Dimensiones, orden, rango, traza, determinante y norma de Frobenius / L2.</td>
+            <td>
+              <code>print mxdet(A()), mxrank(A())</code><span class="ex-out">&rarr; determinante y rango</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxisum</code> | <code>mxiprod</code> | <code>mxmin</code> |
+              <code>mxmax</code> | <code>mxmean</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Suma, producto, m&iacute;nimo, m&aacute;ximo y media aritm&eacute;tica de todos los
+              elementos.
+            </td>
+            <td>
+              <code>print mxmean(A())</code><span class="ex-out">&rarr; media de celdas</span>
+            </td>
+          </tr>
+          <tr data-cat="matrix">
+            <td>
+              <code>mxprint(M [, fmt$])</code> | <code>mat print M [, fmt$]</code>
+              <br />
+              <span class="cat-badge">Matrices MX*</span>
+            </td>
+            <td>
+              Imprime la matriz o vector en cuadr&iacute;cula tabular alineada con formato
+              opcional.
+            </td>
+            <td>
+              <code>mat print A, "0.00"</code><span class="ex-out">&rarr; tabla formateada</span>
+            </td>
+          </tr>
+          <!-- ==================== 3. MATEMATICAS ==================== -->
+          <tr data-cat="math">
+            <td>
+              <code>abs(x)</code> | <code>sgn(x)</code> | <code>sqr(x)</code> |
+              <code>sqrt(x)</code>
+              <br />
+              <span class="cat-badge">Matem&aacute;ticas</span>
+            </td>
+            <td>Valor absoluto, signo (<code>-1, 0, 1</code>) y ra&iacute;z cuadrada.</td>
+            <td>
+              <code>print sqr(144), sgn(-8)</code><span class="ex-out">&rarr; 12 -1</span>
+            </td>
+          </tr>
+          <tr data-cat="math">
+            <td>
+              <code>int(x)</code> | <code>floor(x)</code> | <code>ceil(x)</code> |
+              <code>fix(x)</code> | <code>frac(x)</code>
+              <br />
+              <span class="cat-badge">Matem&aacute;ticas</span>
+            </td>
+            <td>
+              Redondeo al suelo, techo, truncamiento hacia cero y parte fraccionaria con signo.
+            </td>
+            <td>
+              <code>print floor(-3.2), fix(-3.2)</code><span class="ex-out">&rarr; -4 -3</span>
+            </td>
+          </tr>
+          <tr data-cat="math">
+            <td>
+              <code>round(x [, decs])</code> | <code>remainder(a, b)</code>
+              <br />
+              <span class="cat-badge">Matem&aacute;ticas</span>
+            </td>
+            <td>
+              Redondea <code>x</code> a <code>decs</code> decimales y calcula resto en punto
+              flotante.
+            </td>
+            <td>
+              <code>print round(pi, 4)</code><span class="ex-out">&rarr; 3.1416</span>
+            </td>
+          </tr>
+          <tr data-cat="math">
+            <td>
+              <code>min(...)</code> | <code>max(...)</code> | <code>rnd [ (x) ]</code>
+              <br />
+              <span class="cat-badge">Matem&aacute;ticas</span>
+            </td>
+            <td>
+              M&iacute;nimo y m&aacute;ximo de argumentos o arrays, y generador aleatorio en
+              <code>[0, 1)</code>.
+            </td>
+            <td>
+              <code>print max(4, 19, -2)</code><span class="ex-out">&rarr; 19</span>
+            </td>
+          </tr>
+          <tr data-cat="math">
+            <td>
+              <code>isnan(x)</code> | <code>isinf(x)</code>
+              <br />
+              <span class="cat-badge">IEEE 754</span>
+            </td>
+            <td>
+              Comprueban si un n&uacute;mero en coma flotante es <code>nan</code> o infinito
+              (<code>inf</code>).
+            </td>
+            <td>
+              <code>print isnan(nan), isinf(inf)</code><span class="ex-out">&rarr; true true</span>
+            </td>
+          </tr>
+          <tr data-cat="math">
+            <td>
+              <code>sin</code> | <code>cos</code> | <code>tan</code> | <code>asin</code> |
+              <code>acos</code> | <code>atan</code> | <code>atan2(y,x)</code>
+              <br />
+              <span class="cat-badge">Trigonometr&iacute;a</span>
+            </td>
+            <td>
+              Funciones trigonom&eacute;tricas directas e inversas en radianes (<code>atn</code>
+              es alias de <code>atan</code>).
+            </td>
+            <td>
+              <code>print sin(pi / 2), atan2(1, -1)</code><span class="ex-out">&rarr; 1 2.356194...</span>
+            </td>
+          </tr>
+          <tr data-cat="math">
+            <td>
+              <code>sinh</code> | <code>cosh</code> | <code>tanh</code> | <code>exp</code> |
+              <code>log(x[,b])</code> | <code>log10</code>
+              <br />
+              <span class="cat-badge">Matem&aacute;ticas</span>
+            </td>
+            <td>
+              Funciones hiperb&oacute;licas, exponencial <code>e^x</code>, logaritmo natural
+              (<code>ln</code>) o base <code>b</code> y base 10.
+            </td>
+            <td>
+              <code>print log(8, 2), exp(1)</code><span class="ex-out">&rarr; 3 2.718281...</span>
+            </td>
+          </tr>
+          <!-- ==================== 4. CADENAS Y BASES ==================== -->
+          <tr data-cat="strings">
+            <td>
+              <code>len(s$)</code> | <code>left$(s$,n)</code> | <code>right$(s$,n)</code> |
+              <code>mid$(s$,p[,n])</code>
+              <br />
+              <span class="cat-badge">Cadenas</span>
+            </td>
+            <td>
+              Longitud y extracci&oacute;n de subcadenas (base 1). Admite mutaci&oacute;n directa
+              <code>mid$(s$,p,n)=t$</code>.
+            </td>
+            <td>
+              <code>print mid$("es&gt;BASIC", 4, 5)</code><span class="ex-out">&rarr; BASIC</span>
+            </td>
+          </tr>
+          <tr data-cat="strings">
+            <td>
+              <code>slice$(s$, ini [, fin])</code> | <code>replace$(s$, v$, n$)</code>
+              <br />
+              <span class="cat-badge">Cadenas</span>
+            </td>
+            <td>
+              Subcadena estilo Python (admite &iacute;ndices negativos) y reemplazo global de
+              subcadenas.
+            </td>
+            <td>
+              <code>print slice$("es&gt;BASIC", 4, -1)</code><span class="ex-out">&rarr; BASI</span>
+            </td>
+          </tr>
+          <tr data-cat="strings">
+            <td>
+              <code>instr([i,] s$, sub$)</code> | <code>rinstr(s$, sub$ [, i])</code>
+              <br />
+              <span class="cat-badge">Cadenas</span>
+            </td>
+            <td>
+              B&uacute;squeda de subcadena desde la izquierda o desde la derecha
+              (<code>instrrev</code>).
+            </td>
+            <td>
+              <code>print instr("es&gt;BASIC", "BASIC")</code><span class="ex-out">&rarr; 4</span>
+            </td>
+          </tr>
+          <tr data-cat="strings">
+            <td>
+              <code>word$(s$, n [, sep$])</code> | <code>split</code> |
+              <code>join$(arr$()[,sep$])</code>
+              <br />
+              <span class="cat-badge">Cadenas</span>
+            </td>
+            <td>
+              Extrae palabra <code>n</code>-&eacute;sima (<code>token$</code>), divide cadena en
+              array y une array en cadena.
+            </td>
+            <td>
+              <code>split "a:b:c", ":", p$() : print join$(p$(), "-")</code><span class="ex-out">&rarr; a-b-c</span>
+            </td>
+          </tr>
+          <tr data-cat="strings">
+            <td>
+              <code>ucase$</code> | <code>lcase$</code> | <code>trim$</code> |
+              <code>ltrim$</code> | <code>rtrim$</code>
+              <br />
+              <span class="cat-badge">Cadenas</span>
+            </td>
+            <td>
+              Conversi&oacute;n a may&uacute;sculas/min&uacute;sculas y eliminaci&oacute;n de
+              espacios en los extremos.
+            </td>
+            <td>
+              <code>print ucase$(trim$(" basic "))</code><span class="ex-out">&rarr; BASIC</span>
+            </td>
+          </tr>
+          <tr data-cat="strings">
+            <td>
+              <code>string$(n, c$ | asc)</code> | <code>space$(n)</code> | <code>spc$(n)</code>
+              <br />
+              <span class="cat-badge">Cadenas</span>
+            </td>
+            <td>
+              Repite <code>n</code> veces un car&aacute;cter, patr&oacute;n o c&oacute;digo ASCII,
+              o genera <code>n</code> espacios.
+            </td>
+            <td>
+              <code>print string$(6, "=")</code><span class="ex-out">&rarr; ======</span>
+            </td>
+          </tr>
+          <tr data-cat="strings">
+            <td>
+              <code>asc(s$)</code> | <code>chr$(c)</code> | <code>val(s$)</code> |
+              <code>str$(n)</code> | <code>format$(v, f$)</code>
+              <br />
+              <span class="cat-badge">Cadenas</span>
+            </td>
+            <td>
+              Conversi&oacute;n ASCII, texto-n&uacute;mero (<code>cnum</code>) y formateo con
+              plantillas <code>PRINT USING</code>.
+            </td>
+            <td>
+              <code>print format$(12.5, "#0.000")</code><span class="ex-out">&rarr; 12.500</span>
+            </td>
+          </tr>
+          <tr data-cat="strings">
+            <td>
+              <code>bin$(n[,d])</code> | <code>hex$(n[,d])</code> | <code>oct$(n[,d])</code> |
+              <code>base$(n,b[,d])</code>
+              <br />
+              <span class="cat-badge">Bases</span>
+            </td>
+            <td>
+              Convierte enteros a binario, hexadecimal, octal o cualquier base entre
+              <code>2</code> y <code>36</code>.
+            </td>
+            <td>
+              <code>print bin$(10, 8), hex$(255), base$(255, 16)</code><span class="ex-out">&rarr; 00001010 FF FF</span>
+            </td>
+          </tr>
+          <!-- ==================== 5. ARRAYS, DICT Y TYPE ==================== -->
+          <tr data-cat="data">
+            <td>
+              <code>dim a(N)</code> | <code>dim a(i to f)</code> | <code>dim a()={...}</code> |
+              <code>redim [preserve]</code>
+              <br />
+              <span class="cat-badge">Arrays</span>
+            </td>
+            <td>
+              Declara arrays 1D/2D con rangos personalizados, listas vac&iacute;as o
+              inicializaci&oacute;n en l&iacute;nea.
+            </td>
+            <td>
+              <code>dim v() = {10, 20, 30} : redim preserve v(4)</code><span class="ex-out">&rarr; array din&aacute;mico de 5 elementos</span>
+            </td>
+          </tr>
+          <tr data-cat="data">
+            <td>
+              <code>ubound</code> | <code>lbound</code> | <code>empty</code> |
+              <code>erase</code> | <code>swap</code>
+              <br />
+              <span class="cat-badge">Arrays</span>
+            </td>
+            <td>
+              Consulta l&iacute;mites de dimensiones, comprueba si est&aacute; vac&iacute;o,
+              libera memoria o intercambia.
+            </td>
+            <td>
+              <code>print ubound(v()), empty(v())</code><span class="ex-out">&rarr; 4 false</span>
+            </td>
+          </tr>
+          <tr data-cat="data">
+            <td>
+              <code>push</code> | <code>pop</code> | <code>insert</code> | <code>delete</code> |
+              <code>sort</code> | <code>reverse</code>
+              <br />
+              <span class="cat-badge">Listas</span>
+            </td>
+            <td>
+              Operaciones de lista din&aacute;mica 1D y ordenaci&oacute;n de arrays 1D o filas de
+              matrices 2D.
+            </td>
+            <td>
+              <code>dim l()={3,1,2} : sort l() : print l(0), l(1), l(2)</code><span class="ex-out">&rarr; 1 2 3</span>
+            </td>
+          </tr>
+          <tr data-cat="data">
+            <td>
+              <code>find(a, val)</code> | <code>sum(a)</code> | <code>avg(a)</code>
+              <br />
+              <span class="cat-badge">Arrays</span>
+            </td>
+            <td>
+              Busca &iacute;ndice de un valor (<code>-1</code> si no est&aacute;) y calcula suma o
+              media aritm&eacute;tica.
+            </td>
+            <td>
+              <code>dim n()={10,20,30} : print sum(n()), avg(n())</code><span class="ex-out">&rarr; 60 20</span>
+            </td>
+          </tr>
+          <tr data-cat="data">
+            <td>
+              <code>dict d</code> | <code>dset</code> | <code>dget$</code> | <code>dget</code> |
+              <code>keyexists</code> | <code>keyremove</code> | <code>dlen</code> |
+              <code>dkeys</code>
+              <br />
+              <span class="cat-badge">Diccionarios</span>
+            </td>
+            <td>
+              Diccionarios asociativos clave-valor con soporte de n&uacute;meros, cadenas,
+              racionales y complejos.
+            </td>
+            <td>
+              <code>dict d : dset d,"k",1/3r : print dget(d,"k")</code><span class="ex-out">&rarr; 1/3</span>
+            </td>
+          </tr>
+        <tr>
+          <td><code>dim z(N) as complex | as rational</code><br />
+          <span class="cat-badge">Arrays</span></td>
+          <td>Declara arrays 1D/2D tipados de complejos o racionales exactos (o los infiere con <code>= {1+2i, ...}</code>).</td>
+          <td><code>dim z(1) as complex : z(0) = 3 + 4i : print cabs(z(0))</code> &rarr; <code>5</code></td>
+        </tr>
+        <tr>
+          <td><code>unshift | shift | unique | count</code><br />
+          <span class="cat-badge">Listas</span></td>
+          <td>Cola FIFO por el inicio (<code>unshift</code>/<code>shift</code>), elementos &uacute;nicos conservando orden y conteo de apariciones.</td>
+          <td><code>dim a()={1,2,1} : unique a(), u() : print count(a(),1)</code> &rarr; <code>2</code></td>
+        </tr>
+        <tr>
+          <td><code>dvals d, arr() | dvals$ | dmerge dst, src</code><br />
+          <span class="cat-badge">Diccionarios</span></td>
+          <td>Extrae todos los valores de <code>d</code> en un array 1D o fusiona las entradas de <code>src</code> dentro de <code>dst</code>.</td>
+          <td><code>dict d : dset d,"a",10 : dvals d, v() : print v(0)</code> &rarr; <code>10</code></td>
+        </tr>
+          <tr data-cat="data">
+            <td>
+              <code>type Nombre ... end type</code> | <code>dim p as Nombre</code>
+              <br />
+              <span class="cat-badge">Estructuras</span>
+            </td>
+            <td>
+              Registros compuestos con campos tipados, arrays de estructuras y copia completa
+              (<code>p2 = p1</code>).
+            </td>
+            <td>
+              <code>type P : x : y : end type : dim a as P : a.x = 7</code><span class="ex-out">&rarr; registro estructurado</span>
+            </td>
+          </tr>
+          <!-- ==================== 6. CONTROL, CONSOLA Y FICHEROS ==================== -->
+          <tr data-cat="flow-io">
+            <td>
+              <code>if ... then ... elseif ... else ... end if</code> | <code>select case</code>
+              <br />
+              <span class="cat-badge">Control</span>
+            </td>
+            <td>
+              Condicionales simples, multil&iacute;nea y selecci&oacute;n m&uacute;ltiple con
+              listas, rangos (<code>to</code>) e <code>is &lt;</code>.
+            </td>
+            <td>
+              <code>select case x : case 1 to 10 : print "OK" : end select</code><span class="ex-out">&rarr; ramificaci&oacute;n m&uacute;ltiple</span>
+            </td>
+          </tr>
+          <tr data-cat="flow-io">
+            <td>
+              <code>for ... next</code> | <code>for x in arr()</code> |
+              <code>while ... wend</code> | <code>do ... loop</code>
+              <br />
+              <span class="cat-badge">Bucles</span>
+            </td>
+            <td>
+              Bucles determinados, iteraci&oacute;n sobre listas y bucles condicionales con
+              <code>break [n]</code> y <code>continue [n]</code>.
+            </td>
+            <td>
+              <code>for i = 1 to 5 : print i; " "; : next</code><span class="ex-out">&rarr; 1 2 3 4 5</span>
+            </td>
+          </tr>
+          <tr data-cat="flow-io">
+            <td>
+              <code>sub ... end sub</code> | <code>function ... end function</code> |
+              <code>local</code> | <code>return</code>
+              <br />
+              <span class="cat-badge">Subrutinas</span>
+            </td>
+            <td>
+              Subprogramas modulares y recursivos con variables locales aisladas y retorno tipado.
+            </td>
+            <td>
+              <code>function f(x) : return x * x : end function</code><span class="ex-out">&rarr; subprograma recursivo</span>
+            </td>
+          </tr>
+          <tr data-cat="flow-io">
+            <td>
+              <code>data</code> | <code>read</code> | <code>restore</code> |
+              <code>import "lib.ebs"</code> | <code>iif(c, t, f)</code>
+              <br />
+              <span class="cat-badge">Control</span>
+            </td>
+            <td>
+              Datos est&aacute;ticos embebidos, inclusi&oacute;n modular de librer&iacute;as y
+              operador ternario perezoso.
+            </td>
+            <td>
+              <code>data 42 : read n : print iif(n=42, "Si", "No")</code><span class="ex-out">&rarr; Si</span>
+            </td>
+          </tr>
+          <tr data-cat="flow-io">
+            <td>
+              <code>print [using]</code> | <code>input</code> | <code>line input</code> |
+              <code>cls</code> | <code>clear</code> | <code>color</code> | <code>locate</code>
+              <br />
+              <span class="cat-badge">Consola</span>
+            </td>
+            <td>
+              E/S en consola con colores ANSI 16, posicionamiento de cursor, <code>tab(n)</code> y
+              <code>spc(n)</code>.
+            </td>
+            <td>
+              <code>color yellow, blue : print "es&gt;BASIC"</code><span class="ex-out">&rarr; texto amarillo sobre azul</span>
+            </td>
+          </tr>
+          <tr data-cat="flow-io">
+            <td>
+              <code>inkey$</code> | <code>beep</code> | <code>sound hz, ms</code> |
+              <code>playsound</code> | <code>sleep</code> | <code>date$</code> |
+              <code>time$</code> | <code>timer</code>
+              <br />
+              <span class="cat-badge">Sistema</span>
+            </td>
+            <td>
+              Lectura no bloqueante de teclado, s&iacute;ntesis de tonos (Web Audio en WASM),
+              pausas y reloj.
+            </td>
+            <td>
+              <code>sound 440, 200 : print date$, time$</code><span class="ex-out">&rarr; tono La4 y fecha/hora</span>
+            </td>
+          </tr>
+          <tr data-cat="flow-io">
+            <td>
+              <code>open</code> | <code>close</code> | <code>print #</code> |
+              <code>input #</code> | <code>put #</code> | <code>get #</code> | <code>seek</code> |
+              <code>tell</code> | <code>eof</code> | <code>lof</code> | <code>freefile</code>
+              <br />
+              <span class="cat-badge">Ficheros</span>
+            </td>
+            <td>
+              Gesti&oacute;n de hasta 32 canales (<code>#1..#32</code>) en modos
+              <code>input</code>, <code>output</code>, <code>append</code> y
+              <code>binary</code> (escalares, cadenas y arrays completos), m&aacute;s
+              <code>fileexists</code>, <code>name</code> y <code>kill</code>.
+            </td>
+            <td>
+              <code>open "b.dat" for binary as #1 : put #1, , 42 : close #1</code><span class="ex-out">&rarr; E/S secuencial y binaria</span>
+            </td>
+          </tr>
+        <!-- ======== 7. PROGRAMACIÓN FUNCIONAL Y OPERADORES BITWISE (v0.9.0) ======= -->
+        <tr data-cat="funcional">
+          <td><code>@func | lambda(p1, p2) -&gt; expr</code><br />
+          <span class="cat-badge">Funcional y Bits</span></td>
+          <td>Obtiene una referencia funcional a cualquier funci&oacute;n o define una funci&oacute;n an&oacute;nima en l&iacute;nea.</td>
+          <td><code>f = @sqr : c = lambda(x) -&gt; x^3 : print callfunc(c, 4)</code> &rarr; <code>64</code></td>
+        </tr>
+        <tr data-cat="funcional">
+          <td><code>callfunc(fn, arg1, arg2, ...)</code><br />
+          <span class="cat-badge">Funcional y Bits</span></td>
+          <td>Invoca din&aacute;micamente una referencia funcional (<code>@func</code>) o expresi&oacute;n <code>lambda</code> con sus argumentos.</td>
+          <td><code>print callfunc(@sin, pi / 2)</code> &rarr; <code>1</code></td>
+        </tr>
+        <tr data-cat="funcional">
+          <td><code>map orig(), fn, dst() | filter orig(), pred, dst()</code><br />
+          <span class="cat-badge">Funcional y Bits</span></td>
+          <td>Aplica <code>fn</code> a cada elemento de <code>orig()</code> o filtra en <code>dst()</code> los elementos donde <code>pred(x)</code> es verdadero.</td>
+          <td><code>dim a()={1,2,3,4} : filter a(), lambda(x)-&gt;x&gt;2, b()</code> &rarr; <code>{3, 4}</code></td>
+        </tr>
+        <tr data-cat="funcional">
+          <td><code>reduce(arr(), fn [, inicial])</code><br />
+          <span class="cat-badge">Funcional y Bits</span></td>
+          <td>Reduce un array 1D a un &uacute;nico valor acumulado aplicando <code>fn(acum, elem)</code> de izquierda a derecha.</td>
+          <td><code>dim a()={1,2,3,4} : print reduce(a(), lambda(a,b)-&gt;a+b, 0)</code> &rarr; <code>10</code></td>
+        </tr>
+        <tr data-cat="funcional">
+          <td><code>shl (&lt;&lt;) | shr (&gt;&gt;) | band | bor | bxor | bnot</code><br />
+          <span class="cat-badge">Funcional y Bits</span></td>
+          <td>Desplazamientos de bits y operaciones l&oacute;gicas bit a bit sobre enteros de 64 bits (<code>LongInt</code>).</td>
+          <td><code>print (12 band 10), (1 &lt;&lt; 4), (64 &gt;&gt; 2)</code> &rarr; <code>8  16  16</code></td>
+        </tr>
+        <tr data-cat="funcional">
+          <td><code>bitget | bitset | bitclear | bittoggle | popcount</code><br />
+          <span class="cat-badge">Funcional y Bits</span></td>
+          <td>Consulta, activa, limpia o invierte bits individuales (<code>0..63</code>) y cuenta bits activos (peso de Hamming).</td>
+          <td><code>x = bitset(0, 3) : print bitget(x, 3), popcount(x)</code> &rarr; <code>1  1</code></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <footer>
+    <p>Copyright &copy; 2026 The <strong>es&gt;BASIC</strong> Development Team</p>
+    <p style="margin-top: 0.4rem">
+      Escrito &iacute;ntegramente en FreeBASIC &mdash; Distribuido bajo Licencia MIT.
+    </p>
+  </footer>
+  <script>
+    let currentCat = "all";
+    function setCategory(cat, btn) {
+      currentCat = cat;
+      document.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      filterManual();
+    }
+    function filterManual() {
+      const input = document.getElementById("manualSearch");
+      const clearBtn = document.getElementById("clearSearchBtn");
+      const query = input.value.toLowerCase().trim();
+      const rows = document.querySelectorAll("#manualTable tbody tr");
+      let visible = 0;
+      clearBtn.style.display = query ? "inline-block" : "none";
+      rows.forEach((row) => {
+        const matchCat = currentCat === "all" || row.dataset.cat === currentCat;
+        const matchText = !query || row.textContent.toLowerCase().includes(query);
+        row.querySelectorAll("code").forEach((c) => {
+          c.classList.toggle(
+            "match",
+            Boolean(query && c.textContent.toLowerCase().includes(query)),
+          );
+        });
+        if (matchCat && matchText) {
+          row.style.display = "";
+          visible++;
+        } else {
+          row.style.display = "none";
         }
-
-        function filterManual() {
-            const input = document.getElementById('manualSearch');
-            const clearBtn = document.getElementById('clearSearchBtn');
-            const query = input.value.toLowerCase().trim();
-            const rows = document.querySelectorAll('#manualTable tbody tr');
-            let visible = 0;
-
-            clearBtn.style.display = query ? 'inline-block' : 'none';
-
-            rows.forEach(row => {
-                const matchCat = (currentCat === 'all' || row.dataset.cat === currentCat);
-                const matchText = (!query || row.textContent.toLowerCase().includes(query));
-
-                row.querySelectorAll('code').forEach(c => {
-                    c.classList.toggle('match', Boolean(query && c.textContent.toLowerCase().includes(query)));
-                });
-
-                if (matchCat && matchText) {
-                    row.style.display = '';
-                    visible++;
-                } else {
-                    row.style.display = 'none';
-                }
-            });
-
-            document.getElementById('manualCount').textContent = (query || currentCat !== 'all')
-                ? `${visible} entrada(s) encontrada(s)`
-                : `Mostrando todas las entradas (${rows.length})`;
-        }
-
-        function clearManualSearch() {
-            const input = document.getElementById('manualSearch');
-            input.value = '';
-            filterManual();
-            input.focus();
-        }
-
-        document.addEventListener('DOMContentLoaded', filterManual);
-    </script>
+      });
+      document.getElementById("manualCount").textContent =
+        query || currentCat !== "all" ?
+        `${visible} entrada(s) encontrada(s)` :
+        `Mostrando todas las entradas (${rows.length})`;
+    }
+    function clearManualSearch() {
+      const input = document.getElementById("manualSearch");
+      input.value = "";
+      filterManual();
+      input.focus();
+    }
+    document.addEventListener("DOMContentLoaded", filterManual);
+  </script>
 </body>
 </html>

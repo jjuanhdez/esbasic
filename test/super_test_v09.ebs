@@ -1,0 +1,208 @@
+' ============================================================================
+' SUPER-TEST DE REGRESIÓN DE NOVEDADES - es>BASIC v0.9.0
+' ============================================================================
+' Cubre:
+' 1. Racionales con tolerancia y módulo exacto: RAT(x, tol), RMOD(a, b)
+' 2. Diccionarios ampliados: DVALS, DVALS$, DMERGE
+' 3. Listas y conjuntos: UNSHIFT, SHIFT, UNIQUE, COUNT
+' 4. Operadores y funciones a nivel de bits: SHL/<<, SHR/>>, BAND, BOR, BXOR,
+'    BNOT, BITGET, BITSET, BITCLEAR, BITTOGGLE, POPCOUNT
+' 5. Arrays 1D/2D de Complejos y Racionales exactos (AS COMPLEX / AS RATIONAL)
+' 6. Funciones de primera clase y programación funcional: @func, LAMBDA,
+'    CALLFUNC, MAP, FILTER, REDUCE
+' ============================================================================
+
+cls
+t0 = timer
+errores = 0
+
+print color(lightcyan); string$(72, "=")
+print color(yellow, blue); "   SUPER-TEST DE REGRESION v0.9.0 - es>BASIC (Bitwise, Arrays, FP)   "; color(white, black)
+print color(lightcyan); string$(72, "="); color(white, black)
+print
+
+' ----------------------------------------------------------------------------
+' 1. RACIONALES CON TOLERANCIA (RAT(x, tol)) Y MÓDULO EXACTO (RMOD)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " 1. Racionales Exactos (RAT con tolerancia y RMOD):"; color(white)
+pi_22_7 = rat(pi, 0.01)
+pi_355_113 = rat(pi, 1e-6)
+mod_r1 = rmod(5/2r, 1r)
+mod_r2 = rmod(7/3r, 2/5r)
+
+print "rat(pi, 0.01)  = "; pi_22_7; " | rat(pi, 1e-6) = "; pi_355_113
+print "rmod(5/2r, 1r) = "; mod_r1;  " | rmod(7/3r, 2/5r) = "; mod_r2
+
+if pi_22_7 <> 22/7r or pi_355_113 <> 355/113r or mod_r1 <> 1/2r or mod_r2 <> 1/3r then
+    print color(lightred); "  [!] ERROR en RAT(x, tol) o RMOD"; color(white) : errores += 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 2. DICCIONARIOS AMPLIADOS (DVALS, DVALS$, DMERGE)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " 2. Diccionarios Ampliados (DVALS, DVALS$, DMERGE):"; color(white)
+dict d1 : dset d1, "x", 10 : dset d1, "q", 1/2r
+dict d2 : dset d2, "q", 3/4r : dset d2, "z", 40
+dmerge d1, d2
+
+dkeys d1, ks$()
+dvals d1, vs()
+dvals$ d1, vs_txt$()
+
+print "Claves tras DMERGE : "; join$(ks$(), ", ")
+print "Valores numericos  : "; join$(vs(), ", ")
+print "Valores formateados: "; join$(vs_txt$(), ", ")
+
+if dlen(d1) <> 3 or dget(d1, "q") <> 3/4r or dget$(d1, "q") <> "3/4" or sum(vs()) <> 50.75 then
+    print color(lightred); "  [!] ERROR en DVALS, DVALS$ o DMERGE"; color(white) : errores += 1
+end if
+erase ks$, vs, vs_txt$
+print
+
+' ----------------------------------------------------------------------------
+' 3. COLAS FIFO Y CONJUNTOS (UNSHIFT, SHIFT, UNIQUE, COUNT)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " 3. Colas FIFO y Conjuntos (UNSHIFT, SHIFT, UNIQUE, COUNT):"; color(white)
+dim cola$() = {"B", "C"}
+unshift cola$(), "A"
+push cola$(), "D"
+shift cola$(), extraido$
+print "Cola tras UNSHIFT/PUSH/SHIFT -> extraido='"; extraido$; "', resto="; join$(cola$(), "-")
+
+if extraido$ <> "A" or join$(cola$(), "-") <> "B-C-D" then
+    print color(lightred); "  [!] ERROR en UNSHIFT o SHIFT"; color(white) : errores += 1
+end if
+
+dim muestra() = {5, 10, 5, 20, 10, 5, 30}
+unique muestra(), sin_rep()
+apariciones_5 = count(muestra(), 5)
+print "UNIQUE: "; join$(sin_rep(), ", "); " | COUNT(5): "; apariciones_5
+
+if (ubound(sin_rep()) + 1) <> 4 or sin_rep(2) <> 20 or apariciones_5 <> 3 then
+    print color(lightred); "  [!] ERROR en UNIQUE o COUNT"; color(white) : errores += 1
+end if
+erase cola$, muestra, sin_rep
+print
+
+' ----------------------------------------------------------------------------
+' 4. OPERADORES Y FUNCIONES A NIVEL DE BITS (BITWISE 64-BIT)
+' ----------------------------------------------------------------------------
+print color(lightgreen); " 4. Operadores y Funciones Bitwise (BAND, BOR, BXOR, BNOT, SHL, SHR):"; color(white)
+ba = 12  ' 1100
+bb = 10  ' 1010
+r_and = ba band bb
+r_or  = ba bor bb
+r_xor = ba bxor bb
+r_not = bnot 0
+r_shl = (1 shl 5) + (1 << 3)
+r_shr = (64 shr 2) + (32 >> 3)
+
+mask = 0
+mask = bitset(mask, 1)
+mask = bitset(mask, 4)
+bit4_on = bitget(mask, 4)
+mask_tog = bittoggle(mask, 1)
+mask_clr = bitclear(mask, 4)
+bits_activos = popcount(mask)
+
+print "12 band 10 = "; r_and; " | 12 bor 10 = "; r_or; " | 12 bxor 10 = "; r_xor
+print "SHL/SHR = "; r_shl; " / "; r_shr; " | mask = "; mask; " (popcount="; bits_activos; ")"
+
+if r_and <> 8 or r_or <> 14 or r_xor <> 6 or r_not <> -1 or r_shl <> 40 or r_shr <> 20 then
+    print color(lightred); "  [!] ERROR en operadores bitwise"; color(white) : errores += 1
+end if
+if mask <> 18 or bit4_on <> 1 or mask_tog <> 16 or mask_clr <> 2 or bits_activos <> 2 then
+    print color(lightred); "  [!] ERROR en funciones BITGET/BITSET/BITCLEAR/BITTOGGLE/POPCOUNT"; color(white) : errores += 1
+end if
+print
+
+' ----------------------------------------------------------------------------
+' 5. ARRAYS 1D/2D DE COMPLEJOS Y RACIONALES EXACTOS
+' ----------------------------------------------------------------------------
+print color(lightgreen); " 5. Arrays 1D/2D de Complejos y Racionales Exactos:"; color(white)
+dim z(1) as complex
+z(0) = 3 + 4i
+z(1) = rect(2, pi / 2)
+redim preserve z(2)
+z(2) = z(0) + z(1)
+
+dim q() = {1/3r, 1/6r}
+push q(), 1/2r
+unshift q(), 1/4r
+shift q(), q_ini
+total_q = 0r
+for item_q in q()
+    total_q += item_q
+next
+
+dim mc(1, 1) as complex
+mc(0, 0) = 1 + 1i : mc(0, 1) = 2 - 1i
+mc(1, 0) = 0 + 3i : mc(1, 1) = 4 + 0i
+det_mc = mc(0, 0) * mc(1, 1) - mc(0, 1) * mc(1, 0)
+
+print "z(2) = "; z(2); " | total_q = "; total_q; " | det_mc = "; det_mc
+
+if abs(cabs(z(0)) - 5) > 1e-6 or abs(imag(z(2)) - 6) > 1e-6 then
+    print color(lightred); "  [!] ERROR en array 1D de complejos"; color(white) : errores += 1
+end if
+if q_ini <> 1/4r or total_q <> 1r then
+    print color(lightred); "  [!] ERROR en array de racionales exactos"; color(white) : errores += 1
+end if
+if abs(real(det_mc) - 1) > 1e-6 or abs(imag(det_mc) + 2) > 1e-6 then
+    print color(lightred); "  [!] ERROR en matriz 2D de complejos"; color(white) : errores += 1
+end if
+erase z, q, mc
+print
+
+' ----------------------------------------------------------------------------
+' 6. FUNCIONES DE PRIMERA CLASE Y PROGRAMACIÓN FUNCIONAL
+' ----------------------------------------------------------------------------
+print color(lightgreen); " 6. Programacion Funcional (@func, LAMBDA, CALLFUNC, MAP, FILTER, REDUCE):"; color(white)
+
+function triple(x)
+    return x * 3
+end function
+
+fn_user = @triple
+fn_nat  = @sqr
+fn_lam  = lambda(a, b) -> a * 10 + b
+
+r_u = callfunc(fn_user, 7)
+r_n = callfunc(fn_nat, 64)
+r_l = callfunc(fn_lam, 4, 2)
+
+dim base_arr() = {1, 2, 3, 4, 5, 6}
+map base_arr(), lambda(x) -> x * x, cuad()
+filter cuad(), lambda(v) -> v >= 16, grandes()
+suma_red = reduce(grandes(), lambda(acc, v) -> acc + v, 0)
+
+print "CALLFUNC(@triple, 7) = "; r_u; " | @sqr(64) = "; r_n; " | LAMBDA(4,2) = "; r_l
+print "MAP cuadrados : "; join$(cuad(), ", ")
+print "FILTER >= 16  : "; join$(grandes(), ", ")
+print "REDUCE suma   : "; suma_red
+
+if r_u <> 21 or r_n <> 8 or r_l <> 42 then
+    print color(lightred); "  [!] ERROR en @func, LAMBDA o CALLFUNC"; color(white) : errores += 1
+end if
+if (ubound(grandes()) + 1) <> 3 or grandes(0) <> 16 or suma_red <> 77 then
+    print color(lightred); "  [!] ERROR en MAP, FILTER o REDUCE"; color(white) : errores += 1
+end if
+erase base_arr, cuad, grandes
+print
+
+' ----------------------------------------------------------------------------
+' RESUMEN FINAL
+' ----------------------------------------------------------------------------
+dt = round(timer - t0, 4)
+print color(lightcyan); string$(72, "="); color(white)
+if errores = 0 then
+    print color(lightgreen); "SUPER-TEST v0.9.0 COMPLETADO SIN ERRORES EN "; dt; " SEGUNDOS"; color(white)
+else
+    print color(lightred); "SUPER-TEST v0.9.0 FINALIZADO CON "; errores; " ERROR(ES) EN "; dt; " SEGUNDOS"; color(white)
+end if
+print color(lightcyan); string$(72, "="); color(white, black)
+
+beep
+if errores > 0 then system 1
+end

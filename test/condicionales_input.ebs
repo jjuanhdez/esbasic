@@ -38,3 +38,7 @@ print "codigo: " & codigo$
 input "Introduce tu ciudad: ", ciudad$
 if ciudad$ = "" then ciudad$ = "Salamanca"
 print "vives en " & ciudad$
+
+beep
+if errores > 0 then system 1
+end

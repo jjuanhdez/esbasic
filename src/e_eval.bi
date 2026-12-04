@@ -24,6 +24,7 @@ invocación de Function definidas por el usuario.
 
 ' --- Declaraciones anticipadas ---
 Declare Function evalCondition(expr As Any Ptr) As Boolean
+'Declare Function evalFuncRef_(fnRefStr As String, argPtrs As ValueT Ptr Ptr, argCnt As Integer) As ValueT Ptr
 Declare Function evaluate(expr As Any Ptr) As ValueT Ptr
 
 ' evalCondition: Evalúa cualquier expresión en contexto booleano (IF, WHILE, DO).
@@ -32,6 +33,71 @@ Function evalCondition(expr As Any Ptr) As Boolean
     Dim cond As ValueT Ptr = evaluate(expr)
     If cond->isNum Then Return (cond->numVal <> 0)
     Return (Len(cond->strVal) > 0)
+End Function
+
+Declare Sub freeExpr_(expr As Any Ptr)
+' Invoca una referencia funcional ("__FN:nombre") sobre un vector de ValueT Ptr
+Function evalFuncRef_(fnRefStr As String, argPtrs As ValueT Ptr Ptr, argCnt As Integer) As ValueT Ptr
+    Dim fnName As String = Lcase(Trim(fnRefStr))
+    If Left(fnName, 5) = "__fn:" Then fnName = Mid(fnName, 6)
+    
+    ' 1. Buscar en funciones de usuario y lambdas registradas (g_procs)
+    Dim pIdx As Integer = procFind_(fnName)
+    If pIdx >= 0 Then Return callUserProc_(pIdx, argPtrs, argCnt)
+    
+    ' 2. Si es una función integrada estándar (sin, cos, abs, sqr, cabs, etc.), delegar en evaluate()
+    Dim fakeCall As FuncExpr Ptr = Callocate(Sizeof(FuncExpr))
+    fakeCall->bbase.typ = 4
+    fakeCall->nombre = fnName
+    fakeCall->argCnt = Iif(argCnt > 16, 16, argCnt)
+    For k As Integer = 0 To fakeCall->argCnt - 1
+        Dim v As ValueT Ptr = argPtrs[k]
+        If v = 0 Then
+            Dim ne As NumberExpr Ptr = Callocate(Sizeof(NumberExpr))
+            ne->bbase.typ = 0: ne->valor = 0
+            fakeCall->args(k) = ne
+        Elseif v->isRational Then
+            Dim re As RationalExpr Ptr = Callocate(Sizeof(RationalExpr))
+            re->bbase.typ = 7: re->num = v->ratNum: re->den = v->ratDen
+            fakeCall->args(k) = re
+        Elseif v->isComplex Then
+            Dim ce As ComplexExpr Ptr = Callocate(Sizeof(ComplexExpr))
+            ce->bbase.typ = 6: ce->re = v->numVal: ce->im = v->imagVal
+            fakeCall->args(k) = ce
+        Elseif v->isNum Then
+            Dim ne As NumberExpr Ptr = Callocate(Sizeof(NumberExpr))
+            ne->bbase.typ = 0: ne->valor = v->numVal
+            fakeCall->args(k) = ne
+        Else
+            Dim se As StringExpr Ptr = Callocate(Sizeof(StringExpr))
+            se->bbase.typ = 1: se->valor = v->strVal
+            fakeCall->args(k) = se
+        End If
+    Next
+    Dim evalRes As ValueT Ptr = evaluate(fakeCall)
+    Dim heapRes As ValueT Ptr = Callocate(Sizeof(ValueT))
+    If evalRes <> 0 Then
+        heapRes->isNum      = evalRes->isNum
+        heapRes->isBool     = evalRes->isBool
+        heapRes->isComplex  = evalRes->isComplex
+        heapRes->isRational = evalRes->isRational
+        heapRes->numVal     = evalRes->numVal
+        heapRes->imagVal    = evalRes->imagVal
+        heapRes->ratNum     = evalRes->ratNum
+        heapRes->ratDen     = evalRes->ratDen
+        heapRes->strVal     = evalRes->strVal
+    End If
+    For k As Integer = 0 To fakeCall->argCnt - 1
+        If fakeCall->args(k) <> 0 Then
+            If Cast(ExprTyp Ptr, fakeCall->args(k))->typ = 1 Then
+                Cast(StringExpr Ptr, fakeCall->args(k))->valor = ""
+            End If
+            Deallocate(fakeCall->args(k))
+        End If
+    Next
+    fakeCall->nombre = ""
+    Deallocate(fakeCall)
+    Return heapRes
 End Function
 
 ' evaluate: Evaluador principal del AST de expresiones.
@@ -120,6 +186,24 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             '    result->isNum = True : result->numVal = 1 : Return result
             'Case "false"
             '    result->isNum = True : result->numVal = 0 : Return result
+            ' constantes numéricas de solo lectura:
+        Case "black"        : result->isNum = True : result->numVal = 0 : Return result
+        Case "blue"         : result->isNum = True : result->numVal = 1 : Return result
+        Case "green"        : result->isNum = True : result->numVal = 2 : Return result
+        Case "cyan"         : result->isNum = True : result->numVal = 3 : Return result
+        Case "red"          : result->isNum = True : result->numVal = 4 : Return result
+        Case "magenta"      : result->isNum = True : result->numVal = 5 : Return result
+        Case "brown"        : result->isNum = True : result->numVal = 6 : Return result
+        Case "white", "gray": result->isNum = True : result->numVal = 7 : Return result
+        Case "darkgray"     : result->isNum = True : result->numVal = 8 : Return result
+        Case "lightblue"    : result->isNum = True : result->numVal = 9 : Return result
+        Case "lightgreen"   : result->isNum = True : result->numVal = 10 : Return result
+        Case "lightcyan"    : result->isNum = True : result->numVal = 11 : Return result
+        Case "lightred"     : result->isNum = True : result->numVal = 12 : Return result
+        Case "lightmagenta" : result->isNum = True : result->numVal = 13 : Return result
+        Case "yellow"       : result->isNum = True : result->numVal = 14 : Return result
+        Case "brightwhite"  : result->isNum = True : result->numVal = 15 : Return result
+        
         Case "null"
             result->isNum = True
             result->numVal = 0
@@ -153,6 +237,13 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             result->numVal = Rnd()
             Return result
         End Select
+        
+        Dim storedStr As String = mapGet_(g_vars, varName)
+        If Left(storedStr, 5) = "__FN:" Then
+            result->isNum = False
+            result->strVal = storedStr
+            Return result
+        End If
         
         ' Si es una instancia de estructura TYPE (ej. vA), devolver su identificador para paso por parámetro
         If g_varTypes <> 0 Andalso Len(mapGet_(g_varTypes, lowName)) > 0 Then
@@ -206,9 +297,36 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             result->numVal = Iif(Not bRight, 1, 0)
             Return result
         End If
+        ' Operador unario bit a bit BNOT (complemento a 1 en 64 bits)
+        If opStr = "bnot" Then
+            Dim rightVal As ValueT Ptr = evaluate(op->dcha)
+            result->isNum = True
+            result->numVal = Cdbl(Not Clngint(Fix(rightVal->numVal)))
+            Return result
+        End If
         
         Dim leftVal As ValueT Ptr = evaluate(op->izda)
         Dim rightVal As ValueT Ptr = evaluate(op->dcha)
+        
+        ' Operadores binarios a nivel de bits (64-bit Longint)
+        If opStr = "shl" Or opStr = "shr" Or opStr = "band" Or opStr = "bor" Or opStr = "bxor" Then
+            Dim aInt As Longint = Clngint(Fix(leftVal->numVal))
+            Dim bInt As Longint = Clngint(Fix(rightVal->numVal))
+            result->isNum = True
+            Select Case opStr
+            Case "shl"
+                If bInt < 0 Or bInt >= 64 Then result->numVal = 0 Else result->numVal = Cdbl(aInt Shl bInt)
+            Case "shr"
+                If bInt < 0 Or bInt >= 64 Then result->numVal = 0 Else result->numVal = Cdbl(Culngint(aInt) Shr bInt)
+            Case "band"
+                result->numVal = Cdbl(aInt And bInt)
+            Case "bor"
+                result->numVal = Cdbl(aInt Or bInt)
+            Case "bxor"
+                result->numVal = Cdbl(aInt Xor bInt)
+            End Select
+            Return result
+        End If
         
         ' ---> BLOQUE DE OPERACIONES RACIONALES <---
         ' A) Aritmética exacta y comparaciones entre números racionales (p/q)
@@ -791,6 +909,67 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
                     Next
                 End If
             End If
+        Case "count"
+            result->numVal = 0
+            If f->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                result->numVal = arrayCount_(g_arrays, arrN, (Not a1->isNum), a1->numVal, a1->strVal)
+            End If
+            
+            ' --- Operaciones a nivel de bits (bitwise) ---
+        Case "bitget"
+            If a0 <> 0 Andalso a1 <> 0 Then
+                Dim nVal As Ulongint = Culngint(Clngint(Fix(a0->numVal)))
+                Dim bPos As Integer = Int(a1->numVal)
+                If bPos >= 0 Andalso bPos < 64 Then
+                    result->numVal = Iif(((nVal Shr bPos) And 1ULL) <> 0ULL, 1, 0)
+                End If
+            End If
+            
+        Case "bitset"
+            If a0 <> 0 Andalso a1 <> 0 Then
+                Dim nVal As Longint = Clngint(Fix(a0->numVal))
+                Dim bPos As Integer = Int(a1->numVal)
+                If bPos >= 0 Andalso bPos < 64 Then
+                    result->numVal = Cdbl(nVal Or (1LL Shl bPos))
+                Else
+                    result->numVal = Cdbl(nVal)
+                End If
+            End If
+            
+        Case "bitclear"
+            If a0 <> 0 Andalso a1 <> 0 Then
+                Dim nVal As Longint = Clngint(Fix(a0->numVal))
+                Dim bPos As Integer = Int(a1->numVal)
+                If bPos >= 0 Andalso bPos < 64 Then
+                    result->numVal = Cdbl(nVal And (Not (1LL Shl bPos)))
+                Else
+                    result->numVal = Cdbl(nVal)
+                End If
+            End If
+            
+        Case "bittoggle"
+            If a0 <> 0 Andalso a1 <> 0 Then
+                Dim nVal As Longint = Clngint(Fix(a0->numVal))
+                Dim bPos As Integer = Int(a1->numVal)
+                If bPos >= 0 Andalso bPos < 64 Then
+                    result->numVal = Cdbl(nVal Xor (1LL Shl bPos))
+                Else
+                    result->numVal = Cdbl(nVal)
+                End If
+            End If
+            
+        Case "popcount"
+            If a0 <> 0 Then
+                Dim nVal As Ulongint = Culngint(Clngint(Fix(a0->numVal)))
+                Dim bitsCnt As Integer = 0
+                While nVal <> 0ULL
+                    nVal = nVal And (nVal - 1ULL)
+                    bitsCnt += 1
+                Wend
+                result->numVal = bitsCnt
+            End If
+            
         Case "iif"
             If f->argCnt >= 3 Then
                 Dim condVal As Boolean = evalCondition(f->args(0))
@@ -1194,11 +1373,22 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             result->isRational = True
             If a0 <> 0 Then
                 If a1 <> 0 Then
-                    result->ratNum = Clngint(a0->numVal)
-                    result->ratDen = Clngint(a1->numVal)
-                    rNormalize_(result->ratNum, result->ratDen)
+                    If a1->numVal > 0.0 Andalso a1->numVal < 1.0 Then
+                        ' rat(x, tol): aproximación racional con tolerancia (estilo Julia rationalize)
+                        rFromDouble_(a0->numVal, result->ratNum, result->ratDen, a1->numVal)
+                    Else
+                        ' rat(p, q): construcción exacta desde numerador y denominador enteros
+                        result->ratNum = Clngint(a0->numVal)
+                        result->ratDen = Clngint(a1->numVal)
+                        rNormalize_(result->ratNum, result->ratDen)
+                    End If
                 Else
-                    rFromDouble_(a0->numVal, result->ratNum, result->ratDen)
+                    If a0->isRational Then
+                        result->ratNum = a0->ratNum
+                        result->ratDen = a0->ratDen
+                    Else
+                        rFromDouble_(a0->numVal, result->ratNum, result->ratDen)
+                    End If
                 End If
                 result->numVal = Cdbl(result->ratNum) / Cdbl(result->ratDen)
             End If
@@ -1227,6 +1417,15 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
                 Else
                     result->numVal = Abs(a0->numVal)
                 End If
+            End If
+        Case "rmod"
+            result->isRational = True
+            If a0 <> 0 Andalso a1 <> 0 Then
+                Dim p1 As Longint, q1 As Longint, p2 As Longint, q2 As Longint
+                If a0->isRational Then p1 = a0->ratNum : q1 = a0->ratDen Else rFromDouble_(a0->numVal, p1, q1)
+                If a1->isRational Then p2 = a1->ratNum : q2 = a1->ratDen Else rFromDouble_(a1->numVal, p2, q2)
+                rMod_(p1, q1, p2, q2, result->ratNum, result->ratDen)
+                result->numVal = Cdbl(result->ratNum) / Cdbl(result->ratDen)
             End If
             
             ' --- J) Números complejos ---
@@ -1291,6 +1490,88 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             result->isComplex = True
             If a0 <> 0 Then cAtan_(a0->numVal, a0->imagVal, result->numVal, result->imagVal)
             
+            '
+        Case "callfunc"
+            If f->argCnt >= 1 Andalso a0 <> 0 Then
+                Dim callArgs(0 To 15) As ValueT Ptr
+                Dim nCall As Integer = f->argCnt - 1
+                For k As Integer = 0 To nCall - 1
+                    callArgs(k) = evaluate(f->args(k + 1))
+                Next
+                Dim rPtr As ValueT Ptr = evalFuncRef_(a0->strVal, @callArgs(0), nCall)
+                If rPtr <> 0 Then
+                    result->isNum      = rPtr->isNum
+                    result->isBool     = rPtr->isBool
+                    result->isComplex  = rPtr->isComplex
+                    result->isRational = rPtr->isRational
+                    result->numVal     = rPtr->numVal
+                    result->imagVal    = rPtr->imagVal
+                    result->ratNum     = rPtr->ratNum
+                    result->ratDen     = rPtr->ratDen
+                    result->strVal     = rPtr->strVal
+                    rPtr->strVal       = ""
+                    Deallocate(rPtr)
+                End If
+            End If
+            
+        Case "reduce"
+            If f->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
+                If arr <> 0 Andalso arr->dims = 1 Andalso arr->upperBound >= arr->lowerBound Then
+                    Dim tot As Integer = arr->upperBound - arr->lowerBound + 1
+                    Dim acc As ValueT
+                    Dim startIdx As Integer = 0
+                    If f->argCnt >= 3 Then
+                        Dim initV As ValueT Ptr = evaluate(f->args(2))
+                        acc = *initV
+                    Else
+                        acc.isNum = Not arr->isStr
+                        If arr->isStr Then
+                            acc.strVal = arr->strData[0]
+                        Else
+                            acc.numVal = arr->numData[0]
+                            If arr->strData <> 0 Then
+                                If rDecode_(arr->strData[0], acc.ratNum, acc.ratDen) Then acc.isRational = True
+                                If cDecode_(arr->strData[0], acc.numVal, acc.imagVal) Then acc.isComplex = True
+                            End If
+                        End If
+                        startIdx = 1
+                    End If
+                    For k As Integer = startIdx To tot - 1
+                        Dim elemV As ValueT
+                        elemV.isNum = Not arr->isStr
+                        If arr->isStr Then
+                            elemV.strVal = arr->strData[k]
+                        Else
+                            elemV.numVal = arr->numData[k]
+                            If arr->strData <> 0 Then
+                                If rDecode_(arr->strData[k], elemV.ratNum, elemV.ratDen) Then elemV.isRational = True
+                                If cDecode_(arr->strData[k], elemV.numVal, elemV.imagVal) Then elemV.isComplex = True
+                            End If
+                        End If
+                        Dim pairArgs(0 To 1) As ValueT Ptr
+                        pairArgs(0) = @acc
+                        pairArgs(1) = @elemV
+                        Dim stepRes As ValueT Ptr = evalFuncRef_(a1->strVal, @pairArgs(0), 2)
+                        If stepRes <> 0 Then
+                            acc.isNum       = stepRes->isNum
+                            acc.isBool      = stepRes->isBool
+                            acc.isComplex   = stepRes->isComplex
+                            acc.isRational  = stepRes->isRational
+                            acc.numVal      = stepRes->numVal
+                            acc.imagVal     = stepRes->imagVal
+                            acc.ratNum      = stepRes->ratNum
+                            acc.ratDen      = stepRes->ratDen
+                            acc.strVal      = stepRes->strVal
+                            stepRes->strVal = ""
+                            Deallocate(stepRes)
+                        End If
+                    Next
+                    *result = acc
+                End If
+            End If
+            
             ' --- K) Funciones definidas por el usuario (FUNCTION) y acceso a arrays ---
         Case Else
             ' 1. Comprobar si es una FUNCTION definida por el usuario
@@ -1351,6 +1632,15 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
                 Else
                     result->isNum = True
                     result->numVal = arr->numData[linearIdx]
+                    If arr->strData <> 0 Then
+                        Dim rawElem As String = arr->strData[linearIdx]
+                        If rDecode_(rawElem, result->ratNum, result->ratDen) Then
+                            result->isRational = True
+                            result->numVal = Iif(result->ratDen <> 0, Cdbl(result->ratNum) / Cdbl(result->ratDen), 0)
+                        Elseif cDecode_(rawElem, result->numVal, result->imagVal) Then
+                            result->isComplex = True
+                        End If
+                    End If
                 End If
             Else
                 Print "Unknown function or array: "; fn

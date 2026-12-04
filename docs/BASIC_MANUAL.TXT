@@ -1,5 +1,5 @@
 ================================================================================
-                    es>BASIC v0.8.4 - MANUAL DE REFERENCIA
+                    es>BASIC v0.9.0 - MANUAL DE REFERENCIA
                         Educative & Scientific BASIC 
 ================================================================================
 
@@ -24,7 +24,10 @@ Sintaxis basica:
   - Complejo:          Sufijo i / j o complex(re, im) (ej. z = 3 + 4i).
 
 Constantes integradas (solo lectura):
-  pi, tau (2*pi), euler (e), epsilon, null, inf, nan
+  Matem?ticas e IEEE 754: pi, tau (2*pi), euler (e), epsilon, null, inf, nan
+  Colores ANSI (0..15):   black, blue, green, cyan, red, magenta, brown, white, gray,
+                          darkgray, lightblue, lightgreen, lightcyan, lightred,
+                          lightmagenta, yellow, brightwhite
 
 Secuencias de escape en cadenas:
   \a (pitido), \b (retroceso), \f (salto pagina), \n (nueva linea),
@@ -33,18 +36,21 @@ Secuencias de escape en cadenas:
 3. OPERADORES (DE MAYOR A MENOR PRECEDENCIA)
 --------------------------------------------------------------------------------
   1. ()                     Parentesis
-  2. -                      Negacion unaria
+  2. -  bnot                Negacion unaria y complemento bit a bit
   3. ^  **                  Potencia (asociativa por la derecha)
   4. *  /                   Multiplicacion y division real
   5. \  div  mod  %         Division entera y resto entero
-  6. +  -  &                Suma, resta y concatenacion estricta de cadenas (&)
+  6. +  -  shl <<  shr >> & Suma, resta, desplazamientos de bits y concatenacion (&)
   7. =  <  >  <=  >=  <>    Operadores relacionales
-  8. not                    Negacion logica
-  9. and                    Conjuncion logica
- 10. xor                    Disyuncion exclusiva logica
- 11. or                     Disyuncion inclusiva logica
+  8. band                   AND bit a bit (64-bit)
+  9. bxor                   XOR bit a bit (64-bit)
+ 10. bor                    OR bit a bit (64-bit)
+ 11. not                    Negacion logica
+ 12. and                    Conjuncion logica
+ 13. xor                    Disyuncion exclusiva logica
+ 14. or                     Disyuncion inclusiva logica
 
-Asignaciones compuestas y paso:
+Asignaciones compuestas e incremento:
   =, +=, -=, *=, /=, \=, ^=, &=, var++, var--, INC var [, n], DEC var [, n]
 
 4. SENTENCIAS DE ENTRADA / SALIDA, CADENAS Y PANTALLA
@@ -97,6 +103,15 @@ Asignaciones compuestas y paso:
   SORT lista [, ini, fin [,col]]Ordena 1D o filas de matriz 2D (ini>fin: desc.)
   REVERSE lista                 Invierte el orden de una lista 1D
 
+  DIM z(N) AS COMPLEX / RATIONAL Arrays 1D/2D de complejos o racionales exactos
+  UNSHIFT lista, val            Inserta al principio de lista 1D (cola FIFO)
+  SHIFT lista [, var]           Extrae el primer elemento de lista 1D
+  UNIQUE orig(), dst()          Copia elementos unicos conservando orden
+  MAP orig(), fn, dst()         Aplica fn (@func o LAMBDA) a cada elemento
+  FILTER orig(), pred, dst()    Filtra elementos donde pred(x) es verdadero
+  DVALS d, arr() / DVALS$       Extrae valores de diccionario a array 1D
+  DMERGE dst, src               Fusiona entradas de src en dst
+  
   DICT d                        Crea diccionario clave-valor
   DSET d, k$, val               Asigna clave
   KEYREMOVE / DDEL d, k$        Elimina clave
@@ -128,7 +143,7 @@ Asignaciones compuestas y paso:
                remainder, min, max, rnd, isnan, isinf, sin, cos, tan,
                asin, acos, atan (atn), atan2, sinh, cosh, tanh, log (ln),
                log10, exp
-  Arrays/Cond: ubound, lbound, find, sum, avg, iif(cond, verdadero, falso)
+  Arrays/Cond: ubound, lbound, find, count, sum, avg, iif(cond, verdadero, falso)
   Diccionario: dget$, dget, keyexists, dhas, dlen
   Matrices:    mxdim, mxzeros, mxones, mxid, mxrnd, mxlinspace, mxvander,
                mxcopy, mxreshape, mxequal, mxsym, mxadd, mxsub, mxscale,
@@ -137,10 +152,12 @@ Asignaciones compuestas y paso:
                mxqr, mxcholesky, mxjacobi, mxrows, mxcols (mxcolumns),
                mxorder, mxrank, mxtrace, mxdet, mxnorm, mxisum, mxiprod,
                mxmin, mxmax, mxmean, mxprint
-  Racionales:  rat, num, den, rinv, rabs, real
+  Racionales:  rat(p,q), rat(x[,tol]), rmod, num, den, rinv, rabs, real
   Complejos:   complex (cmplx), rect, real, imag, cabs, carg, conj, cexp,
                clog, clog10, csqrt, csin, ccos, ctan, csinh, ccosh, ctanh,
                casin, cacos, catan
-  Sistema:     date$, time$, timer, inkey$
+  Bitwise:     bitget, bitset, bitclear, bittoggle, popcount
+  Funcional:   @func, lambda(p) -> expr, callfunc(fn, ...), reduce(arr(), fn [, ini])
+  Sistema:     date$, time$, timer, inkey$  
 
 ================================================================================

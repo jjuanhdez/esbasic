@@ -2,7 +2,7 @@ Short:        Educative & Scientific BASIC interpreter
 Author:       J.Juan Hdez.
 Uploader:     J.Juan Hdez.
 Type:         dev/basic
-Version:      0.8.4
+Version:      0.9.0
 Architecture: m68k-amigaos; ppc-morphos
 URL:          https://www.aquiesta.org/esbasic/
 Distribution: Aminet
@@ -54,6 +54,12 @@ Installation:
   On MorphOS, you can also run the included Install_MorphOS script.
 
 History:
+  0.9.0 - Added first-class functions (@func, LAMBDA, CALLFUNC, MAP, FILTER,
+          REDUCE), 1D/2D complex & rational arrays (AS COMPLEX / AS RATIONAL),
+          64-bit bitwise operators and functions (SHL/<<, SHR/>>, BAND, BOR,
+          BXOR, BNOT, BITGET, BITSET, BITCLEAR, BITTOGGLE, POPCOUNT),
+          RAT(x, tol), RMOD, DVALS/DVALS$, DMERGE, UNSHIFT, SHIFT, UNIQUE
+          and COUNT.
   0.8.4 - Extended matrix algebra module with Jacobi eigenvalues/eigenvectors
           (MXJACOBI), Cholesky decomposition (MXCHOLESKY), Vandermonde
           matrices (MXVANDER), outer product (MXOUTER), reshape (MXRESHAPE),

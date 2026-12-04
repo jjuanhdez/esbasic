@@ -1,3 +1,37 @@
+Version 0.9.0 (2026-12-04)
+[Programación Funcional y Funciones de Primera Clase (e_parser.bi / e_eval.bi)]
+	- Añadidas referencias a funciones mediante el operador `@nombre` (ej. `f = @doble`,
+	  `g = @sqr`) y ejecución dinámica con `CALLFUNC(fn, arg1, arg2, ...)`.
+	- Añadidas expresiones de función anónima en línea `LAMBDA(p1, p2, ...) -> expr`.
+	- Añadidas transformaciones funcionales sobre arrays 1D: `MAP origen(), fn, destino()`,
+	  `FILTER origen(), pred_fn, destino()` y `REDUCE(origen(), fn [, inicial])`.
+
+[Arrays de Complejos y Racionales Exactos (e_arrays.bi / e_eval.bi / esBASIC.bas)]
+	- Añadido soporte nativo para arrays 1D y 2D de números complejos (`DIM z(N) AS COMPLEX`)
+	  y números racionales exactos (`DIM q(N) AS RATIONAL`), así como inferencia directa
+	  mediante listas inicializadoras `{1+2i, 3-4i}` o `{1/3r, 2/5r}`.
+	- Integración completa con `REDIM PRESERVE`, `PUSH`, `POP`, `SHIFT`, `UNSHIFT`,
+	  `INSERT`, `DELETE` y bucles `FOR item IN arr()`.
+
+[Operadores y Funciones a Nivel de Bits — Bitwise 64-bit (e_lexer.bi / e_parser.bi / e_eval.bi)]
+	- Añadidos operadores bit a bit sobre enteros de 64 bits (`LongInt`): desplazamientos
+	  `SHL` (`<<`) y `SHR` (`>>`), conjunción `BAND`, disyunción exclusiva `BXOR`,
+	  disyunción inclusiva `BOR` y complemento unario `BNOT`.
+	- Añadidas funciones de manipulación individual de bits (base 0..63): `BITGET(n, pos)`,
+	  `BITSET(n, pos)`, `BITCLEAR(n, pos)`, `BITTOGGLE(n, pos)` y `POPCOUNT(n)`.
+
+[Ampliación de Racionales, Diccionarios y Listas]
+	- Añadida aproximación racional con tolerancia personalizada `RAT(x, tol)` (estilo
+	  Julia `rationalize`) y módulo racional exacto `RMOD(a, b)` en `e_ration.bi`.
+	- Añadidos `DVALS d, arr()`, `DVALS$ d, arr$()` y fusión de diccionarios `DMERGE dst, src`
+	  en `e_dict.bi`.
+	- Añadidas operaciones de cola FIFO y conjuntos en `e_arrays.bi`: `UNSHIFT`, `SHIFT`,
+	  `UNIQUE origen(), destino()` y `COUNT(array, valor)`.
+	- Añadidos los 16 nombres de color (`lightcyan`, `yellow`, `lightgreen`, etc.) como
+	  constantes numéricas integradas de solo lectura.
+	- Añadida batería de pruebas de regresión `test/super_test_v09.ebs` e integración
+	  continua automatizada con GitHub Actions (`.github/workflows/ci.yml`).
+
 Version 0.8.4 (2026-12-02)
 [Motor e I/O]
 	- Completada la E/S binaria de ficheros mediante `PUT #n, [pos], dato` y

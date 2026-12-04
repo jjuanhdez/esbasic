@@ -32,6 +32,9 @@
 60 : ExitProcStmt   61 : Clear          62 : Cls
 '/
 
+
+'#Include once "vbcompat.bi"
+
 ' 1. TOKENS Y TABLA HASH DE CACHÉ (MapT)
 Enum TokenType
     'TK_NULL       ' <-- Tipo Nulo (Por defecto para inicializaciones)
@@ -570,6 +573,8 @@ Type DimTypeStmt
     isArray As Boolean
     lbExpr As Any Ptr
     ubExpr As Any Ptr
+    lbExpr2 As Any Ptr
+    ubExpr2 As Any Ptr
 End Type
 ' Para SUB / FUNCTION
 Type ParamDefT

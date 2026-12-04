@@ -11,6 +11,24 @@ prevenir desbordamientos intermedios en Longint.
 - Conversión de Double a racional mediante fracciones continuas (rFromDouble_).
 '/
 
+'' Los lenguajes más influyentes en cálculo racional son Julia, Ruby, Raku, Haskell,
+'' Lisp (Common Lisp, Scheme, Racket, Clojure) y Smalltalk (Pharo / Squeak).
+
+#include once "e_types.bi"
+
+' --- DECLARACIONES ANTICIPADAS OBLIGATORIAS ---
+'Declare Function rGcd_(a As Longint, b As Longint) As Longint
+'Declare Sub rNormalize_(Byref p As Longint, Byref q As Longint)
+'Declare Function rFormat_(p As Longint, q As Longint) As String
+'Declare Function rEncode_(p As Longint, q As Longint) As String
+'Declare Function rDecode_(raw As String, Byref p As Longint, Byref q As Longint) As Boolean
+'Declare Sub rFromDouble_(x As Double, Byref outP As Longint, Byref outQ As Longint)
+'Declare Sub rAdd_(p1 As Longint, q1 As Longint, p2 As Longint, q2 As Longint, Byref outP As Longint, Byref outQ As Longint)
+'Declare Sub rSub_(p1 As Longint, q1 As Longint, p2 As Longint, q2 As Longint, Byref outP As Longint, Byref outQ As Longint)
+'Declare Sub rMul_(p1 As Longint, q1 As Longint, p2 As Longint, q2 As Longint, Byref outP As Longint, Byref outQ As Longint)
+'Declare Sub rDiv_(p1 As Longint, q1 As Longint, p2 As Longint, q2 As Longint, Byref outP As Longint, Byref outQ As Longint)
+'Declare Sub rPow_(p1 As Longint, q1 As Longint, expVal As Longint, Byref outP As Longint, Byref outQ As Longint)
+
 
 ' 1. MÁXIMO COMÚN DIVISOR Y NORMALIZACIÓN CANÓNICA
 
@@ -91,9 +109,9 @@ End Function
 
 ' 3. CONVERSIÓN DOUBLE -> RACIONAL (FRACCIONES CONTINUAS)
 
-' Aproxima un número Double mediante convergentes de fracciones continuas
+' Aproxima un número Double mediante convergentes de fracciones continuas con tolerancia tol
 ''' Convierte un Double (ej. 0.25 o 3) a fracción exacta p/q
-Sub rFromDouble_(x As Double, Byref outNum As Longint, Byref outDen As Longint)
+Sub rFromDouble_(x As Double, Byref outNum As Longint, Byref outDen As Longint, tol As Double = 1e-12)
     If x = 0.0 Then
         outNum = 0: outDen = 1
         Exit Sub
@@ -102,7 +120,7 @@ Sub rFromDouble_(x As Double, Byref outNum As Longint, Byref outDen As Longint)
     Dim neg As Boolean = (x < 0.0)
     Dim v As Double = Abs(x)
     Const MAX_DEN As Longint = 1000000000LL
-    Const EPS As Double = 1e-12
+    Dim epsVal As Double = Iif(tol > 0.0, tol, 1e-12)
     
     Dim h1 As Longint = 1, h2 As Longint = 0
     Dim k1 As Longint = 0, k2 As Longint = 1
@@ -118,7 +136,7 @@ Sub rFromDouble_(x As Double, Byref outNum As Longint, Byref outDen As Longint)
         k2 = k1: k1 = nextK
         
         Dim approx As Double = Cdbl(h1) / Cdbl(k1)
-        If Abs(v - approx) <= EPS * Iif(v > 1.0, v, 1.0) Then Exit For
+        If Abs(v - approx) <= epsVal * Iif(v > 1.0, v, 1.0) Then Exit For
         
         Dim remPart As Double = b - Cdbl(a)
         If remPart <= 1e-15 Then Exit For
@@ -208,5 +226,22 @@ Sub rPow_(p As Longint, q As Longint, expVal As Longint, Byref outNum As Longint
     Wend
     outNum = resN
     outDen = resD
+    rNormalize_(outNum, outDen)
+End Sub
+
+' Módulo exacto: (p1/q1) mod (p2/q2) = ((p1*q2) mod (p2*q1)) / (q1*q2)
+Sub rMod_(p1 As Longint, q1 As Longint, p2 As Longint, q2 As Longint, Byref outNum As Longint, Byref outDen As Longint)
+    If p2 = 0 Then
+        Print "Division by zero in rational modulo"
+        outNum = 0: outDen = 1
+        Exit Sub
+    End If
+    Dim g As Longint = rGcd_(q1, q2)
+    Dim q1Red As Longint = q1 \ g
+    Dim q2Red As Longint = q2 \ g
+    Dim aScaled As Longint = p1 * q2Red
+    Dim bScaled As Longint = p2 * q1Red
+    outNum = aScaled Mod bScaled
+    outDen = q1Red * q2
     rNormalize_(outNum, outDen)
 End Sub

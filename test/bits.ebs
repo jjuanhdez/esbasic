@@ -1,0 +1,18 @@
+' Operaciones a nivel de bits
+
+a = 12   ' 00001100
+b = 10   ' 00001010
+
+print "12 band 10  = "; (a band b); "  (bin: "; bin$(a band b, 8); ")"
+print "12 bor  10  = "; (a bor b);  " (bin: "; bin$(a bor b, 8); ")"
+print "12 bxor 10  = "; (a bxor b); "  (bin: "; bin$(a bxor b, 8); ")"
+print "1 shl 4     = "; (1 shl 4);  " | 1 << 4 = "; (1 << 4)
+print "64 shr 2    = "; (64 shr 2); " | 64 >> 2 = "; (64 >> 2)
+print "bnot 0      = "; (bnot 0)
+
+x = 0
+x = bitset(x, 0)
+x = bitset(x, 3)
+print "x tras bitset(0,3): "; x; " (bin: "; bin$(x, 8); ") | popcount: "; popcount(x)
+print "bitget(x, 3): "; bitget(x, 3); " | bitclear(x, 3): "; bitclear(x, 3)
+end

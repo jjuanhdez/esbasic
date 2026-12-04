@@ -13,6 +13,20 @@ romper las cadenas de sondeo lineal de MapT.
 #include once "e_lexer.bi"
 #include once "e_types.bi"
 #include once "e_arrays.bi"
+#include once "e_ration.bi"
+
+' --- DECLARACIONES ANTICIPADAS OBLIGATORIAS ---
+'Declare Function dictListNew_() As DictListT Ptr
+'Declare Sub dictListDelete_(dl As DictListT Ptr)
+'Declare Function dictFind_(dl As DictListT Ptr, nombre As String) As DictItemT Ptr
+'Declare Function dictCreate_(dl As DictListT Ptr, nombre As String) As Boolean
+'Declare Sub dictClear_(dl As DictListT Ptr, nombre As String)
+'Declare Sub dictDelKey_(dl As DictListT Ptr, nombre As String, key As String)
+'Declare Function dictHasKey_(dl As DictListT Ptr, nombre As String, key As String) As Boolean
+'Declare Function dictLen_(dl As DictListT Ptr, nombre As String) As Integer
+'Declare Function dictKeysToArray_(dl As DictListT Ptr, dictName As String, arrName As String) As Boolean
+'Declare Function dictValsToArray_(dl As DictListT Ptr, dictName As String, arrName As String) As Boolean
+'Declare Function dictMerge_(dl As DictListT Ptr, dstName As String, srcName As String) As Boolean
 
 
 ' 1. GESTIÓN DE LA LISTA MAESTRA DE DICCIONARIOS (DictListT)
@@ -177,6 +191,67 @@ Function dictKeysToArray_(dl As DictListT Ptr, dictName As String, arrName As St
                 arr->strData[outIdx] = m->buckets[i].key
                 outIdx += 1
             End If
+        End If
+    Next
+    Return True
+End Function
+
+' Copia todos los valores activos del diccionario a un array 1D numérico o de cadenas
+Function dictValsToArray_(dl As DictListT Ptr, dictName As String, arrName As String) As Boolean
+    Dim d As DictItemT Ptr = dictFind_(dl, dictName)
+    If d = 0 Or d->mapPtr = 0 Then
+        Print "Dictionary not defined in DVALS: "; dictName
+        Return False
+    End If
+    
+    Dim cleanArr As String = Trim(arrName)
+    Dim isStrArr As Boolean = (Right(cleanArr, 1) = "$")
+    
+    Dim m As MapT Ptr = d->mapPtr
+    Dim total As Integer = m->cnt
+    If total <= 0 Then Return arrayCreate_(g_arrays, cleanArr, 1, 0, -1)
+    
+    If Not arrayCreate_(g_arrays, cleanArr, 1, 0, total - 1) Then Return False
+    Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, cleanArr)
+    If arr = 0 Then Return False
+    
+    Dim outIdx As Integer = 0
+    For i As Integer = 0 To m->capacity - 1
+        If m->buckets[i].inUse Then
+            If outIdx < total Then
+                Dim rawVal As String = m->buckets[i].value
+                Dim rP As Longint = 0, rQ As Longint = 1
+                Dim isRat As Boolean = rDecode_(rawVal, rP, rQ)
+                If isStrArr Then
+                    arr->strData[outIdx] = Iif(isRat, rFormat_(rP, rQ), rawVal)
+                Else
+                    arr->numData[outIdx] = Iif(isRat, Cdbl(rP) / Cdbl(rQ), Val(rawVal))
+                End If
+                outIdx += 1
+            End If
+        End If
+    Next
+    Return True
+End Function
+
+' Fusiona todas las entradas del diccionario src dentro del diccionario dst
+Function dictMerge_(dl As DictListT Ptr, dstName As String, srcName As String) As Boolean
+    Dim dDst As DictItemT Ptr = dictFind_(dl, dstName)
+    If dDst = 0 Or dDst->mapPtr = 0 Then
+        Print "Destination dictionary not defined in DMERGE: "; dstName
+        Return False
+    End If
+    Dim dSrc As DictItemT Ptr = dictFind_(dl, srcName)
+    If dSrc = 0 Or dSrc->mapPtr = 0 Then
+        Print "Source dictionary not defined in DMERGE: "; srcName
+        Return False
+    End If
+    If dDst = dSrc Then Return True
+    
+    Dim mSrc As MapT Ptr = dSrc->mapPtr
+    For i As Integer = 0 To mSrc->capacity - 1
+        If mSrc->buckets[i].inUse Then
+            mapPut_(dDst->mapPtr, mSrc->buckets[i].key, mSrc->buckets[i].value)
         End If
     Next
     Return True

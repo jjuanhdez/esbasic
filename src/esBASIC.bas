@@ -20,7 +20,7 @@ esbasic/
 +-- e_eval.bi     <-- Evaluador de expresiones (evaluate, evalCondition) y funciones integradas
 '/
 
-Const APP_VERSION = "0.8.4"
+Const APP_VERSION = "0.9.0"
 
 Declare Sub emscripten_run_script Cdecl Alias "emscripten_run_script" (Byval script As Zstring Ptr)
 Declare Function procFind_(pName As String) As Integer
@@ -56,9 +56,10 @@ Sub setWebColor_(c As Integer)
     g_fgColor = c
     Color c
     #Ifdef WASM_WEB
-    Dim jsCol As String = "window.ebsCurrentColor = " & Str(c) & ";"
-    emscripten_run_script(Strptr(jsCol))
+    Dim webFg As Integer = Iif(g_fgColor = 0 Andalso g_bgColor = 0, 7, g_fgColor)
+    Print "<<EBS_COL:" & Trim(Str(webFg)) & ">>";
     #EndIf
+    
 End Sub
 
 ' frameSaveAndSetVar_: Guarda el valor previo de una variable en el marco de
@@ -120,6 +121,8 @@ End Function
 ' Gestiona la creación del marco en g_callStack, el paso de argumentos (incluidas
 ' estructuras TYPE), la ejecución de sentencias y la restauración de variables.
 Function callUserProc_(procIdx As Integer, argVals As ValueT Ptr Ptr, argCnt As Integer) As ValueT Ptr
+    'Print "[DEBUG PROC] "; g_procs(procIdx).origName; " paramCnt="; g_procs(procIdx).paramCnt; " argCnt="; argCnt; " p0="; Iif(argCnt>0 Andalso argVals[0]<>0, Str(argVals[0]->numVal), "nil")
+    
     Dim retResult As ValueT Ptr = Callocate(Sizeof(ValueT))
     retResult->isNum = True
     retResult->numVal = 0
@@ -327,17 +330,16 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 If nSpc > 0 Then Print Space(nSpc);
                 
             Elseif ps->items(i).isColor Then
-                Dim fg As Integer = parseColorVal_(evaluate(ps->items(i).expr))
+                g_fgColor = parseColorVal_(evaluate(ps->items(i).expr))
                 If ps->items(i).expr2 <> 0 Then
-                    Dim bg As Integer = parseColorVal_(evaluate(ps->items(i).expr2))
-                    Color fg, bg
+                    g_bgColor = parseColorVal_(evaluate(ps->items(i).expr2))
+                    Color g_fgColor, g_bgColor
                 Else
-                    Color fg
+                    Color g_fgColor
                 End If
-                
                 #Ifdef WASM_WEB
-                Dim jsColInline As String = "window.ebsCurrentColor = " & Str(g_fgColor) & ";"
-                emscripten_run_script(Strptr(jsColInline))
+                Dim webFg As Integer = Iif(g_fgColor = 0 Andalso g_bgColor = 0, 7, g_fgColor)
+                Print "<<EBS_COL:" & Trim(Str(webFg)) & ">>";
                 #EndIf
                 
             Elseif ps->items(i).expr <> 0 Then
@@ -379,9 +381,10 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         Next
         
         #Ifdef WASM_WEB
-        Dim jsColRestore As String = "window.ebsCurrentColor = " & Str(g_fgColor) & ";"
-        emscripten_run_script(Strptr(jsColRestore))
+        Dim webFg As Integer = Iif(g_fgColor = 0 Andalso g_bgColor = 0, 7, g_fgColor)
+        Print "<<EBS_COL:" & Trim(Str(webFg)) & ">>";
         #EndIf
+        
         If Not ps->noNewline Then Print
         
     Case 1 ' INPUT / LINE INPUT (teclado o fichero #n)
@@ -649,7 +652,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 arr->strData[linearIdx] = aval->strVal
             Else
                 If Not aval->isNum Then Print "Type mismatch: "; aname: g_currStmt = 99999999: Return True
-                arr->numData[linearIdx] = aval->numVal
+                arraySetNumElem_(arr, linearIdx, aval->numVal, encodeValueForVars_(aval), (aval->isComplex Or aval->isRational))
             End If
         Else
             If targetIsStr Then
@@ -660,6 +663,10 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 mapPut_(g_vars, aname, aval->strVal)
             Else
                 If Not aval->isNum Then
+                    If Left(aval->strVal, 5) = "__FN:" Then
+                        mapPut_(g_vars, aname, aval->strVal)
+                        Return False
+                    End If
                     Print "Type mismatch: cannot assign string to numeric variable "; aname
                     g_currStmt = 99999999: Return True
                 End If
@@ -800,7 +807,8 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                     If arr->isStr Then
                         mapPut_(g_vars, varName, arr->strData[idx])
                     Else
-                        mapPut_(g_vars, varName, Trim(Str(arr->numData[idx])))
+                        Dim elemStr As String = Iif(arr->strData <> 0, arr->strData[idx], Trim(Str(arr->numData[idx])))
+                        mapPut_(g_vars, varName, elemStr)
                     End If
                 End If
                 g_currStmt = forStack(forTop).returnStmt
@@ -943,7 +951,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                             Print "Type mismatch in DIM initializer for "; arrName
                             g_currStmt = 99999999: Return True
                         End If
-                        arr->numData[k] = v->numVal
+                        arraySetNumElem_(arr, k, v->numVal, encodeValueForVars_(v), (v->isComplex Or v->isRational))
                     End If
                 Next
             End If
@@ -1066,7 +1074,8 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         If arr->isStr Then
             mapPut_(g_vars, Trim(fis->varName), arr->strData[0])
         Else
-            mapPut_(g_vars, Trim(fis->varName), Trim(Str(arr->numData[0])))
+            Dim firstStr As String = Iif(arr->strData <> 0, arr->strData[0], Trim(Str(arr->numData[0])))
+            mapPut_(g_vars, Trim(fis->varName), firstStr)
         End If
         
         forTop += 1
@@ -1116,6 +1125,13 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         Next
         
     Case 26 ' CONTINUE / CYCLE [n]
+        /' Cómo funciona continue/cycle: 
+        ' Si estás en el bucle más interno (levels = 1), simplemente salta a 
+        ' loopStack(loopTop).endStmt (el NEXT o WEND correspondiente), que se 
+        ' encarga automáticamente de incrementar el contador y evaluar la 
+        ' siguiente vuelta. Si indicas levels > 1 (ej. continue 2), desapila 
+        ' los bucles interiores y salta al NEXT/WEND del bucle exterio
+        '/
         Dim cs As ContinueStmt Ptr = Cast(ContinueStmt Ptr, stmt)
         Dim levels As Integer = Iif(cs->levelsExpr <> 0, Int(evaluate(cs->levelsExpr)->numVal), 1)
         If levels < 1 Then Print "Invalid CONTINUE level: "; levels: g_currStmt = 99999999: Return True
@@ -1157,6 +1173,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         End If
         If Not condOk Then
             If alreadyOnStack Then loopTop -= 1
+            'g_currStmt = dStmt->loopPos
             g_currStmt = dStmt->loopPos + 1
             Return True ''
         Else
@@ -1169,6 +1186,8 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         
     Case 29 ' LOOP [WHILE/UNTIL cond]
         Dim lStmt As LoopStmt Ptr = Cast(LoopStmt Ptr, stmt)
+        'Dim dPos As Integer = lStmt->doPos
+        'Dim ds As DoStmt Ptr = Cast(DoStmt Ptr, (g_stmts->stmts)[dPos])
         Dim keepLooping As Boolean = True
         ' 1. Comprobar condición al final (LOOP WHILE / LOOP UNTIL)
         If lStmt->condType = 1 Then 
@@ -1177,6 +1196,8 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             keepLooping = Not evalCondition(lStmt->condition)
         End If
         ' 2. Comprobar también condición al inicio si la tenía (DO WHILE / DO UNTIL)
+        'If keepLooping Andalso ds->condType = 1 Then keepLooping = evalCondition(ds->condition)
+        'If keepLooping Andalso ds->condType = 2 Then keepLooping = Not evalCondition(ds->condition)
         If keepLooping Then
             g_currStmt = lStmt->doPos
             Return True
@@ -1200,7 +1221,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Print "Array not found: "; ls->arrName
             g_currStmt = 99999999: Return True
         End If
-        If ls->opMode <> 4 And arr->dims <> 1 Then
+        If ls->opMode <> 4 And ls->opMode <> 8 And arr->dims <> 1 Then
             Print "Operation only supports 1D arrays: "; ls->arrName
             g_currStmt = 99999999: Return True
         End If
@@ -1209,10 +1230,10 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         Case 0 ' PUSH / APPEND
             Dim v As ValueT Ptr = evaluate(ls->arg1Expr)
             If arr->isStr = v->isNum Then Print "Type mismatch in PUSH": g_currStmt = 99999999: Return True
-            arrayInsertAt_(arr, arr->upperBound + 1, v->numVal, v->strVal)
+            arrayInsertAt_(arr, arr->upperBound + 1, v->numVal, v->strVal, Iif(v->isComplex Or v->isRational, encodeValueForVars_(v), ""))
             
         Case 1 ' POP [var]
-            Dim lastIdx As Integer = arr->upperBound
+            Dim lastIdx As Integer = arr->upperBound - arr->lowerBound
             If lastIdx < 0 Then
                 Print "Cannot POP from empty array: "; ls->arrName
                 g_currStmt = 99999999: Return True
@@ -1221,17 +1242,18 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 If arr->isStr Then
                     mapPut_(g_vars, ls->targetVar, arr->strData[lastIdx])
                 Else
-                    mapPut_(g_vars, ls->targetVar, Trim(Str(arr->numData[lastIdx])))
+                    Dim elemStr As String = Iif(arr->strData <> 0, arr->strData[lastIdx], Trim(Str(arr->numData[lastIdx])))
+                    mapPut_(g_vars, ls->targetVar, elemStr)
                 End If
             End If
-            arrayDeleteAt_(arr, lastIdx)
+            arrayDeleteAt_(arr, arr->upperBound)
             
         Case 2 ' INSERT array, idx, val
             Dim idx As Integer = Int(evaluate(ls->arg1Expr)->numVal)
             Dim v As ValueT Ptr = evaluate(ls->arg2Expr)
             If idx < 0 Or idx > arr->upperBound + 1 Then Print "Subscript out of range in INSERT": g_currStmt = 99999999: Return True
             If arr->isStr = v->isNum Then Print "Type mismatch in INSERT": g_currStmt = 99999999: Return True
-            arrayInsertAt_(arr, idx, v->numVal, v->strVal)
+            arrayInsertAt_(arr, idx, v->numVal, v->strVal, Iif(v->isComplex Or v->isRational, encodeValueForVars_(v), ""))
             
         Case 3 ' DELETE array, idx
             Dim idx As Integer = Int(evaluate(ls->arg1Expr)->numVal)
@@ -1298,6 +1320,101 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 If arr->isStr Then Swap arr->strData[i], arr->strData[j] Else Swap arr->numData[i], arr->numData[j]
                 i += 1: j -= 1
             Wend
+            
+        Case 6 ' UNSHIFT lista, valor (inserta al inicio)
+            Dim v As ValueT Ptr = evaluate(ls->arg1Expr)
+            If arr->isStr = v->isNum Then Print "Type mismatch in UNSHIFT": g_currStmt = 99999999: Return True
+            arrayInsertAt_(arr, arr->lowerBound, v->numVal, v->strVal, Iif(v->isComplex Or v->isRational, encodeValueForVars_(v), ""))
+            
+        Case 7 ' SHIFT lista [, var] (extrae del inicio)
+            Dim cntElems As Integer = arr->upperBound - arr->lowerBound + 1
+            If cntElems <= 0 Then
+                Print "Cannot SHIFT from empty array: "; ls->arrName
+                g_currStmt = 99999999: Return True
+            End If
+            If Len(ls->targetVar) > 0 Then
+                If arr->isStr Then
+                    mapPut_(g_vars, ls->targetVar, arr->strData[0])
+                Else
+                    Dim elemStr As String = Iif(arr->strData <> 0, arr->strData[0], Trim(Str(arr->numData[0])))
+                    mapPut_(g_vars, ls->targetVar, elemStr)
+                End If
+            End If
+            arrayDeleteAt_(arr, arr->lowerBound)
+            
+        Case 8 ' UNIQUE origen(), destino()
+            If Not arrayUnique_(g_arrays, ls->arrName, ls->targetVar) Then
+                g_currStmt = 99999999: Return True
+            End If
+            
+        Case 9 ' MAP origen(), fn, destino()
+            Dim fnVal As ValueT Ptr = evaluate(ls->arg1Expr)
+            Dim tot As Integer = arr->upperBound - arr->lowerBound + 1
+            If tot <= 0 Then
+                arrayCreate_(g_arrays, ls->targetVar, 1, 0, -1)
+                Exit Select
+            End If
+            If Not arrayCreate_(g_arrays, ls->targetVar, 1, 0, tot - 1) Then g_currStmt = 99999999: Return True
+            Dim dstArr As ArrayItemT Ptr = arrayFind_(g_arrays, ls->targetVar)
+            For k As Integer = 0 To tot - 1
+                Dim elemV As ValueT
+                elemV.isNum = Not arr->isStr
+                If arr->isStr Then
+                    elemV.strVal = arr->strData[k]
+                Else
+                    elemV.numVal = arr->numData[k]
+                    If arr->strData <> 0 Then
+                        If rDecode_(arr->strData[k], elemV.ratNum, elemV.ratDen) Then elemV.isRational = True
+                        If cDecode_(arr->strData[k], elemV.numVal, elemV.imagVal) Then elemV.isComplex = True
+                    End If
+                End If
+                Dim oneArg(0 To 0) As ValueT Ptr = { @elemV }
+                Dim outV As ValueT Ptr = evalFuncRef_(fnVal->strVal, @oneArg(0), 1)
+                If outV <> 0 Then
+                    If dstArr->isStr Then
+                        dstArr->strData[k] = Iif(outV->isNum, encodeValueForVars_(outV), outV->strVal)
+                    Else
+                        arraySetNumElem_(dstArr, k, outV->numVal, encodeValueForVars_(outV), (outV->isComplex Or outV->isRational))
+                    End If
+                    outV->strVal = ""
+                    Deallocate(outV)
+                End If
+            Next
+            
+        Case 10 ' FILTER origen(), pred_fn, destino()
+            Dim fnVal As ValueT Ptr = evaluate(ls->arg1Expr)
+            Dim tot As Integer = arr->upperBound - arr->lowerBound + 1
+            arrayCreate_(g_arrays, ls->targetVar, 1, 0, -1)
+            Dim dstArr As ArrayItemT Ptr = arrayFind_(g_arrays, ls->targetVar)
+            For k As Integer = 0 To tot - 1
+                Dim elemV As ValueT
+                elemV.isNum = Not arr->isStr
+                If arr->isStr Then
+                    elemV.strVal = arr->strData[k]
+                Else
+                    elemV.numVal = arr->numData[k]
+                    If arr->strData <> 0 Then
+                        If rDecode_(arr->strData[k], elemV.ratNum, elemV.ratDen) Then elemV.isRational = True
+                        If cDecode_(arr->strData[k], elemV.numVal, elemV.imagVal) Then elemV.isComplex = True
+                    End If
+                End If
+                Dim oneArg(0 To 0) As ValueT Ptr = { @elemV }
+                Dim keepV As ValueT Ptr = evalFuncRef_(fnVal->strVal, @oneArg(0), 1)
+                Dim keepIt As Boolean = (keepV <> 0 Andalso keepV->isNum Andalso keepV->numVal <> 0)
+                If keepV <> 0 Then
+                    keepV->strVal = ""
+                    Deallocate(keepV)
+                End If
+                
+                If keepIt Then
+                    If dstArr->isStr Then
+                        arrayInsertAt_(dstArr, dstArr->upperBound + 1, 0, elemV.strVal)
+                    Else
+                        arrayInsertAt_(dstArr, dstArr->upperBound + 1, elemV.numVal, "", Iif(elemV.isComplex Or elemV.isRational, encodeValueForVars_(@elemV), ""))
+                    End If
+                End If
+            Next
+            
         End Select
         
     Case 36 ' INC / DEC
@@ -1366,9 +1483,10 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Color g_fgColor
         End If
         #Ifdef WASM_WEB
-        Dim jsCol As String = "window.ebsCurrentColor = " & Str(g_fgColor) & ";"
-        emscripten_run_script(Strptr(jsCol))
+        Dim webFg As Integer = Iif(g_fgColor = 0 Andalso g_bgColor = 0, 7, g_fgColor)
+        Print "<<EBS_COL:" & Trim(Str(webFg)) & ">>";
         #EndIf
+        
         
     Case 42 ' BEEP / BELL
         #Ifdef WASM_WEB
@@ -1592,6 +1710,14 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             If Not dictKeysToArray_(g_dicts, ds->dictName, ds->arrName) Then
                 g_currStmt = 99999999: Return True
             End If
+        Case 5 ' DVALS d, arr()  |  DVALS$ d, arr$()
+            If Not dictValsToArray_(g_dicts, ds->dictName, ds->arrName) Then
+                g_currStmt = 99999999: Return True
+            End If
+        Case 6 ' DMERGE dst, src
+            If Not dictMerge_(g_dicts, ds->dictName, ds->arrName) Then
+                g_currStmt = 99999999: Return True
+            End If
         End Select
         
     Case 50 ' OPEN archivo$ FOR modo AS #n
@@ -1753,6 +1879,25 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         Dim dts As DimTypeStmt Ptr = Cast(DimTypeStmt Ptr, stmt)
         If Left(dts->typeName, 7) = "__prim_" Then
             Dim pType As String = Mid(dts->typeName, 8)
+            If dts->isArray Then
+                Dim lb1 As Integer = Iif(dts->lbExpr <> 0, Int(evaluate(dts->lbExpr)->numVal), 0)
+                Dim ub1 As Integer = Iif(dts->ubExpr <> 0, Int(evaluate(dts->ubExpr)->numVal), -1)
+                Dim dims As Integer = Iif(dts->ubExpr2 <> 0, 2, 1)
+                Dim lb2 As Integer = Iif(dts->lbExpr2 <> 0, Int(evaluate(dts->lbExpr2)->numVal), 0)
+                Dim ub2 As Integer = Iif(dts->ubExpr2 <> 0, Int(evaluate(dts->ubExpr2)->numVal), 0)
+                arrayCreate_(g_arrays, dts->varName, dims, lb1, ub1, lb2, ub2)
+                Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, dts->varName)
+                Dim defCode As String = Iif(pType = "complex", cEncode_(0, 0), rEncode_(0, 1))
+                If arr <> 0 Andalso ub1 >= lb1 Then
+                    Dim d1 As Integer = ub1 - lb1 + 1
+                    Dim d2 As Integer = Iif(dims = 2, ub2 - lb2 + 1, 1)
+                    For k As Integer = 0 To d1 * d2 - 1
+                        arraySetNumElem_(arr, k, 0, defCode, True)
+                    Next
+                End If
+                Return False
+            End If
+            
             If pType = "string" Then
                 mapPut_(g_strVars, Lcase(dts->varName), "1")
                 mapPut_(g_vars, dts->varName, "")
@@ -2067,3 +2212,75 @@ If Len(Command(1)) > 0 Andalso Not g_BatchMode Then
     #EndIf
 End If
 #EndIf
+
+
+/' ¿Tengo arrays de arrays? Actualmente no de forma directa (a(i)(j)), pero sí tienes:
+1. Arrays multidimensionales 2D (Dim m(filas, cols)): Cubren matrices y tablas rectangulares (m(i, j)).
+2. Arrays irregulares (jagged arrays) mediante split / join$ o diccionarios (DICT): Puedes guardar filas serializadas en un array 1D de cadenas (fila$(0) = "10,20,30", fila$(1) = "40,50") o en un diccionario usando claves compuestas (dset d, "0:1", 20), aunque el acceso sintáctico a(i)(j) nativo no existe aún en el parser.
+'/
+/'
+En tu código BASIC (Type con Double): Si colocas los campos As Double al principio de cada Type (VALUET, COMPLEXEXPR, RATIONALEXPR, NUMBEREXPR, FORSTATET, DATAITEMT), o añades Field = 4 (Type VALUET Field = 4), el tamaño será idéntico en todas las arquitecturas (x86, ARM, PowerPC y m68k).
+'/
+/' Resumen de todo lo conseguido hasta es>BASIC v0.8.1:
+'• Núcleo estructurado y clásico: GOTO, GOSUB/RETURN, IF/ELSEIF/ELSE/END IF, 
+'  FOR/NEXT, FOR...IN, WHILE/WEND, DO/LOOP, SELECT CASE, BREAK/CONTINUE multinivel,
+'  DATA/READ/RESTORE, TYPE ... END TYPE (con copia completa de registros y arrays 
+'  de estructuras) y SUB/FUNCTION con ámbito LOCAL y recursividad.
+'• Tipos avanzados y matemáticas: Booleanos, enteros/flotantes, racionales exactos
+'  (1/3r), complejos (3+4i), matrices y álgebra lineal (LU, QR, INV, SOLVE, DET, 
+'  MAT PRINT), listas dinámicas y diccionarios (DICT).
+'• Multiplataforma real: Windows (32/64 bits), Linux (x86_64/ARM), 
+'  FreeBSD/OpenBSD/NetBSD, Haiku, macOS, MS-DOS/FreeDOS y WebAssembly (WASM)
+'  en el navegador.
+'/
+
+'Automatizar la subida de releases a GitHub mediante gh release create desde el mismo .bat
+'Publicar la release v0.8.4 en GitHub o preparar un anuncio de lanzamiento
+
+
+' Operadores a nivel de bits
+' mejora para 0.8.4: COMPLEJOS: futura mejora del motor añadir imagData en ArrayItemT si alguna vez quieres soportar arrays de complejos 
+' Arrays de complejos
+'1. Funciones de primera clase (@func, CALLFUNC, MAP, FILTER, REDUCE, LAMBDA)
+' Tortuga gráfica (Turtle Graphics)
+'2. Acceso a bases de datos SQLite (DBOPEN, DBEXEC, DBQUERY, DBROW, DBCOL$)
+' ampliación futura (como módulos opcionales de SQLite o sockets de red)
+' Comunicaciones de red (Sockets TCP / UDP)
+'3. Motor simbólico básico (DERIV$, SIMPLIFY$, EVALEXPR)
+'4. Programación lógica (hechos, reglas y unificación estilo mini-Prolog)
+
+/'
+
+_____                _    _
+|  ___| __ __ _ _ __ | | _(_) ___
+| |_ | '__/ _` | '_ \| |/ / |/ _ \
+|  _|| | | (_| | | | |   <| |  __/
+|_|  |_|  \__,_|_| |_|_|\_\_|\___|
+
+Frankie v1.22.4 Interactive REPL
+Type 'exit' or Ctrl+D to quit, 'help' for commands.
+
+fk> help
+
+REPL Commands:
+Exit / quit       Exit the REPL
+Clear             Clear all Defined variables And functions
+vars              Show all currently Defined variables
+load <file.fk>    Load And Run a .fk file into This session
+help              Show This message
+help <Function>   Show documentation For a stdlib Or user Function
+
+Tips:
+- Expressions echo their result, And `_` holds the last result
+- Arrow keys, history search (Ctrl+R), And Line editing are supported
+- History Is saved To ~/.frankie_history across sessions
+- Multi-Line blocks are recalled As a Single history entry
+- Use 'p expr' to debug-print with type info
+- All stdlib functions are available (sum, mean, regex, etc.)
+- .env Is auto-loaded at startup (Access via env("KEY"))
+
+fk>
+'/
+
+' actualicemos la documentación de index.html, README.md y app.js
+' referencia.html, BASIC_MANUAL.TXT y changelog.log

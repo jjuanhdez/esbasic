@@ -58,14 +58,14 @@ p_ultima  = rinstr(limpio$, "BASIC")
 
 print "trim$            : ["; limpio$; "]"
 print "ltrim$ / rtrim$  : ["; ltrim$("  hola  "); "] / ["; rtrim$("  hola  "); "]"
-print "ucase$ / lcase$  : "; ucase$("ed>Basic"); " / "; lcase$("ES>BASIC")
+print "ucase$ / lcase$  : "; ucase$("es>Basic"); " / "; lcase$("ES>BASIC")
 print "instr 1a / 2a    : "; p_primera; " / "; p_segunda; " | rinstr (ultima): "; p_ultima
 print "replace$ global  : "; replace$("uno-dos-uno-tres", "uno", "1")
 
 if limpio$ <> "Aprender BASIC es muy divertido y BASIC es educativo" or p_primera <> 10 or p_segunda <> 35 or p_ultima <> 35 then
     print color(lightred); "  [!] ERROR en trim$, instr o rinstr"; color(white) : errores = errores + 1
 end if
-if replace$("uno-dos-uno-tres", "uno", "1") <> "1-dos-1-tres" or ucase$("ed>Basic") <> "ES>BASIC" then
+if replace$("uno-dos-uno-tres", "uno", "1") <> "1-dos-1-tres" or ucase$("es>Basic") <> "ES>BASIC" then
     print color(lightred); "  [!] ERROR en replace$, ucase$ o lcase$"; color(white) : errores = errores + 1
 end if
 print
@@ -145,4 +145,5 @@ end if
 print color(lightcyan); string$(68, "="); color(white, black)
 
 beep
+if errores > 0 then system 1
 end

@@ -226,8 +226,47 @@ print "   lambda1 = "; round(vals(0), 6); " | lambda2 = "; round(vals(1), 6); " 
 ok = mxcholesky(S(), L())
 print "3. Factor triangular inferior de Cholesky (MXCHOLESKY):"
 mxprint L, "0.0000"
-end`
+end`,
 
+  functional_bitwise: `' Demo 11: Programacion Funcional, Arrays Complejos y Bitwise (v0.9.0)
+print "=== NOVEDADES DE ES>BASIC v0.9.0 ==="
+
+' 1. Programacion Funcional: @func, LAMBDA, CALLFUNC, MAP, FILTER y REDUCE
+function esPrimo(n)
+    local k
+    if n < 2 then return 0
+    for k = 2 to int(sqr(n))
+        if n mod k = 0 then return 0
+    next
+    return 1
+end function
+
+dim nums() = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
+filter nums(), @esPrimo, primos()
+map primos(), lambda(p) -> p * p, primos_cuad()
+suma_cuad = reduce(primos_cuad(), lambda(acc, v) -> acc + v, 0)
+
+print "1. Primos (FILTER @esPrimo) : "; join$(primos(), ", ")
+print "   Cuadrados (MAP LAMBDA)   : "; join$(primos_cuad(), ", ")
+print "   Suma total (REDUCE)      : "; suma_cuad
+print
+
+' 2. Arrays de Complejos y Racionales Exactos
+dim fasores(1) as complex
+fasores(0) = rect(10, 0)
+fasores(1) = rect(10, pi / 3)
+print "2. Suma fasorial en array COMPLEX: "; (fasores(0) + fasores(1))
+print "   Aproximacion PI (tol 0.01)    : "; rat(pi, 0.01); " | mod exacto: "; rmod(5/2r, 1r)
+print
+
+' 3. Operaciones a nivel de bits (64-bit Bitwise)
+mascara = 0
+mascara = bitset(mascara, 1)
+mascara = bitset(mascara, 4)
+mascara = bitset(mascara, 7)
+print "3. Mascara binaria : "; bin$(mascara, 8); " (decimal: "; mascara; ", bits activos: "; popcount(mascara); ")"
+print "   Desplazamientos : 1 << 5 = "; (1 << 5); " | 128 >> 3 = "; (128 >> 3)
+end`,
 };
 
 const MANUAL_HTML = `
@@ -289,30 +328,54 @@ data 100, 200, "Listo"</pre>
         <li><b>Colecciones:</b> Arrays 1D/2D (<code>dim</code>, <code>redim preserve</code>, <code>push</code>, <code>pop</code>, <code>sort</code>) y Diccionarios (<code>dict</code>, <code>dset</code>, <code>dget$</code>, <code>keyexists</code>).</li>
       </ul>
     </div>
+	
+	<div class="manual-block">
+      <h3>5. Referencia R&aacute;pida de Funciones Integradas</h3>
+      <ul>
+        <li><b>Racionales y Complejos:</b> <code>1/3r</code>, <code>rat(a,b)</code>, <code>rat(x, tol)</code>, <code>rmod()</code>, <code>num()</code>, <code>den()</code>, <code>3+4i</code>, <code>cabs()</code>, <code>carg()</code>, <code>cexp()</code>, <code>csin()</code>, <code>csqrt()</code>, <code>as complex</code>, <code>as rational</code>.</li>
+        <li><b>Matrices (MX*):</b> <code>mxdim()</code>, <code>mxzeros()</code>, <code>mxid()</code>, <code>mxones()</code>, <code>mxlinspace()</code>, <code>mxvander()</code>, <code>mxreshape()</code>, <code>mxsym()</code>, <code>mxprod()</code>, <code>mxpow()</code>, <code>mxouter()</code>, <code>mxinv()</code>, <code>mxdet()</code>, <code>mxsolve()</code>, <code>mxlu()</code>, <code>mxqr()</code>, <code>mxcholesky()</code>, <code>mxjacobi()</code>, <code>mxprint()</code>, <code>mat print</code>.</li>
+        <li><b>Cadenas:</b> <code>left$()</code>, <code>right$()</code>, <code>mid$()</code> (lectura y mutaci&oacute;n directa), <code>instr()</code>, <code>rinstr()</code>, <code>split</code>, <code>join$()</code>, <code>replace$()</code>, <code>format$()</code>.</li>
+        <li><b>Colecciones y Dict:</b> Arrays 1D/2D (<code>dim</code>, <code>redim preserve</code>, <code>push</code>, <code>pop</code>, <code>unshift</code>, <code>shift</code>, <code>sort</code>, <code>unique</code>, <code>count()</code>) y Diccionarios (<code>dict</code>, <code>dset</code>, <code>dget$</code>, <code>dvals</code>, <code>dmerge</code>, <code>keyexists</code>).</li>
+        <li><b>Funcional y Bits:</b> <code>@func</code>, <code>lambda(x) -&gt; expr</code>, <code>callfunc()</code>, <code>map</code>, <code>filter</code>, <code>reduce()</code>, <code>shl/&lt;&lt;</code>, <code>shr/&gt;&gt;</code>, <code>band</code>, <code>bor</code>, <code>bxor</code>, <code>bnot</code>, <code>bitget()</code>, <code>bitset()</code>, <code>bitclear()</code>, <code>bittoggle()</code>, <code>popcount()</code>.</li>
+      </ul>
+    </div>
+
   </div>
 `;
 
 const QB_COLORS = [
-  '#000000', '#0000AA', '#00AA00', '#00AAAA',
-  '#AA0000', '#AA00AA', '#AA5500', '#CCCCCC',
-  '#555555', '#5555FF', '#55FF55', '#55FFFF',
-  '#FF5555', '#FF55FF', '#FFFF55', '#FFFFFF'
+  "#000000",
+  "#0000AA",
+  "#00AA00",
+  "#00AAAA",
+  "#AA0000",
+  "#AA00AA",
+  "#AA5500",
+  "#CCCCCC",
+  "#555555",
+  "#5555FF",
+  "#55FF55",
+  "#55FFFF",
+  "#FF5555",
+  "#FF55FF",
+  "#FFFF55",
+  "#FFFFFF",
 ];
 
 window.ebsCurrentColor = 7;
-window.ebsPendingKey = '';
+window.ebsPendingKey = "";
 window.ebsAudioCtx = null;
 
 window.ebsPlayTone = function(freq, durationMs) {
   try {
     if (!window.ebsAudioCtx) {
-      window.ebsAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      window.ebsAudioCtx = new(window.AudioContext || window.webkitAudioContext)();
     }
     const ctx = window.ebsAudioCtx;
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === "suspended") ctx.resume();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'square';
+    osc.type = "square";
     osc.frequency.setValueAtTime(freq, ctx.currentTime);
     gain.gain.setValueAtTime(0.08, ctx.currentTime);
     osc.connect(gain);
@@ -322,16 +385,16 @@ window.ebsPlayTone = function(freq, durationMs) {
   } catch (e) {}
 };
 
-const consoleEl = document.getElementById('console');
-const statusEl  = document.getElementById('status');
-const btnRun    = document.getElementById('btnRun');
-const editorEl  = document.getElementById('editor');
+const consoleEl = document.getElementById("console");
+const statusEl = document.getElementById("status");
+const btnRun = document.getElementById("btnRun");
+const editorEl = document.getElementById("editor");
 
 editorEl.value = EXAMPLES.math;
 
 const urlParams = new URLSearchParams(window.location.search);
-if (urlParams.has('code')) {
-  editorEl.value = urlParams.get('code');
+if (urlParams.has("code")) {
+  editorEl.value = urlParams.get("code");
 }
 
 function loadExample(key) {
@@ -339,99 +402,144 @@ function loadExample(key) {
 }
 
 function escapeHtml(str) {
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 async function openDocModal(type) {
-  const modal = document.getElementById('docModal');
-  const titleEl = document.getElementById('modalTitle');
-  const bodyEl = document.getElementById('modalBody');
+  const modal = document.getElementById("docModal");
+  const titleEl = document.getElementById("modalTitle");
+  const bodyEl = document.getElementById("modalBody");
 
-  if (type === 'manual') {
-    titleEl.textContent = 'Manual R\u00e1pido de es>BASIC v0.8.4';
+  if (type === "manual") {
+    titleEl.textContent = "Manual R\u00e1pido de es>BASIC v0.9.0";
     bodyEl.innerHTML = MANUAL_HTML;
-    modal.style.display = 'flex';
-    const searchInput = document.getElementById('manualSearch');
+    modal.style.display = "flex";
+    const searchInput = document.getElementById("manualSearch");
     if (searchInput) searchInput.focus();
     return;
   }
 
-  titleEl.textContent = 'Gram\u00e1tica Formal (ebnf.md)';
-  bodyEl.innerHTML = '<p>Cargando ebnf.md...</p>';
-  modal.style.display = 'flex';
+  titleEl.textContent = "Gram\u00e1tica Formal (ebnf.md)";
+  bodyEl.innerHTML = "<p>Cargando ebnf.md...</p>";
+  modal.style.display = "flex";
 
   try {
-    const resp = await fetch('ebnf.md');
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const resp = await fetch("ebnf.md");
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
     const text = await resp.text();
-    bodyEl.innerHTML = '<pre>' + escapeHtml(text) + '</pre>';
+    bodyEl.innerHTML = "<pre>" + escapeHtml(text) + "</pre>";
   } catch (err) {
-    bodyEl.innerHTML = '<p>No se pudo cargar <code>ebnf.md</code> en modo local (abre la web mediante un servidor HTTP local como <code>python -m http.server</code>).</p>';
+    bodyEl.innerHTML =
+      "<p>No se pudo cargar <code>ebnf.md</code> en modo local (abre la web mediante un servidor HTTP local como <code>python -m http.server</code>).</p>";
   }
 }
 
 function closeDocModal() {
-  document.getElementById('docModal').style.display = 'none';
+  document.getElementById("docModal").style.display = "none";
 }
 
 function clearConsole() {
-  consoleEl.innerHTML = '';
+  consoleEl.innerHTML = "";
   window.ebsCurrentColor = 7;
+  lineSpans = [];
+  curSpanColor = null;
+  curSpanText = "";
+  curSpanBytes = [];
 }
 
 function appendOutput(text, isErr) {
-  const span = document.createElement('span');
-  span.style.color = isErr ? '#ff5555' : (QB_COLORS[window.ebsCurrentColor] || '#cccccc');
-  span.textContent = text + '\n';
-  consoleEl.appendChild(span);
+  if (isErr) {
+    const span = document.createElement("span");
+    span.style.color = "#ff5555";
+    span.textContent = text + "\n";
+    consoleEl.appendChild(span);
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+    return;
+  }
+
+  const parts = String(text).split(/<<EBS_COL:(\d+)>>/);
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 2 === 1) {
+      window.ebsCurrentColor = parseInt(parts[i], 10) & 15;
+    } else if (parts[i].length > 0) {
+      const span = document.createElement("span");
+      span.style.color = QB_COLORS[window.ebsCurrentColor] || "#cccccc";
+      span.textContent = parts[i];
+      consoleEl.appendChild(span);
+    }
+  }
+  consoleEl.appendChild(document.createTextNode("\n"));
   consoleEl.scrollTop = consoleEl.scrollHeight;
 }
 
 let wasmModule = null;
+let lineSpans = [];
+let curSpanColor = null;
+let curSpanText = "";
+const utf8Dec = new TextDecoder("utf-8");
+let curSpanBytes = [];
 
-const initWasmModule = typeof createEsBasicModule === 'function'
-  ? createEsBasicModule
-  : (typeof createEdBasicModule === 'function' ? createEdBasicModule : null);
+const commitSpan = () => {
+  if (curSpanBytes.length > 0) {
+    lineSpans.push({
+      color: curSpanColor,
+      text: utf8Dec.decode(new Uint8Array(curSpanBytes)),
+    });
+    curSpanBytes = [];
+  }
+};
+
+const initWasmModule =
+  typeof createEsBasicModule === "function"
+    ? createEsBasicModule
+    : typeof createEdBasicModule === "function"
+      ? createEdBasicModule
+      : null;
 
 if (!initWasmModule) {
-  statusEl.textContent = 'Error: JS de WASM no cargado';
-  appendOutput('No se encontró el cargador de WebAssembly (revisa que esbasic.js esté incluido antes de app.js).', true);
+  statusEl.textContent = "Error: JS de WASM no cargado";
+  appendOutput(
+    "No se encontró el cargador de WebAssembly (revisa que esbasic.js esté incluido antes de app.js).",
+    true,
+  );
 } else {
   initWasmModule({
-    locateFile: (path) => path.endsWith('.wasm') ? 'esbasic.wasm?v=0.8.4' : path,
+    locateFile: (path) => (path.endsWith(".wasm") ? "esbasic.wasm?v=0.9.0" : path),
     print: (txt) => appendOutput(txt, false),
-    printErr: (txt) => appendOutput(txt, true)
-  }).then((mod) => {
-    wasmModule = mod;
-    statusEl.textContent = 'WASM Listo';
-    statusEl.classList.remove('loading');
-    btnRun.disabled = false;
-  }).catch((err) => {
-    statusEl.textContent = 'Error cargando WASM';
-    appendOutput('No se pudo inicializar WebAssembly: ' + err, true);
-  });
+    printErr: (txt) => appendOutput(txt, true),
+  })
+    .then((mod) => {
+      wasmModule = mod;
+      statusEl.textContent = "WASM Listo";
+      statusEl.classList.remove("loading");
+      btnRun.disabled = false;
+    })
+    .catch((err) => {
+      statusEl.textContent = "Error cargando WASM";
+      appendOutput("No se pudo inicializar WebAssembly: " + err, true);
+    });
 }
 
 function filterManualModal() {
-  const input = document.getElementById('manualSearch');
-  const clearBtn = document.getElementById('clearManualBtn');
+  const input = document.getElementById("manualSearch");
+  const clearBtn = document.getElementById("clearManualBtn");
   if (!input) return;
 
   const query = input.value.toLowerCase().trim();
-  clearBtn.style.display = query ? 'inline-block' : 'none';
+  clearBtn.style.display = query ? "inline-block" : "none";
 
-  document.querySelectorAll('#manualSections .manual-block').forEach(block => {
-    block.querySelectorAll('code').forEach(c => {
-      c.classList.toggle('match', Boolean(query && c.textContent.toLowerCase().includes(query)));
+  document.querySelectorAll("#manualSections .manual-block").forEach((block) => {
+    block.querySelectorAll("code").forEach((c) => {
+      c.classList.toggle("match", Boolean(query && c.textContent.toLowerCase().includes(query)));
     });
-    block.style.display = (!query || block.textContent.toLowerCase().includes(query)) ? '' : 'none';
+    block.style.display = !query || block.textContent.toLowerCase().includes(query) ? "" : "none";
   });
 }
 
 function clearManualSearch() {
-  const input = document.getElementById('manualSearch');
+  const input = document.getElementById("manualSearch");
   if (!input) return;
-  input.value = '';
+  input.value = "";
   filterManualModal();
   input.focus();
 }
@@ -439,60 +547,64 @@ function clearManualSearch() {
 function runBasic() {
   if (!wasmModule) return;
   clearConsole();
-  window.ebsPendingKey = '';
+  window.ebsPendingKey = "";
   const code = editorEl.value;
-  wasmModule.FS.writeFile('/programa.ebs', code);
+  wasmModule.FS.writeFile("/programa.ebs", code);
 
-  const arg0 = wasmModule.stringToNewUTF8('esbasic');
-  const arg1 = wasmModule.stringToNewUTF8('/programa.ebs');
+  const arg0 = wasmModule.stringToNewUTF8("esbasic");
+  const arg1 = wasmModule.stringToNewUTF8("/programa.ebs");
   const argv = wasmModule._malloc(8);
-  wasmModule.setValue(argv, arg0, 'i32');
-  wasmModule.setValue(argv + 4, arg1, 'i32');
+  wasmModule.setValue(argv, arg0, "i32");
+  wasmModule.setValue(argv + 4, arg1, "i32");
 
   try {
     wasmModule._main(2, argv);
   } catch (e) {
-    if (e && e.name !== 'ExitStatus') {
-      appendOutput('Error WASM: ' + e, true);
+    if (e && e.name !== "ExitStatus") {
+      appendOutput("Error WASM: " + e, true);
     }
   } finally {
-    wasmModule._free(arg0);
-    wasmModule._free(arg1);
-    wasmModule._free(argv);
+    if (typeof wasmModule._free === "function") {
+      wasmModule._free(arg0);
+      wasmModule._free(arg1);
+      wasmModule._free(argv);
+    }
   }
 }
 
-window.addEventListener('keydown', (e) => {
-  // Ejecutar con F5 o Ctrl+Enter desde cualquier parte (incluido el editor)
-  if (e.key === 'F5' || (e.ctrlKey && e.key === 'Enter')) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!btnRun.disabled) runBasic();
-    return;
-  }
-  // Si el foco está en el botón Ejecutar y se pulsa Enter o Espacio
-  if (document.activeElement === btnRun && (e.key === 'Enter' || e.key === ' ')) {
-    e.preventDefault();
-    if (!btnRun.disabled) runBasic();
-    return;
-  }
-  if (e.key === 'Escape') {
-    closeDocModal();
-    return;
-  }
-  if (document.activeElement !== editorEl) {
-    if (e.key.length === 1) window.ebsPendingKey = e.key;
-    else if (e.key === 'Enter') window.ebsPendingKey = '\r';
-    else if (e.key === 'Escape') window.ebsPendingKey = '\x1b';
-  }
-}, { capture: true });
+window.addEventListener(
+  "keydown",
+  (e) => {
+    if (e.key === "F5" || (e.ctrlKey && e.key === "Enter")) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!btnRun.disabled) runBasic();
+      return;
+    }
+    if (document.activeElement === btnRun && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      if (!btnRun.disabled) runBasic();
+      return;
+    }
+    if (e.key === "Escape") {
+      closeDocModal();
+      return;
+    }
+    if (document.activeElement !== editorEl) {
+      if (e.key.length === 1) window.ebsPendingKey = e.key;
+      else if (e.key === "Enter") window.ebsPendingKey = "\r";
+      else if (e.key === "Escape") window.ebsPendingKey = "\x1b";
+    }
+  },
+  { capture: true },
+);
 
-editorEl.addEventListener('keydown', (e) => {
-  if (e.key === 'Tab') {
+editorEl.addEventListener("keydown", (e) => {
+  if (e.key === "Tab") {
     e.preventDefault();
     const start = editorEl.selectionStart;
     const end = editorEl.selectionEnd;
-    editorEl.value = editorEl.value.substring(0, start) + '    ' + editorEl.value.substring(end);
+    editorEl.value = editorEl.value.substring(0, start) + "    " + editorEl.value.substring(end);
     editorEl.selectionStart = editorEl.selectionEnd = start + 4;
   }
 });

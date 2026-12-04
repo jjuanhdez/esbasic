@@ -13,6 +13,7 @@ y procedimientos Sub/Function (g_procs).
 
 #include once "e_types.bi"
 #include once "e_lexer.bi"
+'#include once "e_ration.bi"
 
 ' --- Declaraciones anticipadas ---
 Declare Function expression(p As ParserT Ptr) As Any Ptr
@@ -184,13 +185,16 @@ Function isReservedWord(w As String) As Boolean
         "loop", "until", "goto", "gosub", "return", "print", "input", "line", _
         "let", "dim", "redim", "preserve", "erase", "swap", "inc", "dec", _
         "break", "continue", "cycle", "select", "case", "is", "endselect", "endsel", _
-        "push", "append", "pop", "insert", "delete", "sort", "reverse", "split", _
-        "dict", "dset", "ddel", "keyremove", "dclear", "dkeys", "mat", "mxprint", _
+        "push", "append", "pop", "insert", "delete", "sort", "reverse", _
+        "unshift", "shift", "unique", "split", _
+        "dict", "dset", "ddel", "keyremove", "dclear", "dkeys", "dvals", "dvals$", "dmerge", _
+        "mat", "mxprint", _
         "open", "close", "put", "get", "seek", "kill", "name", "as", "binary", "output", "append", "random", _
         "cls", "clear", "color", "colour", "locate", "at", "inverse", "normal", _
         "beep", "bell", "alert", "sound", "playsound", "sleep", "wait", "pause", "nop", "stop", "system", _
         "data", "read", "restore", "type", "endtype", "exit", "import", _
-        "sub", "endsub", "function", "endfunction", "local", "call", "byval", "byref"
+        "sub", "endsub", "function", "endfunction", "local", "call", "byval", "byref", _
+        "shl", "shr", "band", "bor", "bxor", "bnot", "lambda", "map", "filter"
         ' "label", "playwave" 
         Return True
     Case Else
@@ -211,6 +215,70 @@ End Function
 ' Nivel 10 (máxima precedencia): literales, constantes, variables, arrays, llamadas y (expr)
 Function atomic(p As ParserT Ptr) As Any Ptr
     Dim tok As TokenT Ptr = getToken(p, 0)
+    
+    ' Referencia a función: @nombre (ej. f = @doble o f = @sin)
+    If tok->typ = TK_OPERATOR Andalso tok->txt = "@" Then
+        p->posic += 1
+        If getToken(p, 0)->typ <> TK_WORD Then
+            Print "Expected function name after '@'"
+            If g_parseError < 65535 Then g_parseError += 1
+            Return 0
+        End If
+        Dim fnTarget As String = Lcase(Trim(getToken(p, 0)->txt))
+        p->posic += 1
+        Dim se As StringExpr Ptr = Callocate(Sizeof(StringExpr))
+        se->bbase.typ = 1
+        se->valor = "__FN:" & fnTarget
+        Return se
+    End If
+    
+    ' Expresión anónima LAMBDA(p1, p2, ...) -> expr
+    If tok->typ = TK_WORD Andalso Lcase(Trim(tok->txt)) = "lambda" Then
+        p->posic += 1
+        consume(p, TK_LPAREN)
+        If g_procCnt >= g_procCap Then
+            g_procCap = Iif(g_procCap = 0, 32, g_procCap * 2)
+            Redim Preserve g_procs(0 To g_procCap - 1)
+        End If
+        Dim pIdx As Integer = g_procCnt
+        g_procCnt += 1
+        Dim lName As String = "__lambda_" & Trim(Str(pIdx))
+        g_procs(pIdx).procName = lName
+        g_procs(pIdx).origName = lName
+        g_procs(pIdx).isFunc = True
+        g_procs(pIdx).paramCnt = 0
+        g_procs(pIdx).localLbls = mapNew_()
+        If Not match(p, TK_RPAREN) Then
+            Do
+                If getToken(p, 0)->typ = TK_WORD Andalso g_procs(pIdx).paramCnt < 16 Then
+                    g_procs(pIdx).params(g_procs(pIdx).paramCnt).paramName = Trim(getToken(p, 0)->txt)
+                    g_procs(pIdx).paramCnt += 1
+                    p->posic += 1
+                End If
+                If Not match(p, TK_COMMA) Then Exit Do
+            Loop
+            consume(p, TK_RPAREN)
+        End If
+        If getToken(p, 0)->typ = TK_OPERATOR Andalso (getToken(p, 0)->txt = "->" Or getToken(p, 0)->txt = "=") Then
+            p->posic += 1
+        Else
+            Print "Expected '->' after LAMBDA parameters"
+            If g_parseError < 65535 Then g_parseError += 1
+        End If
+        Dim retS As ReturnStmt Ptr = Callocate(Sizeof(ReturnStmt))
+        retS->bbase.typ = 7
+        retS->retExpr = expression(p)
+        Dim bList As StmtListT Ptr = Callocate(Sizeof(StmtListT))
+        bList->cnt = 1
+        bList->capacity = 2
+        bList->stmts = Callocate(Sizeof(Any Ptr) * 2)
+        bList->stmts[0] = retS
+        g_procs(pIdx).bodyStmts = bList
+        Dim se As StringExpr Ptr = Callocate(Sizeof(StringExpr))
+        se->bbase.typ = 1
+        se->valor = "__FN:" & lName
+        Return se
+    End If
     
     ' Número literal (entero, decimal, racional 1/3r o complejo 3i)
     If tok->typ = TK_NUMBER Then
@@ -356,7 +424,7 @@ Function powerExpr(p As ParserT Ptr) As Any Ptr
     Return izda
 End Function
 
-' Nivel 8: Operadores unarios (+x, -x)
+' Nivel 8: Operadores unarios (+x, -x, bnot x)
 Function unaryExpr(p As ParserT Ptr) As Any Ptr
     Dim tok As TokenT Ptr = getToken(p, 0)
     If tok->typ = TK_OPERATOR Andalso (tok->txt = "+" Or tok->txt = "-") Then
@@ -368,6 +436,9 @@ Function unaryExpr(p As ParserT Ptr) As Any Ptr
         zeroE->bbase.typ = 0
         zeroE->valor = 0
         Return makeBinOp("-", zeroE, operand)
+    Elseif tok->typ = TK_WORD Andalso Lcase(Trim(tok->txt)) = "bnot" Then
+        p->posic += 1
+        Return makeBinOp("bnot", 0, unaryExpr(p))
     End If
     Return powerExpr(p)
 End Function
@@ -406,12 +477,30 @@ Function term(p As ParserT Ptr) As Any Ptr
     Return izda
 End Function
 
+' Nivel 5.5: Desplazamiento de bits (SHL / <<, SHR / >>)
+Function shiftExpr(p As ParserT Ptr) As Any Ptr
+    Dim izda As Any Ptr = term(p)
+    While True
+        Dim tok As TokenT Ptr = getToken(p, 0)
+        Dim lowT As String = Lcase(Trim(tok->txt))
+        If (tok->typ = TK_OPERATOR Andalso (tok->txt = "<<" Or tok->txt = ">>")) Orelse _
+        (tok->typ = TK_WORD Andalso (lowT = "shl" Or lowT = "shr")) Then
+        Dim opName As String = Iif(tok->txt = "<<" Or lowT = "shl", "shl", "shr")
+        p->posic += 1
+        izda = makeBinOp(opName, izda, term(p))
+    Else
+        Exit While
+    End If
+Wend
+Return izda
+End Function
+
 ' Nivel 5: Concatenación explícita de cadenas (&)
 Function concatExpr(p As ParserT Ptr) As Any Ptr
-    Dim izda As Any Ptr = term(p)
+    Dim izda As Any Ptr = shiftExpr(p)
     While getToken(p, 0)->typ = TK_OPERATOR Andalso getToken(p, 0)->txt = "&"
         p->posic += 1
-        izda = makeBinOp("&", izda, term(p))
+        izda = makeBinOp("&", izda, shiftExpr(p))
     Wend
     Return izda
 End Function
@@ -431,12 +520,39 @@ Function comparison(p As ParserT Ptr) As Any Ptr
     Return izda
 End Function
 
+' Nivel 3.8: AND a nivel de bits (BAND)
+Function bandExpr(p As ParserT Ptr) As Any Ptr
+    Dim izda As Any Ptr = comparison(p)
+    While matchWord(p, "band")
+        izda = makeBinOp("band", izda, comparison(p))
+    Wend
+    Return izda
+End Function
+
+' Nivel 3.6: XOR a nivel de bits (BXOR)
+Function bxorExpr(p As ParserT Ptr) As Any Ptr
+    Dim izda As Any Ptr = bandExpr(p)
+    While matchWord(p, "bxor")
+        izda = makeBinOp("bxor", izda, bandExpr(p))
+    Wend
+    Return izda
+End Function
+
+' Nivel 3.4: OR a nivel de bits (BOR)
+Function borExpr(p As ParserT Ptr) As Any Ptr
+    Dim izda As Any Ptr = bxorExpr(p)
+    While matchWord(p, "bor")
+        izda = makeBinOp("bor", izda, bxorExpr(p))
+    Wend
+    Return izda
+End Function
+
 ' Nivel 3: Negación lógica (NOT)
 Function notExpr(p As ParserT Ptr) As Any Ptr
     If matchWord(p, "not") Then
         Return makeBinOp("not", 0, notExpr(p))
     End If
-    Return comparison(p)
+    Return borExpr(p)
 End Function
 
 ' Nivel 2: Conjunción lógica (AND)
@@ -1211,10 +1327,24 @@ Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
                 End If
                 consume(p, TK_RPAREN)
             End If
-            ' Array de estructuras TYPE: DIM arr(n) AS Tipo
+            ' Array de estructuras TYPE: DIM arr(n) AS Tipo | COMPLEX | RATIONAL
+            ' Array tipado: DIM arr(n) AS Tipo | COMPLEX | RATIONAL
             If matchWord(p, "as") Then
                 Dim tName As String = Lcase(Trim(getToken(p, 0)->txt))
                 p->posic += 1
+                If tName = "complex" Or tName = "rational" Then
+                    freeStmt_(stmt)
+                    Dim dts As DimTypeStmt Ptr = Callocate(Sizeof(DimTypeStmt))
+                    dts->bbase.typ = 57
+                    dts->varName = arrName
+                    dts->typeName = "__prim_" & tName
+                    dts->isArray = True
+                    dts->lbExpr = lb1
+                    dts->ubExpr = ub1
+                    dts->lbExpr2 = lb2
+                    dts->ubExpr2 = ub2
+                    Return dts
+                End If
                 If typeFindDef_(tName) < 0 Then
                     Print "Unknown TYPE in DIM: "; tName
                     freeStmt_(stmt): Return 0
@@ -1300,8 +1430,23 @@ Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             If Not match(p, TK_RPAREN) Then stmt->rightIdxExpr = expression(p): consume(p, TK_RPAREN)
         End If
         Return stmt
+    Elseif word = "map" Or word = "filter" Then
+        p->posic += 1
+        If getToken(p, 0)->typ <> TK_WORD Then Print "Expected source array after "; Ucase(word): Return 0
+        Dim stmt As ListOpStmt Ptr = Callocate(Sizeof(ListOpStmt))
+        stmt->bbase.typ = 31
+        stmt->opMode = Iif(word = "map", 9, 10)
+        stmt->arrName = Trim(getToken(p, 0)->txt): p->posic += 1
+        If match(p, TK_LPAREN) Then consume(p, TK_RPAREN)
+        consume(p, TK_COMMA)
+        stmt->arg1Expr = expression(p)
+        consume(p, TK_COMMA)
+        If getToken(p, 0)->typ <> TK_WORD Then Print "Expected destination array in "; Ucase(word): freeStmt_(stmt): Return 0
+        stmt->targetVar = Trim(getToken(p, 0)->txt): p->posic += 1
+        If match(p, TK_LPAREN) Then consume(p, TK_RPAREN)
+        Return stmt
         
-    Elseif word = "push" Or word = "append" Or word = "pop" Or word = "insert" Or word = "delete" Or word = "sort" Or word = "reverse" Then
+    Elseif word = "push" Or word = "append" Or word = "pop" Or word = "unshift" Or word = "shift" Or word = "insert" Or word = "delete" Or word = "sort" Or word = "reverse" Or word = "unique" Then
         p->posic += 1
         If getToken(p, 0)->typ <> TK_WORD Then Print "Expected array name": Return 0
         Dim stmt As ListOpStmt Ptr = Callocate(Sizeof(ListOpStmt))
@@ -1323,8 +1468,17 @@ Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
                 If match(p, TK_COMMA) Then stmt->arg3Expr = expression(p)
             End If
         Case "reverse"        : stmt->opMode = 5
+        Case "unshift"        : stmt->opMode = 6 : consume(p, TK_COMMA) : stmt->arg1Expr = expression(p)
+        Case "shift"          : stmt->opMode = 7 : If match(p, TK_COMMA) Then stmt->targetVar = Trim(getToken(p, 0)->txt): p->posic += 1
+        Case "unique"
+            stmt->opMode = 8
+            consume(p, TK_COMMA)
+            If getToken(p, 0)->typ <> TK_WORD Then Print "Expected destination array in UNIQUE": freeStmt_(stmt): Return 0
+            stmt->targetVar = Trim(getToken(p, 0)->txt): p->posic += 1
+            If match(p, TK_LPAREN) Then consume(p, TK_RPAREN)
         End Select
         Return stmt
+        
     Elseif word = "inc" Or word = "dec" Then
         p->posic += 1
         If getToken(p, 0)->typ <> TK_WORD Then Print "Expected variable after INC/DEC": Return 0
@@ -1361,16 +1515,10 @@ Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             If match(p, TK_LPAREN) Then consume(p, TK_RPAREN)
         End If
         Return stmt
-    Elseif word = "dict" Or word = "dset" Or word = "ddel" Or word = "keyremove" Or word = "dclear" Or word = "dkeys" Then
+    Elseif word = "dict" Or word = "dset" Or word = "ddel" Or word = "keyremove" Or word = "dclear" Or word = "dkeys" Or word = "dvals" Or word = "dvals$" Or word = "dmerge" Then
         p->posic += 1
         If getToken(p, 0)->typ <> TK_WORD Then
-            Select Case word
-            Case "dict"              : Print "Expected dictionary name after DICT"
-            Case "dset"              : Print "Expected dictionary name after DSET"
-            Case "ddel", "keyremove" : Print "Expected dictionary name after DDEL"
-            Case "dclear"            : Print "Expected dictionary name after DCLEAR"
-            Case "dkeys"             : Print "Expected dictionary name after DKEYS"
-            End Select
+            Print "Expected dictionary name after "; Ucase(word)
             Return 0
         End If
         Dim stmt As DictStmt Ptr = Callocate(Sizeof(DictStmt))
@@ -1381,13 +1529,26 @@ Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         Case "dset"              : stmt->mode = 1 : consume(p, TK_COMMA) : stmt->keyExpr = expression(p) : consume(p, TK_COMMA) : stmt->valExpr = expression(p)
         Case "ddel", "keyremove" : stmt->mode = 2 : consume(p, TK_COMMA) : stmt->keyExpr = expression(p)
         Case "dclear"            : stmt->mode = 3
-        Case "dkeys"             
-            stmt->mode = 4 
-            consume(p, TK_COMMA) 
+        Case "dkeys"
+            stmt->mode = 4
+            consume(p, TK_COMMA)
             If getToken(p, 0)->typ <> TK_WORD Then Print "Expected destination string array in DKEYS": freeStmt_(stmt): Return 0
             stmt->arrName = Trim(getToken(p, 0)->txt)
-            p->posic += 1 
+            p->posic += 1
             If match(p, TK_LPAREN) Then consume(p, TK_RPAREN)
+        Case "dvals", "dvals$"
+            stmt->mode = 5
+            consume(p, TK_COMMA)
+            If getToken(p, 0)->typ <> TK_WORD Then Print "Expected destination array in "; Ucase(word): freeStmt_(stmt): Return 0
+            stmt->arrName = Trim(getToken(p, 0)->txt)
+            p->posic += 1
+            If match(p, TK_LPAREN) Then consume(p, TK_RPAREN)
+        Case "dmerge"
+            stmt->mode = 6
+            consume(p, TK_COMMA)
+            If getToken(p, 0)->typ <> TK_WORD Then Print "Expected source dictionary in DMERGE": freeStmt_(stmt): Return 0
+            stmt->arrName = Trim(getToken(p, 0)->txt)
+            p->posic += 1
         End Select
         Return stmt
     Elseif (word = "mat" Andalso Lcase(Trim(getToken(p, 1)->txt)) = "print") Or word = "mxprint" Then
@@ -1583,6 +1744,7 @@ Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         End If
         asmt->expr = expression(p)
         Return asmt
+               
     End If
     Return 0
 End Function
@@ -2067,6 +2229,8 @@ Sub freeStmt_(stmt As Any Ptr)
         dts->typeName = ""
         freeExpr_(dts->lbExpr)
         freeExpr_(dts->ubExpr)
+        freeExpr_(dts->lbExpr2)
+        freeExpr_(dts->ubExpr2)
     Case 58 ' CallSubStmt
         Dim css As CallSubStmt Ptr = Cast(CallSubStmt Ptr, stmt)
         css->procName = ""
@@ -2088,6 +2252,8 @@ Sub freeStmt_(stmt As Any Ptr)
         freeExpr_(pgs->idx1Expr)
         freeExpr_(pgs->idx2Expr)
         freeExpr_(pgs->valExpr)
+        
+        
     End Select
     Deallocate(stmt)
 End Sub
@@ -2102,3 +2268,150 @@ Sub freeStmtList_(sl As StmtListT Ptr)
     End If
     Deallocate(sl)
 End Sub
+
+
+
+
+
+
+/'
+• If X = 1 Then FIN (salto clásico a etiqueta).
+• If X = 1 Then Print "OK" y If X = 1 Then A = 10 Else A = 20 (en una línea).
+• Bloques If ... Then / Elseif ... Then / Else / End If (o ENDIF).
+'/
+' Función auxiliar: lee una sentencia directa o varias encadenadas con : 
+' en una misma línea hasta encontrar salto de línea, fin de archivo o else
+/'
+Function parseInlineBranch(p As ParserT Ptr) As Any Ptr
+    Dim firstStmt As Any Ptr = parseSingleStmt(p)
+    If firstStmt = 0 Then Return 0
+    
+    If getToken(p, 0)->typ = TK_COLON Then
+        Dim mStmt As MultiStmt Ptr = Callocate(Sizeof(MultiStmt))
+        mStmt->bbase.typ = 25
+        mStmt->stmts(0) = firstStmt
+        mStmt->stmtCnt = 1
+        
+        While match(p, TK_COLON)
+            Dim tok As TokenT Ptr = getToken(p, 0)
+            If tok->typ = TK_LINE Or tok->typ = TK_EOF Then Exit While
+            If tok->typ = TK_WORD And Lcase(Trim(tok->txt)) = "else" Then Exit While
+            
+            Dim nextIn As Any Ptr = parseSingleStmt(p)
+            If nextIn <> 0 And mStmt->stmtCnt < 32 Then
+                mStmt->stmts(mStmt->stmtCnt) = nextIn
+                mStmt->stmtCnt += 1
+            End If
+        Wend
+        Return mStmt
+    End If
+    
+    Return firstStmt
+End Function
+
+' Nivel 5: División entera () y módulo (MOD)
+Function intDivModExpr(p As ParserT Ptr) As Any Ptr
+    Dim expr As Any Ptr = multiplicativeExpr(p)
+    Do
+        Dim tok As TokenT Ptr = getToken(p, 0)
+        Dim op As String = Lcase(Trim(tok->txt))
+        Dim isDivMod As Boolean = ((tok->typ = TK_OPERATOR) Andalso (op = "\" Or op = "%")) Orelse _
+        ((tok->typ = TK_WORD) Andalso (op = "div" Or op = "mod"))
+        If Not isDivMod Then Exit Do
+        p->posic += 1
+        Dim rightExpr As Any Ptr = multiplicativeExpr(p)
+        Dim node As OpExpr Ptr = Callocate(Sizeof(OpExpr))
+        node->bbase.typ = 3
+        node->izda = expr
+        node->oper = Iif(op = "div", "\", Iif(op = "%", "mod", op))
+        node->dcha = rightExpr
+        expr = node
+    Loop
+    Return expr
+End Function
+
+' Nivel 6: Suma, resta y concatenación
+Function additiveExpr(p As ParserT Ptr) As Any Ptr
+    Dim expr As Any Ptr = intDivModExpr(p)
+    Do
+        Dim tok As TokenT Ptr = getToken(p, 0)
+        If tok->typ <> TK_OPERATOR Then Exit Do
+        Dim op As String = Trim(tok->txt)
+        If op <> "+" And op <> "-" And op <> "&" Then Exit Do
+        p->posic += 1
+        Dim rightExpr As Any Ptr = intDivModExpr(p)
+        Dim node As OpExpr Ptr = Callocate(Sizeof(OpExpr))
+        node->bbase.typ = 3
+        node->izda = expr
+        node->oper = op
+        node->dcha = rightExpr
+        expr = node
+    Loop
+    Return expr
+End Function
+
+' Nivel 7: Comparaciones (=, <, >, <=, >=, <>)
+Function comparisonExpr(p As ParserT Ptr) As Any Ptr
+    Dim expr As Any Ptr = additiveExpr(p)
+    Do
+        Dim tok As TokenT Ptr = getToken(p, 0)
+        If tok->typ <> TK_OPERATOR And tok->typ <> TK_EQUALS Then Exit Do
+        Dim op As String = Trim(tok->txt)
+        If op <> "=" And op <> "<" And op <> ">" And op <> "<=" And op <> ">=" And op <> "<>" Then Exit Do
+        p->posic += 1
+        Dim rightExpr As Any Ptr = additiveExpr(p)
+        Dim node As OpExpr Ptr = Callocate(Sizeof(OpExpr))
+        node->bbase.typ = 3
+        node->izda = expr
+        node->oper = op
+        node->dcha = rightExpr
+        expr = node
+    Loop
+    Return expr
+End Function
+
+
+' Nivel 4: Multiplicación y división en coma flotante 
+Function multiplicativeExpr(p As ParserT Ptr) As Any Ptr
+    Dim expr As Any Ptr = powerExpr(p)
+    Do
+        Dim tok As TokenT Ptr = getToken(p, 0)
+        If tok->typ <> TK_OPERATOR Then Exit Do
+        Dim op As String = Trim(tok->txt)
+        If op <> "*" And op <> "/" Then Exit Do
+        p->posic += 1
+        Dim rightExpr As Any Ptr = powerExpr(p)
+        Dim node As OpExpr Ptr = Callocate(Sizeof(OpExpr))
+        node->bbase.typ = 3
+        node->izda = expr
+        node->oper = op
+        node->dcha = rightExpr
+        expr = node
+    Loop
+    Return expr
+End Function
+
+
+
+
+' --- GESTIÓN DE LISTAS DE SENTENCIAS ---
+Function newStmtList_() As StmtListT Ptr
+    Dim sl As StmtListT Ptr = Callocate(Sizeof(StmtListT))
+    sl->cnt = 0
+    sl->capacity = 64
+    sl->stmts = Callocate(Sizeof(Any Ptr) * sl->capacity)
+    Return sl
+End Function
+
+Sub addStmt(sl As StmtListT Ptr, stmt As Any Ptr)
+    If sl->capacity <= 0 Then
+        sl->capacity = 64
+        sl->stmts = Callocate(Sizeof(Any Ptr) * sl->capacity)
+    Elseif sl->cnt >= sl->capacity Then
+        sl->capacity *= 2
+        sl->stmts = Reallocate(sl->stmts, Sizeof(Any Ptr) * sl->capacity)
+    End If
+    (sl->stmts)[sl->cnt] = stmt
+    sl->cnt += 1
+End Sub
+'/

@@ -162,4 +162,5 @@ end if
 print color(lightcyan); string$(66, "="); color(white, black)
 
 beep
+if errores > 0 then system 1
 end

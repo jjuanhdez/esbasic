@@ -1,15 +1,15 @@
 @database "esBASIC.guide"
-@$VER: esBASIC.guide 0.8.4 (04.12.2026)
+@$VER: esBASIC.guide 0.9.0 (05.12.2026)
 @author "J.Juan Hdez."
 (c) "2026 The es>BASIC Development Team - Licencia MIT"
 @wordwrap
 
-@node "Main" "es>BASIC v0.8.4 - Manual de Referencia"
-@{b}es>BASIC v0.8.4 - Educative & Scientific BASIC@{ub}
+@node "Main" "es>BASIC v0.9.0 - Manual de Referencia"
+@{b}es>BASIC v0.9.0 - Educative & Scientific BASIC@{ub}
 Copyright (c) 2026 J.Juan Hdez. - Distribuido bajo Licencia MIT
 Web oficial: https://aquiesta.org/esbasic
 
-@{b}es>BASIC@{ub} es un intérprete de scripts BASIC rápido y ligero diseñado para computación científica y portabilidad entre plataformas clásicas y modernas. Combina la sencillez del BASIC clásico con aritmética racional exacta, números complejos nativos, álgebra matricial y programación estructurada.
+@{b}es>BASIC@{ub} es un intérprete de scripts BASIC rápido y ligero diseñado para computación científica y portabilidad entre plataformas clásicas y modernas. Combina la sencillez del BASIC clásico con aritmética racional exacta, números complejos nativos, álgebra matricial, programación estructurada y funciones de primera clase.
 
 @{b}Índice de Contenidos:@{ub}
 
@@ -50,16 +50,20 @@ Web oficial: https://aquiesta.org/esbasic
 @node "Tipos" "2. Tipos de Datos y Constantes"
 @{b}2. Tipos de Datos Nativos y Constantes@{ub}
 
-es>BASIC utiliza tipado estático por sufijo en el nombre de la variable:
+es>BASIC utiliza tipado estático por sufijo o declaración explícita AS:
 
 - @{b}Numérico (sin sufijo):@{ub} Punto flotante de doble precisión (Double). Ej: x = 10
-- @{b}Cadena (sufijo $):@{ub} Texto dinámico entre comillas dobles. Ej: nombre$ = "Amiga"
+- @{b}Cadena (sufijo $ o AS STRING):@{ub} Texto dinámico entre comillas dobles. Ej: nombre$ = "Amiga"
 - @{b}Booleano:@{ub} Literales @{b}true@{ub} y @{b}false@{ub} (compatibles como 1 y 0 en cálculo).
-- @{b}Racional exacto (sufijo r o rat(p, q)):@{ub} Fracciones irreducibles sobre enteros de 64 bits sin pérdida de precisión decimal. Ej: 1/3r + 1/6r = 1/2
-- @{b}Complejo (sufijo i/j o complex(re, im)):@{ub} Aritmética compleja en doble precisión. Ej: z = 3 + 4i
+- @{b}Racional exacto (sufijo r, rat(p, q) o AS RATIONAL):@{ub} Fracciones irreducibles sobre enteros de 64 bits sin pérdida de precisión decimal. Ej: 1/3r + 1/6r = 1/2
+- @{b}Complejo (sufijo i/j, complex(re, im) o AS COMPLEX):@{ub} Aritmética compleja en doble precisión. Ej: z = 3 + 4i
+- @{b}Referencia funcional (@nombre o LAMBDA):@{ub} Funciones almacenadas en variables para programación de orden superior.
 
 @{b}Constantes integradas de solo lectura:@{ub}
-  pi, tau (2*pi), euler (e), epsilon, null, inf, nan
+  Matemáticas e IEEE 754: pi, tau (2*pi), euler (e), epsilon, null, inf, nan
+  Colores ANSI (0..15):   black, blue, green, cyan, red, magenta, brown, white, gray,
+                          darkgray, lightblue, lightgreen, lightcyan, lightred,
+                          lightmagenta, yellow, brightwhite
 
 @{b}Secuencias de escape en cadenas:@{ub}
   \\a (pitido), \\b (retroceso), \\f (salto página), \\n (nueva línea),
@@ -74,16 +78,19 @@ es>BASIC utiliza tipado estático por sufijo en el nombre de la variable:
 Jerarquía de evaluación de mayor a menor prioridad:
 
   1. ()                     Agrupación por paréntesis
-  2. -                      Negación unaria
+  2. -  bnot                Negación unaria y complemento bit a bit (64-bit)
   3. ^  **                  Potencia (asociativa por la derecha)
   4. *  /                   Multiplicación y división real
   5. \\  div  mod  %         División entera y resto entero
-  6. +  -  &                Suma, resta y concatenación estricta de cadenas (&)
+  6. +  -  shl <<  shr >> & Suma, resta, desplazamientos de bits y concatenación (&)
   7. =  <  >  <=  >=  <>    Operadores relacionales
-  8. not                    Negación lógica
-  9. and                    Conjunción lógica
- 10. xor                    Disyunción exclusiva lógica
- 11. or                     Disyunción inclusiva lógica
+  8. band                   AND bit a bit (64-bit)
+  9. bxor                   XOR bit a bit (64-bit)
+ 10. bor                    OR bit a bit (64-bit)
+ 11. not                    Negación lógica
+ 12. and                    Conjunción lógica
+ 13. xor                    Disyunción exclusiva lógica
+ 14. or                     Disyunción inclusiva lógica
 
 @{b}Asignaciones compuestas e incremento:@{ub}
   =, +=, -=, *=, /=, \\=, ^=, &=, var++, var--, INC var [, n], DEC var [, n]
@@ -105,13 +112,15 @@ Jerarquía de evaluación de mayor a menor prioridad:
   DO [WHILE|UNTIL cond] ... LOOP [WHILE|UNTIL cond]
   BREAK [n] (sale de n bucles) y CONTINUE [n] / CYCLE [n]
 
-- @{b}Subrutinas y Funciones:@{ub}
+- @{b}Subrutinas, Funciones y Programación Funcional:@{ub}
   SUB nombre(params) ... [LOCAL v1, ...] ... [EXIT SUB] ... END SUB
   FUNCTION nombre(params) ... [LOCAL v1, ...] ... [EXIT FUNCTION] ... END FUNCTION
-  Soporta recursividad simple, ramificada y mutua con marcos de pila aislados.
+  Referencias a función (@func), funciones anónimas en línea LAMBDA(p) -> expr,
+  llamada dinámica CALLFUNC(fn, args...) y transformaciones MAP, FILTER, REDUCE.
 
 - @{b}Sintaxis clásica y módulos:@{ub}
-  Números de línea, etiquetas (inicio:), GOTO, GOSUB / RETURN, DATA / READ / RESTORE, IMPORT "libreria.ebs", END, STOP y SYSTEM [codigo].
+  Números de línea, etiquetas (inicio:), GOTO, GOSUB / RETURN, DATA / READ / RESTORE,
+  IMPORT "libreria.ebs", END, STOP y SYSTEM [codigo].
 
 @{" Volver al Índice " link "Main"}
 @endnode
@@ -121,12 +130,16 @@ Jerarquía de evaluación de mayor a menor prioridad:
 
 - @{b}Arrays 1D / 2D y Listas Dinámicas:@{ub}
   DIM a(N), DIM a(ini TO fin), DIM a() = {1, 2, 3}, DIM m(filas, cols)
+  Arrays tipados de complejos y racionales: DIM z(N) AS COMPLEX, DIM q(N) AS RATIONAL
   REDIM [PRESERVE] a(N), ERASE a, SWAP a, b, SPLIT txt$, sep$, arr$()
-  Operaciones de lista: PUSH / APPEND, POP, INSERT, DELETE, SORT, REVERSE, FIND.
+  Operaciones de lista y conjunto: PUSH / APPEND, POP, UNSHIFT, SHIFT, INSERT, DELETE,
+  SORT, REVERSE, UNIQUE orig(), dst(), FIND y COUNT.
+  Transformaciones funcionales: MAP orig(), fn, dst() y FILTER orig(), pred, dst().
 
 - @{b}Diccionarios Clave-Valor:@{ub}
   DICT d, DSET d, clave$, valor, DGET$(d, clave$ [, def$]), DGET(d, clave$ [, def])
-  KEYEXISTS(d, clave$) / DHAS, KEYREMOVE / DDEL, DCLEAR, DLEN(d), DKEYS d, arr$().
+  KEYEXISTS(d, clave$) / DHAS, KEYREMOVE / DDEL, DCLEAR, DLEN(d),
+  DKEYS d, arr$(), DVALS d, arr(), DVALS$ d, arr$() y DMERGE dst, src.
 
 - @{b}Registros Personalizados (TYPE):@{ub}
   TYPE Punto ... END TYPE
@@ -140,14 +153,14 @@ Jerarquía de evaluación de mayor a menor prioridad:
 
 Motor nativo de álgebra lineal sobre arrays 2D y vectores 1D:
 
-- @{b}Creación e inicialización:@{ub}
-  mxdim, mxones, mxid, mxrnd, mxcopy, mxequal
+- @{b}Creación, forma e inicialización:@{ub}
+  mxdim, mxzeros, mxones, mxid, mxrnd, mxlinspace, mxvander, mxcopy, mxreshape, mxequal, mxsym
 - @{b}Aritmética y operaciones elemento a elemento:@{ub}
-  mxadd, mxsub, mxscale, mxprod, mxhadamard, mxdivel, mxpowel
+  mxadd, mxsub, mxscale, mxprod, mxpow, mxouter, mxhadamard, mxdivel, mxpowel
 - @{b}Vectores, descomposiciones y sistemas lineales:@{ub}
-  mxdot, mxcross, mxtrans, mxinv, mxsolve (Ax = b), mxlu, mxqr, mxdiag, mxrow, mxcol
+  mxdot, mxcross, mxtrans, mxinv, mxsolve (Ax = b), mxlu, mxqr, mxcholesky, mxjacobi, mxdiag, mxrow, mxcol
 - @{b}Propiedades, estadística e impresión:@{ub}
-  mxrows, mxcols, mxorder, mxrank, mxtrace, mxdet, mxnorm, mxisum, mxiprod, mxmin, mxmax, mxmean y MAT PRINT M [, formato$].
+  mxrows, mxcols, mxorder, mxrank, mxtrace, mxdet, mxnorm, mxisum, mxiprod, mxmin, mxmax, mxmean y MAT PRINT / MXPRINT M [, formato$].
 
 @{" Volver al Índice " link "Main"}
 @endnode
@@ -159,14 +172,16 @@ Motor nativo de álgebra lineal sobre arrays 2D y vectores 1D:
   len, empty, left$, right$, mid$, instr, rinstr, ucase$, lcase$, trim$, ltrim$, rtrim$, chr$, asc, val, str$, word$, replace$, slice$, join$, format$, string$, space$, bin$, hex$, oct$, base$
   Mutación directa: LEFT$(s$, n) = txt$, MID$(s$, ini [, n]) = txt$, RIGHT$(s$, n) = txt$
 
-- @{b}Matemáticas y trigonometría:@{ub}
+- @{b}Matemáticas, trigonometría y bits:@{ub}
   sqr, abs, sgn, int, floor, ceil, fix, frac, round, remainder, min, max, rnd, isnan, isinf, sin, cos, tan, asin, acos, atan, atan2, sinh, cosh, tanh, log, log10, exp
+  Bits (64-bit): bitget, bitset, bitclear, bittoggle, popcount
 
-- @{b}Racionales y Complejos:@{ub}
-  rat, num, den, rinv, rabs, real, imag, complex, rect, cabs, carg, conj, cexp, clog, clog10, csqrt, csin, ccos, ctan, csinh, ccosh, ctanh, casin, cacos, catan
+- @{b}Racionales, Complejos y Funcional:@{ub}
+  rat(p, q), rat(x [, tol]), rmod, num, den, rinv, rabs, real, imag, complex, rect, cabs, carg, conj, cexp, clog, clog10, csqrt, csin, ccos, ctan, csinh, ccosh, ctanh, casin, cacos, catan
+  Funcional y colecciones: @func, lambda, callfunc, reduce, count
 
 - @{b}Archivos (canales #1..#32):@{ub}
-  freefile, open ... for input|output|append|binary as #n, close, print #, input #, line input #, seek #n, pos, tell(n), loc(n), seek(n), eof(n), lof(n), fileexists, name ... as ..., kill
+  freefile, open ... for input|output|append|binary as #n, close, print #, input #, line input #, put #, get #, seek #n, pos, tell(n), loc(n), seek(n), eof(n), lof(n), fileexists, name ... as ..., kill
 
 - @{b}Consola y sistema:@{ub}
   print, mat print, input, cls, clear, color, locate, inverse, normal, alert, beep, sound, playsound, sleep, wait, pause, nop, iif, date$, time$, timer, inkey$

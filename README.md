@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jjuanhdez/esbasic/releases"><img src="https://img.shields.io/github/v/release/jjuanhdez/esbasic?" alt="Latest Release" label="release&color=00b4d8&style=flat-square" style="max-width: 100%;"></a>&nbsp;<a href="https://aquiesta.org/esbasic/ide.html"><img src="https://img.shields.io/badge/IDE%20Online-WebAssembly-6f42c1?style=flat" alt="WebAssembly" style="max-width: 100%;"></a>&nbsp;<a href="https://aquiesta.org/esbasic/referencia.html"><img src="https://img.shields.io/github/v/release/jjuanhdez/esbasic?" alt="Documentation" style="max-width: 100%;" label="docs&color=0969da&style=flat-square"></a>&nbsp;<a href="https://aquiesta.org/esbasic/LICENSE"><img src="https://img.shields.io/github/license/jjuanhdez/esbasic?" alt="License" label="license&color=8b949e&style=flat" style="max-width: 100%;"></a>
+  <a href="https://github.com/jjuanhdez/esbasic/releases"><img src="https://img.shields.io/github/v/release/jjuanhdez/esbasic?release&color=00b4d8&style=flat" alt="Latest Release" ></a>&nbsp;<a href="https://aquiesta.org/esbasic/ide.html"><img src="https://img.shields.io/badge/IDE%20Online-WebAssembly-6f42c1?style=flat" alt="WebAssembly" ></a>&nbsp;<a href="https://aquiesta.org/esbasic/referencia.html"><img src="https://img.shields.io/github/v/release/jjuanhdez/esbasic?label=docs&color=0969da&style=flat" alt="Documentation" ></a>&nbsp;<a href="https://aquiesta.org/esbasic/LICENSE"><img src="https://img.shields.io/github/license/jjuanhdez/esbasic?label=license&color=8b949e&style=flat" alt="License" ></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/jjuanhdez/esbasic/releases"><img src="https://img.shields.io/github/downloads/jjuanhdez/esbasic/total?" alt="Latest Release" label="downloads&color=2ea043&style=flat-square" style="max-width: 100%;"></a>&nbsp;<a href="https://github.com"><img src="https://img.shields.io/github/last-commit/jjuanhdez/esbasic?" alt="Último commit" label="last%20commit&color=blue&style=flat-square" style="max-width: 100%;"></a>&nbsp;<a href="https://github.com/jjuanhdez/esbasic/releases"><img src="https://img.shields.io/github/languages/code-size/jjuanhdez/esbasic?" alt="Tamaño" label="code%20size&style=flat-square" style="max-width: 100%;"></a>&nbsp;<a href="https://github.com"><img src="https://img.shields.io/github/stars/jjuanhdez/esbasic?style=social" alt="Estrellas" style="max-width: 100%;"></a>&nbsp;<a href="https://github.com"><img src="https://img.shields.io/github/actions/workflow/status/jjuanhdez/esbasic/ci.yml?" alt="Estrellas" branch="main&label=build%20%26%20tests&style=flat-square" style="max-width: 100%;"></a>
+  <a href="https://github.com/jjuanhdez/esbasic/releases"><img src="img.shields.io/github/downloads/jjuanhdez/esbasic/total?label=downloads&color=2ea043&style=flat" alt="Latest Release" ></a>&nbsp;<a href="github.com/jjuanhdez/esbasic/commits/main"><img src="https://img.shields.io/github/last-commit/jjuanhdez/esbasic?label=last%20commit&color=0969da&style=flat" alt="Último commit" ></a>&nbsp;<a href="https://github.com/jjuanhdez/esbasic"><img src="https://img.shields.io/github/languages/code-size/jjuanhdez/esbasic?label=code%20size&color=0969da&style=flat" alt="Tamaño" ></a>&nbsp;<a href="github.com/jjuanhdez/esbasic/stargazers"><img src="https://img.shields.io/github/stars/jjuanhdez/esbasic?style=social" alt="Estrellas" ></a>&nbsp;<a href="github.com/jjuanhdez/esbasic/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jjuanhdez/esbasic/ci.yml?branch=main&label=build%20%26%20tests&style=flat" alt="Estrellas" ></a>
 </p>
 
 # es>BASIC - Educative & Scientific BASIC
@@ -525,6 +525,79 @@ saludar "Mundo", 3
 print "10! = "; factorial(10)
 ```
 
+### Arrays de Complejos y Racionales Exactos (`AS COMPLEX`, `AS RATIONAL`)
+Permite crear vectores y matrices 1D/2D tipados de números complejos o racionales exactos, o inferir su tipo directamente mediante inicializadores `{...}`, con soporte completo para `REDIM PRESERVE`, `PUSH`, `POP`, `SHIFT`, `UNSHIFT` y bucles `FOR ... IN`:
+
+```basic
+dim z(1) as complex
+z(0) = 3 + 4i
+z(1) = rect(2, pi / 2)
+redim preserve z(2)
+z(2) = z(0) + z(1)
+
+dim q() = {1/3r, 1/6r}
+push q(), 1/2r
+for frac in q()
+    print frac; " ";
+next
+```
+
+### Operaciones de Cola FIFO y Conjuntos (`unshift`, `shift`, `unique`, `count`)
+Amplía las listas dinámicas 1D con inserción y extracción por el inicio, filtrado de duplicados conservando el orden y conteo de apariciones:
+* `unshift lista, valor`: Inserta `valor` al principio de una lista 1D.
+* `shift lista [, variable]`: Extrae el primer elemento de una lista 1D.
+* `unique origen(), destino()`: Copia en `destino()` los elementos únicos de `origen()`.
+* `count(array, valor)`: Devuelve el número de veces que aparece `valor` en `array` (1D o 2D).
+
+```basic
+dim cola\$() = {"B", "C"}
+unshift cola\$(), "A"
+push cola\$(), "D"
+shift cola\((), primero\)     ' primero\( = "A", cola\) = {"B", "C", "D"}
+
+dim datos() = {10, 20, 10, 30, 10}
+unique datos(), unicos()    ' {10, 20, 30}
+print "Apariciones de 10: "; count(datos(), 10)
+```
+
+### Operadores y Funciones a Nivel de Bits (`shl`, `shr`, `band`, `bor`, `bxor`, `bnot`)
+Permite manipular enteros de 64 bits (`LongInt`) a nivel de bit mediante operadores infijos/unarios y funciones de inspección individual (base `0..63`):
+* `shl` (`<<`) y `shr` (`>>`): Desplazamiento de bits a izquierda y derecha.
+* `band`, `bor`, `bxor` y `bnot`: Operaciones lógicas bit a bit AND, OR, XOR y complemento a uno.
+* `bitget(n, pos)`, `bitset(n, pos)`, `bitclear(n, pos)`, `bittoggle(n, pos)` y `popcount(n)`.
+
+```basic
+flags = 0
+flags = bitset(flags, 0)
+flags = bitset(flags, 3)
+print "Bits activos: "; popcount(flags); " | Binario: "; bin\$(flags, 8)
+print "Desplazado (1 << 4): "; (1 << 4)
+```
+
+### Programación Funcional y Funciones de Primera Clase (`@func`, `lambda`, `callfunc`, `map`, `filter`, `reduce`)
+Permite tratar funciones como valores almacenables en variables o pasables como argumentos, crear funciones anónimas en línea y transformar colecciones 1D:
+* `@nombre`: Obtiene una referencia funcional a cualquier `FUNCTION` definida por el usuario o función integrada (`@sin`, `@sqr`, `@cabs`, etc.).
+* `lambda(p1, p2, ...) -> expr`: Define una función anónima en línea.
+* `callfunc(fn, arg1, arg2, ...)`: Invoca dinámicamente una referencia funcional o `LAMBDA`.
+* `map origen(), fn, destino()`: Aplica `fn` a cada elemento de `origen()` y guarda el resultado en `destino()`.
+* `filter origen(), pred_fn, destino()`: Conserva en `destino()` los elementos donde `pred_fn(x)` es verdadero.
+* `reduce(origen(), fn [, inicial])`: Reduce `origen()` a un único valor acumulado aplicando `fn(acum, elem)`.
+
+```basic
+function doble(x)
+    return x * 2
+end function
+
+f = @doble
+print callfunc(f, 21)       ' -> 42
+
+dim nums() = {1, 2, 3, 4, 5, 6}
+map nums(), lambda(x) -> x * x, cuadrados()
+filter cuadrados(), lambda(v) -> v > 10, mayores()
+suma = reduce(mayores(), lambda(acc, v) -> acc + v, 0)
+print "Suma > 10: "; suma   ' -> 77
+```
+
 ---
 
 ## Operadores y Precedencia
@@ -556,20 +629,20 @@ De mayor a menor prioridad de evaluación:
 * `right$(s$, n)`: Últimos `n` caracteres de `s$`.
 * `mid$(s$, inicio [, longitud])`: Subcadena desde `inicio` (base 1).
 * `instr([inicio,] s$, sub$)`: Posición (base 1) de la primera aparición de `sub$` dentro de `s$` (o `0` si no existe).
+* `rinstr([inicio,] s$, sub$)` / `instrrev(...)`: Posición (base 1) de la última aparición de `sub$` buscando desde la derecha.
 * `ucase$(s$)`, `lcase$(s$)`: Convierte `s$` a mayúsculas o minúsculas.
 * `trim$(s$)`, `ltrim$(s$)`, `rtrim$(s$)`: Elimina espacios en blanco a ambos lados, a la izquierda o a la derecha.
 * `chr$(codigo)`: Carácter correspondiente al código ASCII (`0`..`255`).
 * `asc(s$)`: Código ASCII del primer carácter de `s$`.
 * `val(s$)` / `cnum(s$)`: Convierte una cadena de texto a número.
 * `str$(n)`: Convierte un número a cadena de texto.
-* `word$(s$, n [, sep$])` / `token$(s$, n [, sep$])`: Extrae la `n`-ésima palabra o fragmento (base 1) separado por `sep$` (por defecto espacio `" "`).
+* `word$(s$, n [, sep$])` / `token$(s$, n [, sep$])`: Extrae la `n`-ésima palabra o fragmento (base 1) separado por `sep$` (`" "` por defecto).
 * `replace$(s$, buscar$, nuevo$)`: Sustituye todas las apariciones de `buscar$` dentro de `s$` por `nuevo$`.
-* `slice$(s$, inicio [, fin])`: Extrae la subcadena desde `inicio` hasta `fin` (base 1; admite índices negativos desde el final, como `-1`).
+* `slice$(s$, inicio [, fin])`: Extrae la subcadena desde `inicio` hasta `fin` (base 1; admite índices negativos desde el final).
 * `join$(array [, sep$])`: Une todos los elementos de un array 1D en una única cadena separados por `sep$` (inverso de `split`).
 * `format$(valor, plantilla$)`: Formatea un número según `plantilla$` (`$#,##0.00`, `00000`, `0.0%`, etc.) y devuelve el texto resultante.
-* `rinstr([inicio,] s$, sub$)` / `instrrev(...)`: Posición (base 1) de la última aparición de `sub$` dentro de `s$` buscando desde la derecha (o `0` si no existe).
 * `string$(n, s$ | ascii)`: Repite la cadena `s$` (o el carácter correspondiente al código `ascii`) `n` veces.
-* `space$(n)` / `spc$(n)`: Devuelve una cadena formada por `n` espacios en blanco utilizable dentro de expresiones.
+* `space$(n)` / `spc$(n)`: Devuelve una cadena formada por `n` espacios en blanco.
 
 ### Fecha y hora
 * `date$` / `date$()`: Devuelve la fecha actual del sistema (`MM-DD-YYYY`).
@@ -580,7 +653,7 @@ De mayor a menor prioridad de evaluación:
 * `bin$(n [, digitos])` / `bin(...)`: Devuelve la representación binaria de `n` como cadena.
 * `hex$(n [, digitos])` / `hex(...)`: Devuelve la representación hexadecimal de `n` como cadena.
 * `oct$(n [, digitos])` / `oct(...)`: Devuelve la representación octal de `n` como cadena.
-* `base$(n, base [, min_digitos])`: Convierte n a cualquier base numérica entre 2 y 36 como cadena.
+* `base$(n, base [, min_digitos])`: Convierte `n` a cualquier base numérica entre `2` y `36` como cadena.
 
 ### Matemáticas, redondeo y trigonometría
 * `sqr(x)` / `sqrt(x)`: Raíz cuadrada de `x` ($x \ge 0$).
@@ -590,80 +663,56 @@ De mayor a menor prioridad de evaluación:
 * `ceil(x)`: Redondeo hacia arriba al entero superior o igual a `x`.
 * `fix(x)`: Trunca la parte decimal hacia cero (`fix(-3.9)` = `-3`).
 * `frac(x)`: Parte fraccionaria de `x` con su signo (`frac(-3.75)` = `-0.75`).
-* `round(x [, decimales])`: Redondea x al entero más cercano o a decimales cifras.
-* `remainder(a, b)`: Resto en coma flotante de dividir a entre b.
-* `min(a, b [, ...])`, `max(a, b [, ...])`: Mínimo o máximo de los valores indicados (hasta 8 argumentos).
+* `round(x [, decimales])`: Redondea `x` al entero más cercano o a `decimales` cifras.
+* `remainder(a, b)`: Resto en coma flotante de dividir `a` entre `b`.
+* `min(a, b [, ...])`, `max(a, b [, ...])`: Mínimo o máximo de los valores indicados (o de un array numérico).
 * `rnd` / `rnd([n])`: Número aleatorio decimal en el intervalo `[0, 1)`.
-* `isnan(x)`, `isinf(x)`: Devuelve `1` si x es `NaN` o infinito (±inf), o `0` en caso contrario.
-* `sin(x)`, `cos(x)`, `tan(x)`: Seno, coseno y tangente (x en radianes).
+* `isnan(x)`, `isinf(x)`: Devuelve `true` si `x` es `NaN` o infinito (`±inf`), o `false` en caso contrario.
+* `sin(x)`, `cos(x)`, `tan(x)`: Seno, coseno y tangente (`x` en radianes).
 * `asin(x)`, `acos(x)`, `atn(x)` / `atan(x)`: Arcoseno, arcocoseno y arcotangente.
-* `atan2(y, x)`: Arcotangente de y / x teniendo en cuenta el cuadrante.
+* `atan2(y, x)`: Arcotangente de `y / x` teniendo en cuenta el cuadrante.
 * `sinh(x)`, `cosh(x)`, `tanh(x)`: Seno, coseno y tangente hiperbólicos.
-* `log(x [, base]) `/ `ln(x [, base])`: Logaritmo natural (base $e$) si se omite base, o logaritmo en base base de x ($x > 0$).
+* `log(x [, base])` / `ln(x [, base])`: Logaritmo natural (base $e$) si se omite `base`, o logaritmo en base `base` ($x > 0$).
 * `log10(x)`: Logaritmo decimal (base 10) para $x > 0$.
 * `exp(x)`: Función exponencial $e^x$.
 
-### Arrays y listas
-* `ubound(array [, dim])`: Límite superior del array (-1 si la lista está vacía) (1 por defecto, 2 para columnas).
-* `lbound(array [, dim])`: Límite inferior del array (0).
-* `find(array, valor)`: Índice de la primera aparición de valor en array (o -1 si no está).
+### Operaciones a nivel de bits (Bitwise 64-bit)
+* `bitget(n, pos)`: Devuelve `1` si el bit `pos` (`0..63`) está activo en `n`, o `0` en caso contrario.
+* `bitset(n, pos)`: Devuelve `n` con el bit `pos` activado a `1`.
+* `bitclear(n, pos)`: Devuelve `n` con el bit `pos` puesto a `0`.
+* `bittoggle(n, pos)`: Devuelve `n` con el bit `pos` invertido.
+* `popcount(n)`: Devuelve el número total de bits a `1` (peso de Hamming) en `n`.
+
+### Arrays, listas y diccionarios
+* `ubound(array [, dim])`: Límite superior del array (`-1` si la lista está vacía).
+* `lbound(array [, dim])`: Límite inferior del array (`0` por defecto).
+* `find(array, valor)`: Índice de la primera aparición de `valor` en `array` (o `-1` si no está).
+* `count(array, valor)`: Número de apariciones de `valor` dentro de `array` (1D o 2D).
 * `sum(array)` / `sum(v1, v2, ...)`: Suma de todos los elementos de un array numérico o de los argumentos indicados.
 * `avg(array)` / `avg(v1, v2, ...)`: Media aritmética de todos los elementos de un array numérico o de los argumentos indicados.
+* `dget$(d, clave$ [, def$])` / `dget(d, clave$ [, def])`: Recupera el valor asociado a `clave$` en el diccionario `d`.
+* `keyexists(d, clave$)` / `dhas(d, clave$)`: Comprueba si `clave$` existe en `d`.
+* `dlen(d)`: Número de pares clave-valor almacenados en `d`.
+* `dvals d, arr()` / `dvals$ d, arr$()`: Extrae todos los valores del diccionario `d` en un array 1D numérico o de cadenas.
+* `dmerge dst, src`: Fusiona todas las entradas del diccionario `src` dentro de `dst`.
 
-### Expresión condicional (Operador ternario)
-* `iif(condicion, valor_verdadero, valor_falso)`: Evalúa `condicion`; si es verdadera devuelve `valor_verdadero` y en caso contrario devuelve `valor_falso` (funciona tanto con números como con cadenas o booleanos, evaluando únicamente la rama elegida).
-
-```basic
-edad = 20
-estado$ = iif(edad >= 18, "Mayor de edad", "Menor de edad")
-mayor = iif(a > b, a, b)
-```
+### Programación funcional y operador ternario
+* `@func`: Devuelve una referencia funcional a una `FUNCTION` de usuario o función integrada.
+* `lambda(p1, p2, ...) -> expr`: Crea una función anónima en línea.
+* `callfunc(fn, arg1, arg2, ...)`: Invoca dinámicamente una referencia funcional o `LAMBDA`.
+* `reduce(array, fn [, inicial])`: Reduce un array 1D a un único valor acumulado aplicando `fn(acum, elem)`.
+* `iif(condicion, valor_verdadero, valor_falso)`: Evalúa `condicion` y devuelve únicamente la rama elegida.
 
 ### Cálculo matricial
-Todas las funciones matriciales operan sobre arrays numéricos 2D (y vectores 1D donde aplica), creándolos o redimensionándolos automáticamente cuando actúan como destino (admiten tanto el identificador directo `M` como su nombre entre comillas `"M"`):
-
-* **Creación, forma e inicialización:**
-  * `mxdim(M, filas, cols)` / `mxzeros(M, filas, cols)`: Crea o rellena la matriz `M` inicializada a ceros (`0`).
-  * `mxones(M [, filas, cols])`: Rellena la matriz `M` con `1`.
-  * `mxid(M [, n])`: Crea o rellena `M` como matriz identidad $n \times n$.
-  * `mxrnd(M [, filas, cols])`: Rellena `M` con valores aleatorios en $[0, 1)$.
-  * `mxlinspace(v, ini, fin, n)`: Genera un vector 1D `v` con `n` puntos equiespaciados entre `ini` y `fin` (inclusive).
-  * `mxvander(x, grado, V)`: Genera la matriz de Vandermonde $V_{i,j} = x_i^j$ para $j = 0 \dots \text{grado}$ (ideal para interpolación y regresión polinómica).
-  * `mxcopy(A, B)`: Clona exactamente los datos y dimensiones de `A` en `B`.
-  * `mxreshape(A, filas, cols, B)`: Reorganiza un vector 1D o matriz 2D en una nueva forma $\text{filas} \times \text{cols}$ conservando los elementos por filas (soporta uso *in-place*).
-  * `mxequal(A, B [, tol])`: Devuelve `true` si `A` y `B` tienen iguales dimensiones y sus elementos coinciden dentro de `tol` (`1e-9` por defecto).
-* **Aritmética, vectores y álgebra lineal:**
-  * `mxadd(A, B, C)`, `mxsub(A, B, C)`: Suma ($C = A + B$) y resta matricial ($C = A - B$).
-  * `mxscale(A, k, B)`: Multiplicación por un escalar ($B = k \cdot A$).
-  * `mxprod(A, B, C)`: Producto matricial estándar ($C = A \times B$).
-  * `mxpow(A, p, B)`: Potencia matricial entera ($B = A^p$, para $p \ge 0$ sobre matrices cuadradas).
-  * `mxouter(u, v, M)`: Producto exterior de dos vectores 1D ($M_{i,j} = u_i \cdot v_j$).
-  * `mxhadamard(A, B, C)`, `mxdivel(A, B, C)`, `mxpowel(A, p, B)`: Producto, división y potencia elemento a elemento.
-  * `mxdot(u, v)`: Producto escalar (*dot product*) de dos vectores 1D.
-  * `mxcross(u, v, w)`: Producto vectorial en $\mathbb{R}^3$ ($w = u \times v$).
-  * `mxtrans(A, B)`: Matriz transpuesta ($B = A^T$).
-  * `mxinv(A, B)`: Matriz inversa ($B = A^{-1}$) mediante Gauss-Jordan; devuelve `1` si es invertible o `0` si es singular.
-  * `mxsolve(A, b, x)`: Resuelve el sistema de ecuaciones lineales $A \cdot x = b$ mediante eliminación gaussiana con pivoteo parcial.
-  * `mxdiag(src, dst)`: Extrae la diagonal principal de una matriz 2D en un vector 1D, o construye una matriz diagonal cuadrada a partir de un vector 1D.
-  * `mxrow(M, r, dst)`, `mxcol(M, c, dst)`: Extrae la fila `r` o la columna `c` de `M` en el vector 1D `dst`.
-  * `mxprint(M [, formato$])` / `mat print M [, formato$]`: Imprime una matriz 2D o vector 1D en formato tabular alineado con máscara numérica opcional (ej. `"#0.00"`).
-* **Descomposiciones y análisis espectral:**
-  * `mxlu(A, L, U)`: Factorización LU de Doolittle ($A = L \cdot U$, con diagonal unitaria en $L$).
-  * `mxqr(A, Q, R)`: Factorización QR mediante Gram-Schmidt modificado ($A = Q \cdot R$).
-  * `mxcholesky(A, L)`: Factorización de Cholesky ($A = L \cdot L^T$) para matrices simétricas definidas positivas.
-  * `mxjacobi(A, vals, vecs)`: Calcula los autovalores (`vals`, ordenados de mayor a menor) y autovectores ortonormales (`vecs`, por columnas) de una matriz simétrica real mediante rotaciones de Jacobi ($A \cdot V = V \cdot \text{diag}(\lambda)$).
-* **Propiedades, rango y estadística matricial:**
-  * `mxrows(M)`, `mxcolumns(M)` / `mxcols(M)`: Número de filas y columnas de `M`.
-  * `mxorder(M)`: Orden $n$ si `M` es cuadrada ($n \times n$), o `0` si no lo es.
-  * `mxsym(M [, tol])`: Devuelve `true` si `M` es cuadrada y simétrica ($M = M^T$) dentro de `tol` (`1e-9` por defecto).
-  * `mxrank(M)`: Rango de la matriz mediante eliminación gaussiana con pivoteo parcial.
-  * `mxtrace(M)`: Traza de `M` (suma de su diagonal principal).
-  * `mxdet(M)`: Determinante de una matriz cuadrada `M`.
-  * `mxnorm(M)`: Norma de Frobenius ($\sqrt{\sum M_{i,j}^2}$) o norma euclídea $L_2$ en vectores.
-  * `mxisum(M)`, `mxiprod(M)`, `mxmin(M)`, `mxmax(M)`, `mxmean(M)`: Estadística sobre todos los elementos de `M`.
+Todas las funciones matriciales operan sobre arrays numéricos 2D (y vectores 1D donde aplica), creándolos o redimensionándolos automáticamente cuando actúan como destino:
+* **Creación, forma e inicialización:** `mxdim`, `mxzeros`, `mxones`, `mxid`, `mxrnd`, `mxlinspace`, `mxvander`, `mxcopy`, `mxreshape`, `mxequal`, `mxsym`.
+* **Aritmética, vectores y álgebra lineal:** `mxadd`, `mxsub`, `mxscale`, `mxprod`, `mxpow`, `mxouter`, `mxhadamard`, `mxdivel`, `mxpowel`, `mxdot`, `mxcross`, `mxtrans`, `mxinv`, `mxsolve`, `mxdiag`, `mxrow`, `mxcol`, `mxprint` / `mat print`.
+* **Descomposiciones y análisis espectral:** `mxlu`, `mxqr`, `mxcholesky`, `mxjacobi`.
+* **Propiedades, rango y estadística matricial:** `mxrows`, `mxcols` (`mxcolumns`), `mxorder`, `mxrank`, `mxtrace`, `mxdet`, `mxnorm`, `mxisum`, `mxiprod`, `mxmin`, `mxmax`, `mxmean`.
 
 ### Números racionales exactos
-* `rat(p, q)` / `rat(x)`: Crea una fracción exacta $\frac{p}{q}$ simplificada, o convierte un número decimal/irracional `x` a su mejor aproximación racional mediante fracciones continuas.
+* `rat(p, q)` / `rat(x [, tol])`: Crea una fracción exacta $\frac{p}{q}$ simplificada, o aproxima `x` mediante fracciones continuas dentro de la tolerancia `tol` (`1e-12` por defecto).
+* `rmod(a, b)`: Calcula el módulo racional exacto ($a \bmod b$) mediante aritmética entera pura.
 * `num(q)`, `den(q)`: Extraen el numerador y el denominador (siempre positivo) de la fracción `q`.
 * `rinv(q)`: Devuelve el inverso multiplicativo ($\frac{q}{p}$).
 * `rabs(q)`: Devuelve el valor absoluto racional ($|\frac{p}{q}|$).
@@ -683,7 +732,7 @@ Todas las funciones matriciales operan sobre arrays numéricos 2D (y vectores 1D
 * `casin(z)`, `cacos(z)`, `catan(z)`: Arcoseno, arcocoseno y arcotangente complejos.
 
 ### Teclado e interacción en consola
-* `inkey$` / `inkey$()` / `inkey$(segundos)`: Lee una tecla del búfer sin bloquear la ejecución (o espera hasta `segundos` si se indica tiempo). Devuelve teclas especiales normalizadas como `"up"`, `"down"`, `"left"`, `"right"`, `"enter"`, `"esc"`, `"backspace"`, `"tab"`, `"home"`, `"end"`, `"pgup"`, `"pgdn"`, `"del"` o `"ins"`.
+* `inkey$` / `inkey$()` / `inkey$(segundos)`: Lee una tecla del búfer sin bloquear la ejecución (o espera hasta `segundos` si se indica tiempo), normalizando teclas especiales (`"up"`, `"down"`, `"left"`, `"right"`, `"enter"`, `"esc"`, `"backspace"`, `"tab"`, `"home"`, `"end"`, `"pgup"`, `"pgdn"`, `"del"`, `"ins"`).
 
 ---
 
@@ -964,13 +1013,13 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 
 ---
 
-### Paradigmas de programación soportados en es>BASIC v0.8.4
-* Clásico / Imperativo lineal: Números de línea, etiquetas y saltos GOTO / GOSUB.
-* Estructurado: Bloques IF/ELSEIF/ELSE/END IF, SELECT CASE, FOR/NEXT, FOR...IN, WHILE/WEND, DO/LOOP y BREAK/CONTINUE multinivel.
-* Procedimental: Subrutinas (SUB) y funciones (FUNCTION) con variables aisladas (LOCAL) y parámetros por valor/referencia.
-* Basado en Registros (POO ligera): Estructuras personalizadas (TYPE ... END TYPE) con instanciación escalar, arrays de estructuras y copia completa.
-* Funcional (nivel base) y Recursivo: Funciones puras y recursivas (simple, ramificada y mutua) con retorno mediante RETURN expr o asignación al nombre de función.
-* (Hoja de ruta v0.9+: operadores a nivel de bits, arrays de complejos, funciones de primera clase/lambdas, gráficos de tortuga, consultas SQLite, ...)
+### Paradigmas de programación soportados en es>BASIC v0.9.0
+* **Clásico / Imperativo lineal:** Números de línea, etiquetas y saltos `GOTO` / `GOSUB`.
+* **Estructurado:** Bloques `IF/ELSEIF/ELSE/END IF`, `SELECT CASE`, `FOR/NEXT`, `FOR...IN`, `WHILE/WEND`, `DO/LOOP` y `BREAK/CONTINUE` multinivel.
+* **Procedimental:** Subrutinas (`SUB`) y funciones (`FUNCTION`) con variables aisladas (`LOCAL`) y parámetros por valor/referencia.
+* **Basado en Registros (POO ligera):** Estructuras personalizadas (`TYPE ... END TYPE`) con instanciación escalar, arrays de estructuras y copia completa.
+* **Funcional y de Primera Clase:** Referencias a funciones (`@func`), expresiones anónimas en línea (`LAMBDA(x) -> expr`), aplicación dinámica (`CALLFUNC`) y operaciones de orden superior (`MAP`, `FILTER`, `REDUCE`), además de recursividad simple, ramificada y mutua.
+* (Hoja de ruta v0.10+: gráficos de tortuga, consultas SQLite, ...)
 
 ---
 
@@ -982,30 +1031,30 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 * `dos/`: Guía rápida de uso y configuración DPMI para MS-DOS / FreeDOS (`LEEME.TXT`).
 * `linux/`: Integración de escritorio XDG, asociación MIME `.ebs` e instaladores (`install.sh`, `uninstall.sh`, `esbasic.desktop`, `esbasic-ebs.xml`, `esbasic.png`).
 * `macos/`: Instalador y notas de ejecución para macOS (`install_macos.sh`, `LEEME_MACOS.txt`).
-* `haiku/`: Receta de empaquetado `.hpkg`, recursos e icono vectorial HVIF para Haiku OS (`esbasic-0.8.4.recipe`, `esbasic.rdef`, `esbasic.hvif`, `favicon.svg`).
+* `haiku/`: Receta de empaquetado `.hpkg`, recursos e icono vectorial HVIF para Haiku OS (`esbasic-0.9.0.recipe`, `esbasic.rdef`, `esbasic.hvif`, `favicon.svg`).
 * `m64k_ppc/`: Documentación AmigaGuide, iconos `.info` e instaladores para AmigaOS 3.x y MorphOS (`esBASIC.guide`, `Install_MorphOS`, `Uninstall_MorphOS`, `favicon.png`).
 * `riscos/` y `riscv64/`: Scripts de construcción cruzada e instalación para RISC OS y Linux RISC-V 64-bit (`install_riscos.sh`, `install_riscv64.sh`).
 * `web/`: Puente de entrada C estándar (`wasm_entry.c`) para la compilación hacia WebAssembly (`esbasic.js` + `esbasic.wasm`).
 
 ---
 
-## Descarga e Instalación rápida (Releases v0.8.4)
+## Descarga e Instalación rápida (Releases v0.9.0)
 
-* **Windows (x64 / x86 / ARM64):** Descomprime `esBASIC_v0.8.4_Win64.zip` (`Win32.zip` o `WinARM64.zip`) y ejecuta `esBASIC64.exe programa.ebs`. Soporta `--batch`.
-* **macOS (Intel y Apple Silicon):** Descomprime `esBASIC_v0.8.4_macOS_Universal.tar.gz` y ejecuta `./esBASIC programa.ebs` (si Gatekeeper lo bloquea, ejecuta `xattr -d com.apple.quarantine esBASIC`).
-* **Linux (64-bit):** Descomprime `esBASIC_v0.8.4_linux64.tar.gz` y ejecuta `./install.sh` (o `./esBASIC_linux64 programa.ebs`).
-* **Linux RISC-V (64-bit):** Descomprime `esBASIC_v0.8.4_riscv64.tar.gz` en sistemas `riscv64` y ejecuta `./install.sh`.
-* **FreeBSD (64-bit):** Descomprime `esBASIC_v0.8.4_freebsd64.tar.gz` y ejecuta `./install.sh` para instalarlo globalmente.
-* **Haiku OS (64-bit):** Haz doble clic sobre `esBASIC_v0.8.4_haiku64.hpkg` (o ejecuta `pkgman install esBASIC_v0.8.4_haiku64.hpkg`) y lanza `esBASIC` en Terminal.
-* **Raspberry Pi OS (32-bit / 64-bit):** Descomprime `esBASIC_v0.8.4_rpi32.tar.gz` (o `rpi64.tar.gz`) y ejecuta el instalador incluido (`./uninstall.sh` para desinstalar):
+* **Windows (x64 / x86 / ARM64):** Descomprime `esBASIC_v0.9.0_Win64.zip` (`Win32.zip` o `WinARM64.zip`) y ejecuta `esBASIC64.exe programa.ebs`. Soporta `--batch`.
+* **macOS (Intel y Apple Silicon):** Descomprime `esBASIC_v0.9.0_macOS_Universal.tar.gz` y ejecuta `./esBASIC programa.ebs` (si Gatekeeper lo bloquea, ejecuta `xattr -d com.apple.quarantine esBASIC`).
+* **Linux (64-bit):** Descomprime `esBASIC_v0.9.0_linux64.tar.gz` y ejecuta `./install.sh` (o `./esBASIC_linux64 programa.ebs`).
+* **Linux RISC-V (64-bit):** Descomprime `esBASIC_v0.9.0_riscv64.tar.gz` en sistemas `riscv64` y ejecuta `./install.sh`.
+* **FreeBSD (64-bit):** Descomprime `esBASIC_v0.9.0_freebsd64.tar.gz` y ejecuta `./install.sh` para instalarlo globalmente.
+* **Haiku OS (64-bit):** Haz doble clic sobre `esBASIC_v0.9.0_haiku64.hpkg` (o ejecuta `pkgman install esBASIC_v0.9.0_haiku64.hpkg`) y lanza `esBASIC` en Terminal.
+* **Raspberry Pi OS (32-bit / 64-bit):** Descomprime `esBASIC_v0.9.0_rpi32.tar.gz` (o `rpi64.tar.gz`) y ejecuta el instalador incluido (`./uninstall.sh` para desinstalar):
   ```bash
-  tar -xzf esBASIC_v0.8.4_rpi32.tar.gz
-  cd esBASIC_v0.8.4_rpi32
+  tar -xzf esBASIC_v0.9.0_rpi32.tar.gz
+  cd esBASIC_v0.9.0_rpi32
   chmod +x install.sh && ./install.sh
   ```
-* **MS-DOS / FreeDOS:** Descomprime `esBASIC_v0.8.4_DOS.zip` y ejecuta `ESBASIC.EXE programa.ebs` (requiere `CWSDPMI.EXE`).
-* **AmigaOS 3.x / MorphOS:** Extrae `esBASIC_v0.8.4_amiga68k.lha` (o `morphos.lha`) con `lha x` y ejecuta `esBASIC` desde Shell/CLI (en MorphOS puedes usar `Install_MorphOS`).
-* **RISC OS (ARM):** Descomprime `esBASIC_v0.8.4_riscos.zip` y ejecuta `!esBASIC` (`esBASIC,ff8`).
+* **MS-DOS / FreeDOS:** Descomprime `esBASIC_v0.9.0_DOS.zip` y ejecuta `ESBASIC.EXE programa.ebs` (requiere `CWSDPMI.EXE`).
+* **AmigaOS 3.x / MorphOS:** Extrae `esBASIC_v0.9.0_amiga68k.lha` (o `morphos.lha`) con `lha x` y ejecuta `esBASIC` desde Shell/CLI (en MorphOS puedes usar `Install_MorphOS`).
+* **RISC OS (ARM):** Descomprime `esBASIC_v0.9.0_riscos.zip` y ejecuta `!esBASIC` (`esBASIC,ff8`).
 
 ---
 

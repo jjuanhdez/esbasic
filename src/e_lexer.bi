@@ -15,12 +15,19 @@ evitando inclusiones circulares (preprocessIncludes_).
 
 #include once "e_types.bi"
 
+' --- DECLARACIONES ANTICIPADAS OBLIGATORIAS ---
 Declare Function isAlpha_(ch As String) As Boolean
 Declare Function isDigit_(ch As String) As Boolean
 Declare Function mapNew_() As MapT Ptr
 Declare Sub mapPut_(m As MapT Ptr, key As String, valor As String)
 Declare Function mapGet_(m As MapT Ptr, key As String) As String
 Declare Sub mapDelete_(m As MapT Ptr)
+'Declare Function getDirPath_(filePath As String) As String
+'Declare Sub addToken_(tl As TokenListT Ptr, typ As TokenType, txt As String)
+'Declare Function tokenize_(source As String) As TokenListT Ptr
+'Declare Sub freeTokenList_(tl As TokenListT Ptr)
+'Declare Function readFile_(path As String) As String
+'Function preprocessIncludes_(src As String, baseDir As String, includedFiles() As String, Byref incCount As Integer) As String
 
 
 ' 1. UTILIDADES DE RUTAS, LECTURA DE FICHEROS Y PREPROCESADOR IMPORT
@@ -338,6 +345,8 @@ Function tokenize_(src As String) As TokenListT Ptr
                         addToken_(tl, TK_INCDEC, "--"): i += 2 
                     Elseif nxt = "=" Then 
                         addToken_(tl, TK_COMPOUND_ASSIGN, "-="): i += 2 
+                    Elseif nxt = ">" Then
+                        addToken_(tl, TK_OPERATOR, "->"): i += 2
                     Else
                         addToken_(tl, TK_OPERATOR, "-"): i += 1
                     End If
@@ -376,17 +385,21 @@ Function tokenize_(src As String) As TokenListT Ptr
                 Case "%"
                     addToken_(tl, TK_OPERATOR, "%"): i += 1
                 Case "<"
-                    If nxt = ">" Then 
-                        addToken_(tl, TK_OPERATOR, "<>"): i += 2 
-                    Elseif nxt = "=" Then 
-                        addToken_(tl, TK_OPERATOR, "<="): i += 2 
-                    Else 
+                    If nxt = ">" Then
+                        addToken_(tl, TK_OPERATOR, "<>"): i += 2
+                    Elseif nxt = "=" Then
+                        addToken_(tl, TK_OPERATOR, "<="): i += 2
+                    Elseif nxt = "<" Then
+                        addToken_(tl, TK_OPERATOR, "<<"): i += 2
+                    Else
                         addToken_(tl, TK_OPERATOR, "<"): i += 1
                     End If
                 Case ">"
-                    If nxt = "=" Then 
-                        addToken_(tl, TK_OPERATOR, ">="): i += 2 
-                    Else 
+                    If nxt = "=" Then
+                        addToken_(tl, TK_OPERATOR, ">="): i += 2
+                    Elseif nxt = ">" Then
+                        addToken_(tl, TK_OPERATOR, ">>"): i += 2
+                    Else
                         addToken_(tl, TK_OPERATOR, ">"): i += 1
                     End If
                 Case "!"

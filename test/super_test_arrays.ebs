@@ -201,6 +201,72 @@ print "Arrays temporales liberados con ERASE correctamente."
 print
 
 ' ----------------------------------------------------------------------------
+' 8. OPERACIONES ESTILO JULIA / PYTHON (UNSHIFT, SHIFT, UNIQUE, COUNT) - v0.9
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Operaciones de Cola y Conjunto (UNSHIFT, SHIFT, UNIQUE, COUNT):"; color(white)
+dim fifo$() = {"B", "C"}
+unshift fifo$(), "A"
+push fifo$(), "D"
+shift fifo$(), primero_fifo$
+print "FIFO tras UNSHIFT/PUSH/SHIFT : extraido='"; primero_fifo$; "' | resto="; join$(fifo$(), "-")
+if primero_fifo$ <> "A" or join$(fifo$(), "-") <> "B-C-D" then
+    print color(lightred); "  [!] ERROR en UNSHIFT/SHIFT"; color(white) : errores = errores + 1
+end if
+
+dim repetidos() = {10, 20, 10, 30, 20, 10, 40}
+unique repetidos(), unicos()
+veces10 = count(repetidos(), 10)
+print "UNIQUE: "; join$(unicos(), ", "); " | COUNT(10): "; veces10
+if (ubound(unicos()) + 1) <> 4 or unicos(2) <> 30 or veces10 <> 3 then
+    print color(lightred); "  [!] ERROR en UNIQUE o COUNT"; color(white) : errores = errores + 1
+end if
+erase fifo$, repetidos, unicos
+print
+
+' ----------------------------------------------------------------------------
+' 9. ARRAYS 1D Y 2D DE COMPLEJOS Y RACIONALES EXACTOS - v0.9
+' ----------------------------------------------------------------------------
+print color(lightgreen); " Arrays 1D y 2D de Complejos y Racionales Exactos:"; color(white)
+
+' 9a. Array 1D de complejos con AS COMPLEX y REDIM PRESERVE
+dim z(1) as complex
+z(0) = 3 + 4i
+z(1) = rect(2, pi / 2)
+redim preserve z(2)
+z(2) = z(0) + z(1)
+print "z(0)="; z(0); " | z(1)="; z(1); " | z(2)="; z(2); " | |z(0)|="; cabs(z(0))
+if abs(cabs(z(0)) - 5) > 0.000001 or abs(imag(z(2)) - 6) > 0.000001 then
+    print color(lightred); "  [!] ERROR en array 1D de complejos"; color(white) : errores = errores + 1
+end if
+
+' 9b. Lista dinámica de racionales exactos con PUSH, UNSHIFT, SHIFT y FOR...IN
+dim q() = {1/3r, 1/6r}
+push q(), 1/2r
+unshift q(), 1/4r
+shift q(), extraido_q
+suma_q = 0r
+for elem_q in q()
+    suma_q += elem_q
+next
+print "Racionales -> SHIFT: "; extraido_q; " | Suma exacta resto: "; suma_q
+if extraido_q <> 1/4r or suma_q <> 1r then
+    print color(lightred); "  [!] ERROR en array de racionales exactos"; color(white) : errores = errores + 1
+end if
+
+' 9c. Matriz 2D de complejos y determinante complejo
+dim mc(1, 1) as complex
+mc(0, 0) = 1 + 1i : mc(0, 1) = 2 - 1i
+mc(1, 0) = 0 + 3i : mc(1, 1) = 4 + 0i
+det_c = mc(0, 0) * mc(1, 1) - mc(0, 1) * mc(1, 0)
+print "Determinante complejo 2x2: "; det_c
+if abs(real(det_c) - 1) > 0.000001 or abs(imag(det_c) + 2) > 0.000001 then
+    print color(lightred); "  [!] ERROR en matriz 2D de complejos"; color(white) : errores = errores + 1
+end if
+
+erase z, q, mc
+print
+
+' ----------------------------------------------------------------------------
 ' RESUMEN FINAL
 ' ----------------------------------------------------------------------------
 dt = round(timer - t0, 4)
@@ -213,4 +279,5 @@ end if
 print color(lightcyan); string$(68, "="); color(white, black)
 
 beep
+if errores > 0 then system 1
 end
