@@ -20,7 +20,7 @@ esbasic/
 +-- e_eval.bi     <-- Evaluador de expresiones (evaluate, evalCondition) y funciones integradas
 '/
 
-Const APP_VERSION = "0.9.0"
+Const APP_VERSION = "0.9.1"
 
 Declare Sub emscripten_run_script Cdecl Alias "emscripten_run_script" (Byval script As Zstring Ptr)
 Declare Function procFind_(pName As String) As Integer
@@ -32,7 +32,10 @@ Dim Shared _stklen As Uinteger = 4 * 1024 * 1024
 
 ' --- Configuración global de ejecución ---
 Dim Shared As Boolean g_BatchMode = False
+Dim Shared As Integer g_ScriptArgc = 0
+Dim Shared As String g_ScriptArgv(0 To 64)
 
+#include once "binder.bi"
 #include once "e_types.bi"
 
 ' --- Declaraciones anticipadas para recursión mutua entre evaluador y ejecutor ---
@@ -2146,29 +2149,91 @@ End Sub
 ' resuelve directivas IMPORT recursivas y lanza el intérprete.
 Sub main()
     Dim scriptPath As String = ""
-    Dim As Integer argc = 1
+    Dim outputExe As String = ""
+    Dim bindMode As Boolean = False
+    Dim argc As Integer = 1
     
     Do While Len(Command(argc)) > 0
         Dim As String arg = Trim(Command(argc))
         If Lcase(arg) = "--batch" Or Lcase(arg) = "-b" Then
             g_BatchMode = True
-        Elseif Left(arg, 1) <> "-" And Len(scriptPath) = 0 Then
-            scriptPath = arg
+        Elseif Lcase(arg) = "--bind" Then
+            bindMode = True
+        Elseif Left(arg, 1) <> "-" Then
+            If Len(scriptPath) = 0 Then
+                scriptPath = arg
+            Elseif bindMode Andalso Len(outputExe) = 0 Then
+                outputExe = arg
+            End If
         End If
         argc += 1
     Loop
     
+    ' 1. Comprobar si este ejecutable lleva un programa incrustado (Standalone)
+    Dim rawSource As String = LoadEmbeddedCode()
+    Dim isEmbedded As Boolean = (Len(rawSource) > 0)
+    
+    If isEmbedded Then
+        ' En modo standalone, Command(1), Command(2)... son directamente los argumentos del usuario
+        g_ScriptArgc = 0
+        Dim As Integer idx = 1
+        Do While Len(Command(idx)) > 0 Andalso g_ScriptArgc < 64
+            g_ScriptArgc += 1
+            g_ScriptArgv(g_ScriptArgc) = Command(idx)
+            idx += 1
+        Loop
+        
+        ' En un ejecutable standalone no mostramos el banner del intérprete por defecto
+        g_BatchMode = True
+        interpret_(rawSource)
+        Exit Sub
+    End If
+    
+    ' 2. Modo --bind: generar un ejecutable standalone a partir de scriptPath
+    If bindMode Then
+        If Len(scriptPath) = 0 Then
+            Color 11: Print "Usage: esBASIC --bind <script.ebs> [output_exe]"
+            Exit Sub
+        End If
+        
+        Dim srcToBind As String = readFile_(scriptPath)
+        If Len(srcToBind) = 0 Then
+            setWebColor_(12): Print "Could not read file: "; scriptPath
+            Exit Sub
+        End If
+        
+        ' Usamos tu propia función preprocessIncludes_ para resolver todos los IMPORT
+        Dim includedFiles(0 To 127) As String
+        includedFiles(0) = Lcase(scriptPath)
+        Dim incCount As Integer = 1
+        Dim baseDir As String = getDirPath_(scriptPath)
+        Dim fullBundledSource As String = preprocessIncludes_(srcToBind, baseDir, includedFiles(), incCount)
+        
+        ' Si no se indicó nombre de salida, generarlo automáticamente
+        If Len(outputExe) = 0 Then
+            Dim As Integer dotPos = Instrrev(scriptPath, ".")
+            If dotPos > 0 Then outputExe = Left(scriptPath, dotPos - 1) Else outputExe = scriptPath
+            #If Defined(__fb_win32__) Or Defined(__fb_dos__)
+            outputExe &= ".exe"
+            #EndIf
+        End If
+        
+        CreateStandaloneExe(fullBundledSource, outputExe)
+        Exit Sub
+    End If
+    
+    ' 3. Flujo normal de ejecución de scripts
     #Ifdef WASM_WEB
     If Len(scriptPath) = 0 Then scriptPath = "programa.ebs"
     #EndIf
     
     If Len(scriptPath) = 0 Then
-        Color 11: Print "Usage: esBASIC [--batch] <script>"
+        Color 11: Print "Usage: esBASIC [--batch] [--bind] <script> [output]"
         Print "Where <script> is a relative path to a .ebs script to run."
         Exit Sub
     End If
     
-    Dim rawSource As String = readFile_(scriptPath)
+    rawSource = readFile_(scriptPath)
     If Len(rawSource) = 0 Then
         #Ifndef WASM_WEB
         setWebColor_(12): Print "Could not read file: "; scriptPath
@@ -2190,6 +2255,25 @@ Sub main()
     Dim incCount As Integer = 1
     Dim baseDir As String = getDirPath_(scriptPath)
     Dim fullSource As String = preprocessIncludes_(rawSource, baseDir, includedFiles(), incCount)
+    
+    ' Capturar argumentos del usuario que van después del nombre del script .ebs
+    g_ScriptArgc = 0
+    Dim As Boolean scriptFound = False
+    Dim As Integer idx = 1
+    Do While Len(Command(idx)) > 0 Andalso g_ScriptArgc < 64
+        Dim As String tok = Command(idx)
+        If Not scriptFound Then
+            ' Ignoramos flags del intérprete (--batch / -b) hasta encontrar el .ebs
+            If Lcase(tok) <> "--batch" Andalso Lcase(tok) <> "-b" Andalso Left(tok, 1) <> "-" Then
+                scriptFound = True
+            End If
+        Else
+            g_ScriptArgc += 1
+            g_ScriptArgv(g_ScriptArgc) = tok
+        End If
+        idx += 1
+    Loop
+    
     interpret_(fullSource)
     
     If Not g_BatchMode Then
@@ -2234,14 +2318,6 @@ En tu código BASIC (Type con Double): Si colocas los campos As Double al princip
 '  en el navegador.
 '/
 
-'Automatizar la subida de releases a GitHub mediante gh release create desde el mismo .bat
-'Publicar la release v0.8.4 en GitHub o preparar un anuncio de lanzamiento
-
-
-' Operadores a nivel de bits
-' mejora para 0.8.4: COMPLEJOS: futura mejora del motor añadir imagData en ArrayItemT si alguna vez quieres soportar arrays de complejos 
-' Arrays de complejos
-'1. Funciones de primera clase (@func, CALLFUNC, MAP, FILTER, REDUCE, LAMBDA)
 ' Tortuga gráfica (Turtle Graphics)
 '2. Acceso a bases de datos SQLite (DBOPEN, DBEXEC, DBQUERY, DBROW, DBCOL$)
 ' ampliación futura (como módulos opcionales de SQLite o sockets de red)

@@ -1,13 +1,24 @@
 ================================================================================
-                    es>BASIC v0.9.0 - MANUAL DE REFERENCIA
+                    es>BASIC v0.9.1 - MANUAL DE REFERENCIA
                         Educative & Scientific BASIC 
 ================================================================================
 
 1. EJECUCION Y ESTRUCTURA DE UN PROGRAMA
 --------------------------------------------------------------------------------
 Uso desde linea de comandos:
-  esbasic [--batch | -b] archivo.ebs
-  (--batch / -b: modo desatendido sin banner ni bloqueos de teclado)
+  esbasic [--batch | -b] archivo.ebs [arg1 arg2 ...]
+  esbasic --bind archivo.ebs [ejecutable_salida]
+
+Opciones de ejecucion:
+  --batch / -b    Modo desatendido sin banner ni bloqueos de teclado.
+  --bind          Resuelve todos los IMPORT del proyecto y genera un unico
+                  ejecutable autonomo sin necesidad de tener instalado es>BASIC.
+
+Funciones de argumentos CLI:
+  argc / argc()          Numero de argumentos pasados al programa (0 si no hay).
+  argv$(n)               Devuelve el argumento n (base 1), o "" si no existe.
+  command$ / command$()  Devuelve todos los argumentos unidos por espacios.
+  command$(n)            Igual que argv$(n) para n >= 1, o todos si n = 0.
 
 Sintaxis basica:
   - Comentarios: Comilla simple (') hasta el final de la linea.

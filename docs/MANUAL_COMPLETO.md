@@ -1,4 +1,4 @@
-# Manual y Referencia Completa de es>BASIC v0.8.4
+# Manual y Referencia Completa de es>BASIC v0.9.0
 **Educative & Scientific BASIC**
 
 ---
@@ -109,7 +109,6 @@ Todas las funciones matriciales aceptan tanto el identificador directo (`A()`) c
 | `fix(x)` | Trunca la parte decimal hacia cero. | `print fix(-3.9)` &rarr; `-3` |
 | `frac(x)` | Parte fraccionaria con signo (`x - fix(x)`). | `print frac(-3.75)` &rarr; `-0.75` |
 | `round(x [, decs])` | Redondea `x` al entero más cercano o a `decs` decimales. | `print round(pi, 4)` &rarr; `3.1416` |
-
 | `remainder(a, b)` | Resto de división en coma flotante (`a - b * int(a / b)`). | `print remainder(7.5, 2)` &rarr; `1.5` |
 | `min(a, b, ...)` / `max(a, b, ...)` | Mínimo o máximo de una lista de argumentos o de un array numérico. | `print max(4, 19, -2)` &rarr; `19` |
 | `rnd` / `rnd(x)` | Número pseudoaleatorio en `[0, 1)` (`x < 0` reinicia la semilla). | `print int(rnd * 6) + 1` &rarr; dado `1..6` |
@@ -183,6 +182,9 @@ Todas las funciones matriciales aceptan tanto el identificador directo (`A()`) c
 | `sort a [, ini, fin [, col]]` | Ordena 1D o filas de matriz 2D por `col`. Si `ini > fin`, ordena descendente. | `sort v()` |
 | `reverse a` | Invierte el orden posicional actual de un array 1D. | `reverse v()` |
 | `find(a, val)` | Devuelve el índice de la primera aparición de `val` en `a`, o `-1` si no existe. | `print find(v(), 20)` &rarr; `1` |
+| `unshift a, val` / `shift a [, var]` | Inserta `val` al inicio de la lista 1D o extrae el primer elemento (cola FIFO). | `unshift v(), 1 : shift v(), primero` |
+| `unique origen(), destino()` | Copia en `destino()` los elementos únicos de `origen()` conservando el orden. | `unique datos(), sin_duplicados()` |
+| `count(a, val)` | Devuelve el número de apariciones de `val` en el array `a` (1D o 2D). | `print count(v(), 20)` &rarr; `1` |
 | `sum(a)` / `avg(a)` | Suma o media aritmética de todos los elementos de un array o lista de argumentos. | `print avg(v())` &rarr; `25` |
 | `swap a, b` | Intercambia dos variables, elementos de array o arrays completos. | `swap x, y` |
 
@@ -197,6 +199,8 @@ Todas las funciones matriciales aceptan tanto el identificador directo (`A()`) c
 | `keyremove d, clave$` | Elimina una clave del diccionario (`ddel` es alias). | `keyremove cfg, "pi"` |
 | `dlen(d)` / `dclear d` | Devuelve el número de entradas de `d` o vacía el diccionario. | `print dlen(cfg)` &rarr; `0` |
 | `dkeys d, arr$()` | Rellena el array 1D `arr$()` con todas las claves de `d`. | `dkeys cfg, claves$()` |
+| `dvals d, arr()` / `dvals$ d, arr$()` | Extrae todos los valores del diccionario `d` en un array 1D numérico o de cadenas. | `dvals$ user, valores$()` |
+| `dmerge dst, src` | Fusiona todas las entradas del diccionario `src` dentro de `dst`. | `dmerge config, defaults` |
 | `type Nombre ... end type` | Define un registro compuesto con campos numéricos y de cadena. | `type Punto : x : y : end type`<br>`dim p as Punto : p.x = 5` |
 
 ---
@@ -217,7 +221,6 @@ Todas las funciones matriciales aceptan tanto el identificador directo (`A()`) c
 | `data v1, v2` / `read v1, v2` / `restore [etiq]` | Datos estáticos embebidos en el programa y lectura secuencial. | `data 10, "OK" : read n, s$` |
 | `import "ruta/lib.ebs"` | Incluye y preprocesa otro archivo `.ebs` evitando inclusiones circulares. | `import "math_utils.ebs"` |
 | `iif(cond, v_true, v_false)` | Operador ternario con evaluación perezosa de la rama elegida. | `print iif(x >= 0, "Si", "No")` |
-
 | `end` / `stop` / `system [cod]` | Fin limpio (`end`), parada de depuración (`stop`) o salida al SO (`system`). | `system 0` |
 
 ### 6.2 Consola, teclado, sonido y sistema
@@ -247,3 +250,59 @@ Todas las funciones matriciales aceptan tanto el identificador directo (`A()`) c
 | `eof(n)` / `lof(n)` | Comprueba fin de archivo (`true`/`false`) o tamaño total en bytes. | `while not eof(1)` |
 | `close [#n, ...]` | Cierra los canales indicados (o todos los abiertos si se omiten). | `close #1` |
 | `fileexists(f$)` / `name` / `kill` | Comprueba existencia, renombra (`name a$ as b$`) o borra (`kill f$`) un fichero. | `if fileexists("a.txt") then kill "a.txt"` |
+
+---
+
+## Bloque 7: Operadores y Funciones a Nivel de Bits de 64-bit
+
+**es>BASIC** incluye soporte para la manipulación a nivel de bit en enteros de 64 bits (`LongInt`) mediante operadores lógicos, de desplazamiento (`shl`, `shr`, `band`, `bor`, `bxor`, `bnot`) y funciones de inspección y modificación (`bitget`, `bitset`, `bitclear`, `bittoggle` y `popcount`).
+
+---
+
+## Bloque 8: Programación Funcional y Funciones de Primera Clase
+
+Soporta el uso de funciones de primera clase mediante referencias a funciones (`@nombre`), expresiones lambda (`lambda(...) -> expr`), invocación dinámica (`callfunc`) y funciones de orden superior para arreglos unidimensionales (`map`, `filter` y `reduce`).
+
+---
+
+## Bloque 9: Argumentos de línea de comandos y Executables Standalone (`--bind`)
+
+### Lectura de argumentos: `argc`, `argv$()` y `command$`
+
+**es>BASIC** normaliza automáticamente los parámetros recibidos desde la terminal para que el mismo código funcione sin cambios tanto al ejecutarse como script (`.ebs`) como al empaquetarse en un ejecutable autónomo:
+
+| Función | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `argc` / `argc()` | Numérico | Cantidad total de argumentos proporcionados al script. |
+| `argv$(n)` | Cadena | Devuelve el `n`-ésimo argumento (base `1`). Devuelve `""` si `n` está fuera de rango. |
+| `command$` / `command$()` | Cadena | Devuelve todos los argumentos unidos por un espacio en blanco. |
+| `command$(n)` | Cadena | Equivalente a `argv$(n)` para `n >= 1`, o a `command$` si `n = 0`. |
+
+**Ejemplo de herramienta CLI (`saludo.ebs`):**
+```basic
+if argc < 2 then
+    print "Uso: saludo <nombre> <repeticiones>"
+    end
+end if
+
+nombre$ = argv$(1)
+veces = val(argv$(2))
+for i = 1 to veces
+    print i; ". Hola, "; nombre$
+next
+```
+
+### Creación de ejecutables independientes (`--bind`)
+
+La opción `--bind` permite fusionar el binario del intérprete con un script `.ebs` (incluyendo recursivamente cualquier archivo referenciado mediante `IMPORT`) para producir un único ejecutable distribuible:
+
+```bash
+# Windows
+esBASIC64.exe --bind saludo.ebs saludo.exe
+
+# Linux / macOS / FreeBSD / Haiku
+./esbasic --bind saludo.ebs saludo
+```
+
+Si se omite el nombre del archivo de salida, **es>BASIC** lo genera automáticamente tomando el nombre base del script (añadiendo `.exe` en Windows y DOS, y otorgando permisos de ejecución `+x` en sistemas Unix/macOS).
+

@@ -1,3 +1,22 @@
+Version 0.9.1 (2026-12-06)
+[Nuevas funcionalidades]
+  - Generador de ejecutables autónomos (--bind): Permite empaquetar cualquier
+    script .ebs junto con todos sus módulos IMPORT dentro de un único binario
+    ejecutable independiente en Windows, Linux, macOS, FreeBSD, Haiku y DOS.
+  - Soporte de argumentos de línea de comandos (CLI): Nuevas funciones argc,
+    argc(), argv$(n), command$ y command$(n) normalizadas tanto para ejecución
+    directa de scripts como para ejecutables compilados con --bind.
+
+[Empaquetado y CI/CD]
+  - Añadido flujo de generación automática de paquetes nativos .deb (Debian/Ubuntu)
+    y .rpm (Fedora/RHEL/openSUSE) con integración de escritorio XDG y tipos MIME.
+
+[Documentación]
+  - Actualizados README.md, docs/MANUAL_COMPLETO.md y docs/BASIC_MANUAL.TXT con
+    la referencia de --bind, argumentos CLI, operadores de bits (64-bit) y
+    programación funcional (@func, lambda, map, filter, reduce).
+  - Corregidos enlaces de insignias (badges) y tablas en la documentación.
+
 Version 0.9.0 (2026-12-04)
 [Programación Funcional y Funciones de Primera Clase (e_parser.bi / e_eval.bi)]
 	- Añadidas referencias a funciones mediante el operador `@nombre` (ej. `f = @doble`,

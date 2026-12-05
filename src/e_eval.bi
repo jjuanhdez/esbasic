@@ -236,6 +236,21 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             result->isNum = True
             result->numVal = Rnd()
             Return result
+            
+        Case "argc"
+            result->isNum = True
+            result->numVal = g_ScriptArgc
+            Return result
+        Case "command$"  ' (para que funcione sin paréntesis devolviendo todos los argumentos juntos)
+            result->isNum = False
+            Dim As String allArgs = ""
+            For k As Integer = 1 To g_ScriptArgc
+                If k > 1 Then allArgs &= " "
+                allArgs &= g_ScriptArgv(k)
+            Next
+            result->strVal = allArgs
+            Return result
+            
         End Select
         
         Dim storedStr As String = mapGet_(g_vars, varName)
@@ -536,7 +551,28 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         Dim a2 As ValueT Ptr = Iif(f->argCnt >= 3, evaluate(f->args(2)), 0)
         
         Select Case fn
-        ' --- A) Procesamiento de cadenas ---
+        
+        Case "argc"
+            result->isNum = True
+            result->numVal = g_ScriptArgc
+            
+        Case "argv$", "command$"
+            result->isNum = False
+            Dim As Integer argIndex = Iif(a0 <> 0, Int(a0->numVal), 0)
+            If argIndex >= 1 Andalso argIndex <= g_ScriptArgc Then
+                result->strVal = g_ScriptArgv(argIndex)
+            Elseif argIndex = 0 Then
+                Dim As String allArgs = ""
+                For k As Integer = 1 To g_ScriptArgc
+                    If k > 1 Then allArgs &= " "
+                    allArgs &= g_ScriptArgv(k)
+                Next
+                result->strVal = allArgs
+            Else
+                result->strVal = ""
+            End If
+            
+            ' --- A) Procesamiento de cadenas ---
         Case "len"
             If a0 <> 0 Then result->numVal = Len(a0->strVal)
         Case "left$"

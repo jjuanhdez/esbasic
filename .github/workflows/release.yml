@@ -1,0 +1,124 @@
+  package-linux:
+    name: Build Linux .deb & .rpm packages
+    runs-on: ubuntu-latest
+    # Si este job depende de otro que compila el binario, descomenta la siguiente línea:
+    # needs: build-linux
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Si ya descargas el binario desde un artifact previo, reemplaza este paso por actions/download-artifact@v4
+      - name: Install FreeBASIC and compile esBASIC (Linux x64)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc g++ libncurses-dev libx11-dev libxext-dev libxpm-dev libxrandr-dev libxrender-dev wget
+          wget -q https://sourceforge.net
+          tar -xf FreeBASIC-1.10.1-ubuntu-22.04-x86_64.tar.xz
+          sudo ./FreeBASIC-1.10.1-ubuntu-22.04-x86_64/install.sh -i
+          fbc -O 2 src/esbasic.bas -x esBASIC_linux64
+
+      - name: Install FPM and RPM tools
+        run: |
+          sudo apt-get install -y ruby ruby-dev rubygems build-essential rpm
+          sudo gem install --no-document fpm
+
+      - name: Prepare staging directory (FHS)
+        run: |
+          mkdir -p pkg/usr/bin
+          mkdir -p pkg/usr/share/doc/esbasic
+          mkdir -p pkg/usr/share/applications
+          mkdir -p pkg/usr/share/icons/hicolor/256x256/apps
+          mkdir -p pkg/usr/share/mime/packages
+
+          # Binario principal (en minúsculas por convención POSIX y enlace simbólico opcional)
+          install -m 755 esBASIC_linux64 pkg/usr/bin/esbasic
+          ln -s esbasic pkg/usr/bin/esBASIC
+
+          # Integración de escritorio XDG (usando tus archivos existentes en linux/)
+          install -m 644 linux/esbasic.desktop pkg/usr/share/applications/
+          install -m 644 linux/esbasic.png pkg/usr/share/icons/hicolor/256x256/apps/
+          install -m 644 linux/esbasic-ebs.xml pkg/usr/share/mime/packages/
+
+          # Documentación y licencia
+          install -m 644 LICENSE pkg/usr/share/doc/esbasic/
+          install -m 644 README.md pkg/usr/share/doc/esbasic/
+          cp -r docs/* pkg/usr/share/doc/esbasic/
+
+      - name: Create post-install and post-remove scripts
+        run: |
+          cat << 'EOF' > postinst.sh
+          #!/bin/sh
+          set -e
+          if command -v update-mime-database >/dev/null 2>&1; then
+            update-mime-database /usr/share/mime >/dev/null 2>&1 || true
+          fi
+          if command -v update-desktop-database >/dev/null 2>&1; then
+            update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+          fi
+          EOF
+
+          cat << 'EOF' > postrm.sh
+          #!/bin/sh
+          set -e
+          if command -v update-mime-database >/dev/null 2>&1; then
+            update-mime-database /usr/share/mime >/dev/null 2>&1 || true
+          fi
+          if command -v update-desktop-database >/dev/null 2>&1; then
+            update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+          fi
+          EOF
+          chmod +x postinst.sh postrm.sh
+
+      - name: Build .deb and .rpm with FPM
+        run: |
+          # Obtiene la versión del tag (ej. v0.9.0 -> 0.9.0) o usa 0.9.0 por defecto
+          VERSION=${GITHUB_REF_NAME#v}
+          if [ -z "$VERSION" ] || [ "$VERSION" = "main" ]; then VERSION="0.9.0"; fi
+
+          mkdir -p dist
+
+          # Generar paquete Debian/Ubuntu (.deb)
+          fpm -s dir -t deb \
+            -n esbasic \
+            -v "$VERSION" \
+            -a amd64 \
+            -C pkg \
+            --maintainer "jjuanhdez <jjuanhdez@users.noreply.github.com>" \
+            --description "es>BASIC - Educative & Scientific BASIC interpreter" \
+            --url "https://github.com" \
+            --license "MIT" \
+            --category "interpreters" \
+            --depends "libncurses6 | libncurses5" \
+            --after-install postinst.sh \
+            --after-remove postrm.sh \
+            -p "dist/esbasic_${VERSION}_amd64.deb" \
+            usr
+
+          # Generar paquete Fedora/RHEL/openSUSE (.rpm)
+          fpm -s dir -t rpm \
+            -n esbasic \
+            -v "$VERSION" \
+            -a x86_64 \
+            -C pkg \
+            --maintainer "jjuanhdez <jjuanhdez@users.noreply.github.com>" \
+            --description "es>BASIC - Educative & Scientific BASIC interpreter" \
+            --url "https://github.com" \
+            --license "MIT" \
+            --depends "ncurses-libs" \
+            --after-install postinst.sh \
+            --after-remove postrm.sh \
+            -p "dist/esbasic-${VERSION}-1.x86_64.rpm" \
+            usr
+
+      - name: Upload Linux packages as workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-deb-rpm-packages
+          path: dist/*
+
+      # Si el workflow se dispara al publicar un tag (v*), adjunta los paquetes directo al Release
+      - name: Attach packages to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

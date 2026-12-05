@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>es&gt;BASIC &mdash; Manual y Referencia Completa v0.9.0</title>
+  <title>es&gt;BASIC &mdash; Manual y Referencia Completa v0.9.1</title>
   <meta name="description" content="Indice completo de comandos, funciones integradas, sintaxis y ejemplos ejecutables de es&gt;BASIC (Educative &amp; Scientific BASIC)." />
   <meta name="theme-color" content="#0d1117" />
   <link rel="canonical" href="https://aquiesta.org/esbasic" />
-  <link rel="icon" type="image/svg+xml" href="../haiku/favicon.svg" />
-  <link rel="stylesheet" href="style.css?v=0.9.0" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="style.css?v=0.9.1" />
   <style>
     .filter-pills {
       display: flex;
@@ -72,7 +72,7 @@
     <a href="index.html" class="brand">
       <img src="../haiku/favicon.svg" alt="Logo es&gt;BASIC" width="26" height="26" />
       <span class="logo">es&gt;BASIC</span>
-      <span class="badge">v0.9.0</span>
+      <span class="badge">v0.9.1</span>
     </a>
     <button class="menu-btn" aria-label="Abrir men&uacute;" onclick="document.querySelector('nav').classList.toggle('open')">
       &#9776;
@@ -89,7 +89,7 @@
       <span>Manual y Referencia Completa</span>
     </h1>
     <p style="color: var(--accent-cyan); font-weight: 600; margin-bottom: 0.5rem">
-      es&gt;BASIC v0.9.0 &mdash; Educative &amp; Scientific BASIC
+      es&gt;BASIC v0.9.1 &mdash; Educative &amp; Scientific BASIC
     </p>
     <p>
       &Iacute;ndice detallado de todos los comandos, funciones integradas, sintaxis y ejemplos
@@ -952,7 +952,7 @@
               <code>open "b.dat" for binary as #1 : put #1, , 42 : close #1</code><span class="ex-out">&rarr; E/S secuencial y binaria</span>
             </td>
           </tr>
-        <!-- ======== 7. PROGRAMACIÓN FUNCIONAL Y OPERADORES BITWISE (v0.9.0) ======= -->
+        <!-- ======== 7. PROGRAMACI&oacute;N FUNCIONAL Y OPERADORES BITWISE (v0.9.0) ======= -->
         <tr data-cat="funcional">
           <td><code>@func | lambda(p1, p2) -&gt; expr</code><br />
           <span class="cat-badge">Funcional y Bits</span></td>
@@ -989,6 +989,18 @@
           <td>Consulta, activa, limpia o invierte bits individuales (<code>0..63</code>) y cuenta bits activos (peso de Hamming).</td>
           <td><code>x = bitset(0, 3) : print bitget(x, 3), popcount(x)</code> &rarr; <code>1  1</code></td>
         </tr>
+		<tr data-cat="control">
+			<td><code>argc | argv$(n) | command$ | command$(n)</code><br />
+			<span class="cat-badge">Sistema</span></td>
+			<td>N&uacute;mero y lectura de argumentos de l&iacute;nea de comandos (base <code>1</code>, o cadena completa con <code>command$</code> / <code>n=0</code>). Compatible con scripts y binarios <code>--bind</code>.</td>
+			<td><code>if argc &gt; 0 then print argv$(1)</code> &rarr; <em>primer argumento</em></td>
+		</tr>
+		<tr data-cat="control">
+			<td><code>esbasic --bind script.ebs [salida]</code><br />
+			<span class="cat-badge">Sistema</span></td>
+			<td>Empaqueta <code>script.ebs</code> y todos sus m&oacute;dulos <code>IMPORT</code> dentro de un &uacute;nico ejecutable binario aut&oacute;nomo sin dependencias externas.</td>
+			<td><code>esbasic --bind app.ebs app.exe</code> &rarr; <em>ejecutable standalone</em></td>
+		</tr>
         </tbody>
       </table>
     </div>

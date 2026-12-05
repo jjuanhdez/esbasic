@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#0d1117">
   <!-- URL Canónica y Favicon -->
   <link rel="canonical" href="https://aquiesta.org/esbasic">
-  <link rel="icon" type="image/svg+xml" href="../haiku/favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="es>BASIC">
@@ -27,7 +27,7 @@
   <meta name="twitter:description" content="Intérprete BASIC moderno, multiplataforma y WebAssembly con racionales exactos de 64 bits, complejos nativos y álgebra matricial.">
   <meta name="twitter:image" content="https://aquiesta.orgog-image.png">
   <!-- Estilos -->
-  <link rel="stylesheet" href="style.css?v=0.9.0">
+  <link rel="stylesheet" href="style.css?v=0.9.1">
 </head>
 <body>
   <a href="https://github.com/jjuanhdez/esbasic" target="_blank" rel="noopener" class="github-fork-ribbon" title="Ver código fuente en GitHub">Fork me on GitHub</a>
@@ -35,7 +35,7 @@
     <a href="#" class="brand">
       <!-- <img src="favicon.svg" alt="Logo es>BASIC" width="26" height="26"> -->
       <span class="logo">es&gt;BASIC</span>
-      <span class="badge">v0.9.0</span>
+      <span class="badge">v0.9.1</span>
     </a>
     <button class="menu-btn" aria-label="Abrir menú" onclick="document.querySelector('nav').classList.toggle('open')">☰</button>
     <nav>
@@ -50,7 +50,7 @@
   </header>
   <div class="hero">
     <h1 class="hero-title">
-      <img src="../haiku/favicon.svg" alt="" class="hero-icon" aria-hidden="true">
+      <img src="favicon.svg" alt="" class="hero-icon" aria-hidden="true">
       <span>es<span>&gt;</span>BASIC</span>
     </h1>
     <p style="color: var(--accent-cyan); font-weight: 600; margin-bottom: 0.75rem; font-size: 1.15rem;">
@@ -88,6 +88,10 @@
         <h3>Consola, Archivos y Sonido</h3>
         <p>Gestión de hasta 32 canales de archivo (<code>OPEN</code>, <code>PRINT #</code>, <code>SEEK</code>), control de cursor y 16 colores (<code>COLOR</code>, <code>LOCATE</code>) y síntesis de audio (<code>BEEP</code>, <code>SOUND</code>, <code>PLAYSOUND</code>).</p>
       </div>
+	<div class="card">
+		<h3>Consola, Archivos y Ejecutables</h3>
+		<p>Gestión de hasta 32 canales de archivo (<code>OPEN</code>, <code>PRINT #</code>, <code>SEEK</code>), control de cursor y 16 colores (<code>COLOR</code>, <code>LOCATE</code>), síntesis de audio (<code>BEEP</code>, <code>SOUND</code>, <code>PLAYSOUND</code>), argumentos CLI (<code>argc</code>, <code>argv$()</code>, <code>command$</code>) y generación de binarios autónomos (<code>--bind</code>).</p>
+	</div>
       <div class="card">
         <h3>Multiplataforma y WebAssembly</h3>
         <p>Escrito en FreeBASIC puro. Compila de forma nativa en Windows (x86, x64 y ARM64), macOS (Universal Intel + Apple Silicon), Linux (x64, ARM y RISC-V 64), FreeBSD, Haiku OS, Raspberry Pi (32/64-bit), MS-DOS, AmigaOS 3.x, MorphOS, RISC OS y navegador web (WASM).</p>
@@ -394,7 +398,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
               <strong>Ficheros, Consola y Sistema</strong>
             </td>
             <td>
-              <code>open</code>, <code>close</code>, <code>print #</code>, <code>input #</code>, <code>line input #</code>, <code>seek</code>, <code>eof()</code>, <code>tell()</code>, <code>lof()</code>, <code>loc()</code>, <code>freefile()</code>, <code>fileexists()</code>, <code>name</code>, <code>kill</code>, <code>cls</code>, <code>color</code>, <code>locate</code>, <code>inkey$</code>, <code>beep</code>, <code>sound</code>, <code>playsound</code>, <code>sleep</code>, <code>date$</code>, <code>time$</code>, <code>timer</code>
+			  <code>open</code>, <code>close</code>, <code>print #</code>, <code>input #</code>, <code>line input #</code>, <code>seek</code>, <code>eof()</code>, <code>tell()</code>, <code>lof()</code>, <code>loc()</code>, <code>freefile()</code>, <code>fileexists()</code>, <code>name</code>, <code>kill</code>, <code>cls</code>, <code>color</code>, <code>locate</code>, <code>inkey$</code>, <code>beep</code>, <code>sound</code>, <code>playsound</code>, <code>sleep</code>, <code>date$</code>, <code>time$</code>, <code>timer</code>, <code>argc</code>, <code>argv$()</code>, <code>command$()</code></td>
             </td>
           </tr>
       <tr>
@@ -415,9 +419,9 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
     </p>
   </section>
   <section id="descargas">
-    <h2>Descarga e Instalación (Releases v0.9.0)</h2>
+    <h2>Descarga e Instalación (Releases v0.9.1)</h2>
     <p style="margin-bottom: 1rem; color: var(--text-muted);">
-      Código fuente abierto bajo Licencia MIT y paquetes oficiales disponibles también en <a href="https://github.com" target="_blank" rel="noopener" style="color: var(--accent-cyan); font-weight: 600;">GitHub Releases (v0.9.0)</a>.
+      Código fuente abierto bajo Licencia MIT y paquetes oficiales disponibles también en <a href="https://github.com" target="_blank" rel="noopener" style="color: var(--accent-cyan); font-weight: 600;">GitHub Releases (v0.9.1)</a>. Todos los binarios nativos incluyen soporte para empaquetar proyectos <code>.ebs</code> en un único ejecutable autónomo mediante <code>esbasic --bind programa.ebs salida</code>.</p>
     </p>
     <div class="table-wrap">
       <table>
@@ -439,11 +443,11 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
               </div>
             </td>
             <td>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_Win64.zip" download class="dl-link"><code>esBASIC_v0.9.0_Win64.zip</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_Win64.zip" download class="dl-link"><code>esBASIC_v0.9.1_Win64.zip</code></a>
               <br>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_Win32.zip" download class="dl-link"><code>esBASIC_v0.9.0_Win32.zip</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_Win32.zip" download class="dl-link"><code>esBASIC_v0.9.1_Win32.zip</code></a>
               <br>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_WinARM64.zip" download class="dl-link"><code>esBASIC_v0.9.0_WinARM64.zip</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_WinARM64.zip" download class="dl-link"><code>esBASIC_v0.9.1_WinARM64.zip</code></a>
             </td>
             <td>Descomprimir y ejecutar <code>esBASIC64.exe</code>, <code>esBASIC32.exe</code> o <code>esBASIC_WinARM64.exe</code>. Soporta modo <code>--batch</code>.</td>
           </tr>
@@ -458,7 +462,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
               </div>
             </td>
             <td>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_linux64.tar.gz" download class="dl-link"><code>esBASIC_v0.9.0_linux64.tar.gz</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_linux64.tar.gz" download class="dl-link"><code>esBASIC_v0.9.1_linux64.tar.gz</code></a>
             </td>
             <td>Extraer y ejecutar <code>./install.sh</code> (instala en <code>/usr/local/bin/esbasic</code> con icono).</td>
           </tr>
@@ -473,7 +477,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
               </div>
             </td>
             <td>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_freebsd64.tar.gz" download class="dl-link"><code>esBASIC_v0.9.0_freebsd64.tar.gz</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_freebsd64.tar.gz" download class="dl-link"><code>esBASIC_v0.9.1_freebsd64.tar.gz</code></a>
             </td>
             <td>Extraer y ejecutar <code>./install.sh</code> para instalación global en el sistema.</td>
           </tr>
@@ -489,9 +493,9 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
             </td>
 			
             <td>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_haiku64.hpkg" download class="dl-link"><code>esBASIC_v0.9.0_haiku64.hpkg</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_haiku64.hpkg" download class="dl-link"><code>esBASIC_v0.9.1_haiku64.hpkg</code></a>
             </td>
-            <td>Doble clic sobre el paquete <code>.hpkg</code> (o <code>pkgman install esBASIC_v0.9.0_haiku64.hpkg</code>) y ejecutar <code>esBASIC</code> en Terminal.</td>
+            <td>Doble clic sobre el paquete <code>.hpkg</code> (o <code>pkgman install esBASIC_v0.9.1_haiku64.hpkg</code>) y ejecutar <code>esBASIC</code> en Terminal.</td>
           </tr>
           <tr>
             <td>
@@ -506,7 +510,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
               </div>
             </td>
             <td>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_riscv64.tar.gz" download class="dl-link"><code>esBASIC_v0.9.0_riscv64.tar.gz</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_riscv64.tar.gz" download class="dl-link"><code>esBASIC_v0.9.1_riscv64.tar.gz</code></a>
             </td>
             <td>Compatible con placas <code>riscv64</code> (VisionFive, Milk-V). Extraer y ejecutar <code>./install.sh</code>.</td>
           </tr>
@@ -521,7 +525,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
               </div>
             </td>
             <td>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_macOS_Universal.tar.gz" download class="dl-link"><code>esBASIC_v0.9.0_macOS_Universal.tar.gz</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_macOS_Universal.tar.gz" download class="dl-link"><code>esBASIC_v0.9.1_macOS_Universal.tar.gz</code></a>
             </td>
             <td>Binario Universal2 (<code>x86_64</code> + <code>arm64</code>). Extraer y ejecutar <code>./esBASIC</code> (ver <code>LEEME_MACOS.txt</code>).</td>
           </tr>
@@ -535,9 +539,9 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
                 <strong>Raspberry Pi OS (ARM)</strong>
               </div>
             <td>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_rpi32.tar.gz" download class="dl-link"><code>esBASIC_v0.9.0_rpi32.tar.gz</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_rpi32.tar.gz" download class="dl-link"><code>esBASIC_v0.9.1_rpi32.tar.gz</code></a>
               <br>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_rpi64.tar.gz" download class="dl-link"><code>esBASIC_v0.9.0_rpi64.tar.gz</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_rpi64.tar.gz" download class="dl-link"><code>esBASIC_v0.9.1_rpi64.tar.gz</code></a>
             </td>
             <td>Compatible desde Pi Zero original hasta Pi 5. Extraer y ejecutar <code>./install.sh</code>.</td>
             <!-- El paquete rpi64 funciona no solo en Raspberry Pi 3/4/5, sino en cualquier placa o servidor Linux ARM64 (Orange Pi, RockPro64, Ubuntu ARM, etc.) -->
@@ -552,7 +556,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
               </div>
             </td>
             <td>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_DOS.zip" download class="dl-link"><code>esBASIC_v0.9.0_DOS.zip</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_DOS.zip" download class="dl-link"><code>esBASIC_v0.9.1_DOS.zip</code></a>
             </td>
             <td>Ejecutar <code>ESBASIC.EXE script.ebs</code> (incluye el extensor <code>CWSDPMI.EXE</code>).</td>
           </tr>
@@ -567,7 +571,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
               </div>
             </td>
             <td>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_amiga68k.lha" download class="dl-link"><code>esBASIC_v0.9.0_amiga68k.lha</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_amiga68k.lha" download class="dl-link"><code>esBASIC_v0.9.1_amiga68k.lha</code></a>
             </td>
             <td>Extraer con <code>lha x</code> y ejecutar <code>esBASIC script.ebs</code> desde Shell/CLI (<code>68020+</code>; si pierde el atributo ejecutable, usar <code>protect esBASIC +e</code>).</td>
           </tr>
@@ -583,7 +587,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
               </div>
             </td>
             <td>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_morphos.lha" download class="dl-link"><code>esBASIC_v0.9.0_morphos.lha</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_morphos.lha" download class="dl-link"><code>esBASIC_v0.9.1_morphos.lha</code></a>
             </td>
             <td>Extraer con <code>lha x</code> y ejecutar <code>Install_MorphOS</code> (o lanzar <code>esBASIC script.ebs</code> desde Shell/CLI).</td>
           </tr>
@@ -598,7 +602,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
               </div>
             </td>
             <td>
-              <a href="../esbasic/releases/esBASIC_v0.9.0_riscos.zip" download class="dl-link"><code>esBASIC_v0.9.0_riscos.zip</code></a>
+              <a href="../esbasic/releases/esBASIC_v0.9.1_riscos.zip" download class="dl-link"><code>esBASIC_v0.9.1_riscos.zip</code></a>
             </td>
             <td>Extraer la aplicación <code>!esBASIC</code> (incluye <code>esBASIC,ff8</code> y lanzador <code>!Run,feb</code>).</td>
           </tr>
@@ -630,7 +634,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
               <strong>Verificación (SHA-256)</strong>
             </td>
             <td>
-              <a href="../esbasic/releases/SHA256SUMS_v0.9.0.txt" download class="dl-link"><code>SHA256SUMS_v0.9.0.txt</code></a>
+              <a href="../esbasic/releases/SHA256SUMS_v0.9.1.txt" download class="dl-link"><code>SHA256SUMS_v0.9.1.txt</code></a>
             </td>
             <td>Firmas criptográficas para comprobar la integridad de todos los paquetes (<code>sha256sum -c</code>).</td>
           </tr>
@@ -660,6 +664,6 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
     <p style="margin-top: 0.4rem;">Escrito íntegramente en FreeBASIC &mdash; Distribuido bajo Licencia MIT.</p>
   </footer>
   <script src="app.js"></script>
-  <script src="script.js?v=0.9.0"></script>
+  <script src="script.js?v=0.9.1"></script>
 </body>
 </html>

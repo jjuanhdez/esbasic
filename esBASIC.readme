@@ -2,7 +2,7 @@ Short:        Educative & Scientific BASIC interpreter
 Author:       J.Juan Hdez.
 Uploader:     J.Juan Hdez.
 Type:         dev/basic
-Version:      0.9.0
+Version:      0.9.1
 Architecture: m68k-amigaos; ppc-morphos
 URL:          https://www.aquiesta.org/esbasic/
 Distribution: Aminet

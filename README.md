@@ -30,11 +30,24 @@ Intérprete de lenguaje BASIC moderno, multiplataforma y embebible en la web (We
 * **Programación estructurada y modular:**
   * Subrutinas y funciones con variables locales (`LOCAL`), parámetros `BYVAL` y `BYREF`, recursividad e inclusión de ficheros (`IMPORT "modulo.ebs"`).
   * Control de flujo completo: `IF / ELSEIF / ELSE / END IF`, `SELECT CASE`, `FOR / NEXT`, `FOR IN`, `WHILE / WEND`, `DO [WHILE|UNTIL] / LOOP [WHILE|UNTIL]`, `BREAK` y `CONTINUE`.
+* **Programación funcional y operaciones de bits:**
+  * Referencias a funciones (@func), funciones anónimas (LAMBDA), orden superior (MAP, FILTER, REDUCE, CALLFUNC) y operadores bit a bit de 64 bits (SHL, SHR, BAND, BOR, BXOR, BNOT).
 * **Entrada/Salida de ficheros y consola:**
   * Lectura y escritura secuencial y binaria en disco (`OPEN`, `CLOSE`, `PRINT #`, `INPUT #`, `LINE INPUT #`, `PUT #`, `GET #`, `SEEK #`, `EOF`, `LOF`, `TELL`, `FREEFILE`, `FILEEXISTS`, `KILL`, `NAME`).
   * Consola con resaltado automático de tipos, control de color (`COLOR`), posicionamiento (`LOCATE`) y síntesis de sonido (`BEEP`, `SOUND`, `PLAYSOUND`).
 * **Multiplataforma y WebAssembly:**
   * Compila de forma nativa o cruzada con **FreeBASIC** en **Windows (x86, x64 y ARM64)**, **macOS (Universal Intel + Apple Silicon)**, **Linux (x86_64, ARM y RISC-V 64)**, **FreeBSD**, **Haiku OS**, **MS-DOS / FreeDOS**, **AmigaOS 3.x (m68k)**, **MorphOS (PowerPC)**, **RISC OS (ARM)** y en navegador web mediante **Emscripten (WASM)**.
+* **Generación de ejecutables autónomos (`--bind`) y argumentos CLI:**
+  * Empaqueta cualquier proyecto `.ebs` (resolviendo automáticamente todos sus `IMPORT`) dentro de un único ejecutable binario independiente (`esbasic --bind programa.ebs salida.exe`) sin dependencias externas.
+  * Acceso transparente a los argumentos de línea de comandos mediante `argc`, `argv$(n)` y `command$`, tanto en modo intérprete como en ejecutables compilados.
+
+```basic
+print "Argumentos recibidos: "; argc
+if argc >= 1 then
+    print "Primer argumento: "; argv$(1)
+    print "Linea completa: "; command$
+end if
+```
 
 ---
 
@@ -734,6 +747,18 @@ Todas las funciones matriciales operan sobre arrays numéricos 2D (y vectores 1D
 ### Teclado e interacción en consola
 * `inkey$` / `inkey$()` / `inkey$(segundos)`: Lee una tecla del búfer sin bloquear la ejecución (o espera hasta `segundos` si se indica tiempo), normalizando teclas especiales (`"up"`, `"down"`, `"left"`, `"right"`, `"enter"`, `"esc"`, `"backspace"`, `"tab"`, `"home"`, `"end"`, `"pgup"`, `"pgdn"`, `"del"`, `"ins"`).
 
+### Línea de comandos y argumentos del sistema
+* `argc` / `argc()` : Devuelve el número de argumentos pasados al programa desde la línea de comandos (`0` si no se pasaron argumentos).
+* `argv$(n)` / `command$(n)` : Devuelve el argumento en la posición `n` (base `1`, siendo `1` el primer argumento del usuario). Si `n = 0` o se invoca `command$` sin argumentos, devuelve todos los argumentos concatenados por espacios.
+
+```basic
+print "Argumentos recibidos: "; argc
+if argc >= 1 then
+    print "Primer argumento: "; argv\$(1)
+    print "Linea completa: "; command\$
+end if
+```
+
 ---
 
 ## Gramática (EBNF)
@@ -1056,6 +1081,15 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 * **AmigaOS 3.x / MorphOS:** Extrae `esBASIC_v0.9.0_amiga68k.lha` (o `morphos.lha`) con `lha x` y ejecuta `esBASIC` desde Shell/CLI (en MorphOS puedes usar `Install_MorphOS`).
 * **RISC OS (ARM):** Descomprime `esBASIC_v0.9.0_riscos.zip` y ejecuta `!esBASIC` (`esBASIC,ff8`).
 
+### Uso desde línea de comandos y ejecutables autónomos (`--bind`)
+
+* **Ejecución estándar:** `esBASIC programa.ebs [arg1 arg2 ...]`
+* **Modo silencioso (sin banner):** `esBASIC --batch programa.ebs` (o `-b`)
+* **Generar ejecutable independiente (*Standalone*):**
+  ```bash
+  esBASIC --bind programa.ebs [ejecutable_salida]
+  ```
+  
 ---
 
 ## Licencia
