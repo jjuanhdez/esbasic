@@ -1,13 +1,22 @@
+name: Build Release & Linux Packages
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
   package-linux:
     name: Build Linux .deb & .rpm packages
     runs-on: ubuntu-latest
-    # Si este job depende de otro que compila el binario, descomenta la siguiente línea:
-    # needs: build-linux
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Si ya descargas el binario desde un artifact previo, reemplaza este paso por actions/download-artifact@v4
       - name: Install FreeBASIC and compile esBASIC (Linux x64)
         run: |
           sudo apt-get update
@@ -30,16 +39,13 @@
           mkdir -p pkg/usr/share/icons/hicolor/256x256/apps
           mkdir -p pkg/usr/share/mime/packages
 
-          # Binario principal (en minúsculas por convención POSIX y enlace simbólico opcional)
           install -m 755 esBASIC_linux64 pkg/usr/bin/esbasic
           ln -s esbasic pkg/usr/bin/esBASIC
 
-          # Integración de escritorio XDG (usando tus archivos existentes en linux/)
           install -m 644 linux/esbasic.desktop pkg/usr/share/applications/
           install -m 644 linux/esbasic.png pkg/usr/share/icons/hicolor/256x256/apps/
           install -m 644 linux/esbasic-ebs.xml pkg/usr/share/mime/packages/
 
-          # Documentación y licencia
           install -m 644 LICENSE pkg/usr/share/doc/esbasic/
           install -m 644 README.md pkg/usr/share/doc/esbasic/
           cp -r docs/* pkg/usr/share/doc/esbasic/
@@ -71,13 +77,11 @@
 
       - name: Build .deb and .rpm with FPM
         run: |
-          # Obtiene la versión del tag (ej. v0.9.0 -> 0.9.0) o usa 0.9.0 por defecto
           VERSION=${GITHUB_REF_NAME#v}
-          if [ -z "$VERSION" ] || [ "$VERSION" = "main" ]; then VERSION="0.9.0"; fi
+          if [ -z "$VERSION" ] || [ "$VERSION" = "main" ]; then VERSION="0.9.1"; fi
 
           mkdir -p dist
 
-          # Generar paquete Debian/Ubuntu (.deb)
           fpm -s dir -t deb \
             -n esbasic \
             -v "$VERSION" \
@@ -94,7 +98,6 @@
             -p "dist/esbasic_${VERSION}_amd64.deb" \
             usr
 
-          # Generar paquete Fedora/RHEL/openSUSE (.rpm)
           fpm -s dir -t rpm \
             -n esbasic \
             -v "$VERSION" \
@@ -116,7 +119,6 @@
           name: linux-deb-rpm-packages
           path: dist/*
 
-      # Si el workflow se dispara al publicar un tag (v*), adjunta los paquetes directo al Release
       - name: Attach packages to GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
