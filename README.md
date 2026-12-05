@@ -1038,7 +1038,7 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 
 ---
 
-### Paradigmas de programación soportados en es>BASIC v0.9.0
+### Paradigmas de programación soportados en es>BASIC v0.9
 * **Clásico / Imperativo lineal:** Números de línea, etiquetas y saltos `GOTO` / `GOSUB`.
 * **Estructurado:** Bloques `IF/ELSEIF/ELSE/END IF`, `SELECT CASE`, `FOR/NEXT`, `FOR...IN`, `WHILE/WEND`, `DO/LOOP` y `BREAK/CONTINUE` multinivel.
 * **Procedimental:** Subrutinas (`SUB`) y funciones (`FUNCTION`) con variables aisladas (`LOCAL`) y parámetros por valor/referencia.
@@ -1056,30 +1056,30 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 * `dos/`: Guía rápida de uso y configuración DPMI para MS-DOS / FreeDOS (`LEEME.TXT`).
 * `linux/`: Integración de escritorio XDG, asociación MIME `.ebs` e instaladores (`install.sh`, `uninstall.sh`, `esbasic.desktop`, `esbasic-ebs.xml`, `esbasic.png`).
 * `macos/`: Instalador y notas de ejecución para macOS (`install_macos.sh`, `LEEME_MACOS.txt`).
-* `haiku/`: Receta de empaquetado `.hpkg`, recursos e icono vectorial HVIF para Haiku OS (`esbasic-0.9.0.recipe`, `esbasic.rdef`, `esbasic.hvif`, `favicon.svg`).
+* `haiku/`: Receta de empaquetado `.hpkg`, recursos e icono vectorial HVIF para Haiku OS (`esbasic-0.9.1.recipe`, `esbasic.rdef`, `esbasic.hvif`, `favicon.svg`).
 * `m64k_ppc/`: Documentación AmigaGuide, iconos `.info` e instaladores para AmigaOS 3.x y MorphOS (`esBASIC.guide`, `Install_MorphOS`, `Uninstall_MorphOS`, `favicon.png`).
 * `riscos/` y `riscv64/`: Scripts de construcción cruzada e instalación para RISC OS y Linux RISC-V 64-bit (`install_riscos.sh`, `install_riscv64.sh`).
 * `web/`: Puente de entrada C estándar (`wasm_entry.c`) para la compilación hacia WebAssembly (`esbasic.js` + `esbasic.wasm`).
 
 ---
 
-## Descarga e Instalación rápida (Releases v0.9.0)
+## Descarga e Instalación rápida (Releases v0.9.1)
 
-* **Windows (x64 / x86 / ARM64):** Descomprime `esBASIC_v0.9.0_Win64.zip` (`Win32.zip` o `WinARM64.zip`) y ejecuta `esBASIC64.exe programa.ebs`. Soporta `--batch`.
-* **macOS (Intel y Apple Silicon):** Descomprime `esBASIC_v0.9.0_macOS_Universal.tar.gz` y ejecuta `./esBASIC programa.ebs` (si Gatekeeper lo bloquea, ejecuta `xattr -d com.apple.quarantine esBASIC`).
-* **Linux (64-bit):** Descomprime `esBASIC_v0.9.0_linux64.tar.gz` y ejecuta `./install.sh` (o `./esBASIC_linux64 programa.ebs`).
-* **Linux RISC-V (64-bit):** Descomprime `esBASIC_v0.9.0_riscv64.tar.gz` en sistemas `riscv64` y ejecuta `./install.sh`.
-* **FreeBSD (64-bit):** Descomprime `esBASIC_v0.9.0_freebsd64.tar.gz` y ejecuta `./install.sh` para instalarlo globalmente.
-* **Haiku OS (64-bit):** Haz doble clic sobre `esBASIC_v0.9.0_haiku64.hpkg` (o ejecuta `pkgman install esBASIC_v0.9.0_haiku64.hpkg`) y lanza `esBASIC` en Terminal.
-* **Raspberry Pi OS (32-bit / 64-bit):** Descomprime `esBASIC_v0.9.0_rpi32.tar.gz` (o `rpi64.tar.gz`) y ejecuta el instalador incluido (`./uninstall.sh` para desinstalar):
+* **Windows (x64 / x86 / ARM64):** Descomprime `esBASIC_v0.9.1_Win64.zip` (`Win32.zip` o `WinARM64.zip`) y ejecuta `esBASIC64.exe programa.ebs`. Soporta `--batch`.
+* **macOS (Intel y Apple Silicon):** Descomprime `esBASIC_v0.9.1_macOS_Universal.tar.gz` y ejecuta `./esBASIC programa.ebs` (si Gatekeeper lo bloquea, ejecuta `xattr -d com.apple.quarantine esBASIC`).
+* **Linux (64-bit):** Descomprime `esBASIC_v0.9.1_linux64.tar.gz` y ejecuta `./install.sh` (o `./esBASIC_linux64 programa.ebs`).
+* **Linux RISC-V (64-bit):** Descomprime `esBASIC_v0.9.1_riscv64.tar.gz` en sistemas `riscv64` y ejecuta `./install.sh`.
+* **FreeBSD (64-bit):** Descomprime `esBASIC_v0.9.1_freebsd64.tar.gz` y ejecuta `./install.sh` para instalarlo globalmente.
+* **Haiku OS (64-bit):** Haz doble clic sobre `esBASIC_v0.9.1_haiku64.hpkg` (o ejecuta `pkgman install esBASIC_v0.9.1_haiku64.hpkg`) y lanza `esBASIC` en Terminal.
+* **Raspberry Pi OS (32-bit / 64-bit):** Descomprime `esBASIC_v0.9.1_rpi32.tar.gz` (o `rpi64.tar.gz`) y ejecuta el instalador incluido (`./uninstall.sh` para desinstalar):
   ```bash
-  tar -xzf esBASIC_v0.9.0_rpi32.tar.gz
-  cd esBASIC_v0.9.0_rpi32
+  tar -xzf esBASIC_v0.9.1_rpi32.tar.gz
+  cd esBASIC_v0.9.1_rpi32
   chmod +x install.sh && ./install.sh
   ```
-* **MS-DOS / FreeDOS:** Descomprime `esBASIC_v0.9.0_DOS.zip` y ejecuta `ESBASIC.EXE programa.ebs` (requiere `CWSDPMI.EXE`).
-* **AmigaOS 3.x / MorphOS:** Extrae `esBASIC_v0.9.0_amiga68k.lha` (o `morphos.lha`) con `lha x` y ejecuta `esBASIC` desde Shell/CLI (en MorphOS puedes usar `Install_MorphOS`).
-* **RISC OS (ARM):** Descomprime `esBASIC_v0.9.0_riscos.zip` y ejecuta `!esBASIC` (`esBASIC,ff8`).
+* **MS-DOS / FreeDOS:** Descomprime `esBASIC_v0.9.1_DOS.zip` y ejecuta `ESBASIC.EXE programa.ebs` (requiere `CWSDPMI.EXE`).
+* **AmigaOS 3.x / MorphOS:** Extrae `esBASIC_v0.9.1_amiga68k.lha` (o `morphos.lha`) con `lha x` y ejecuta `esBASIC` desde Shell/CLI (en MorphOS puedes usar `Install_MorphOS`).
+* **RISC OS (ARM):** Descomprime `esBASIC_v0.9.1_riscos.zip` y ejecuta `!esBASIC` (`esBASIC,ff8`).
 
 ### Uso desde línea de comandos y ejecutables autónomos (`--bind`)
 
