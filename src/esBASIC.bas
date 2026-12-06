@@ -5,18 +5,18 @@
 
 /' Estructura modular del proyecto:
 esbasic/
-+-- esbasic.bas   <-- Núcleo ejecutor (main, interpret_, pila de llamadas, executeSingleStmt)
++-- esbasic.bas   <-- NÃºcleo ejecutor (main, interpret_, pila de llamadas, executeSingleStmt)
 +-- e_types.bi    <-- Enums (TokenType, TokenizeSt), nodos AST (Expr, Stmt) y estado global
 +-- e_lexer.bi    <-- Lectura de ficheros, preprocesador Import, tokenizador y tablas MapT
-+-- e_arrays.bi   <-- Arrays dinámicos 1D/2D y operaciones de lista (push, pop, insert, Delete)
-+-- e_string.bi   <-- Procesamiento de cadenas, conversión de bases, formateo, join$ y split
-+-- e_math.bi     <-- Funciones aritméticas, redondeo, trigonometría, logaritmos e IEEE 754
++-- e_arrays.bi   <-- Arrays dinÃ¡micos 1D/2D y operaciones de lista (push, pop, insert, Delete)
++-- e_string.bi   <-- Procesamiento de cadenas, conversiÃ³n de bases, formateo, join$ y split
++-- e_math.bi     <-- Funciones aritmÃ©ticas, redondeo, trigonometrÃ­a, logaritmos e IEEE 754
 +-- e_dict.bi     <-- Diccionarios asociativos clave-valor sobre MapT (DICT, DSET, DGET$, etc.)
-+-- e_complx.bi   <-- Aritmética compleja estable (Smith) y funciones trascendentes complejas
-+-- e_matrix.bi   <-- Álgebra lineal sobre arrays 2D, descomposiciones LU/QR, rango y MAT Print
-+-- e_ration.bi   <-- Aritmética racional exacta sobre Longint (64 bits) y fracciones continuas
-+-- e_files.bi    <-- Gestión de canales de E/S secuencial y binaria de ficheros (#1..#32)
-+-- e_parser.bi   <-- Analizador sintáctico descendente recursivo, bloques y freeStmtList_
++-- e_complx.bi   <-- AritmÃ©tica compleja estable (Smith) y funciones trascendentes complejas
++-- e_matrix.bi   <-- Ãlgebra lineal sobre arrays 2D, descomposiciones LU/QR, rango y MAT Print
++-- e_ration.bi   <-- AritmÃ©tica racional exacta sobre Longint (64 bits) y fracciones continuas
++-- e_files.bi    <-- GestiÃ³n de canales de E/S secuencial y binaria de ficheros (#1..#32)
++-- e_parser.bi   <-- Analizador sintÃ¡ctico descendente recursivo, bloques y freeStmtList_
 +-- e_eval.bi     <-- Evaluador de expresiones (evaluate, evalCondition) y funciones integradas
 '/
 
@@ -30,7 +30,7 @@ Extern _stklen Alias "_stklen" As Uinteger
 Dim Shared _stklen As Uinteger = 4 * 1024 * 1024
 #EndIf
 
-' --- Configuración global de ejecución ---
+' --- ConfiguraciÃ³n global de ejecuciÃ³n ---
 Dim Shared As Boolean g_BatchMode = False
 Dim Shared As Integer g_ScriptArgc = 0
 Dim Shared As String g_ScriptArgv(0 To 64)
@@ -38,7 +38,7 @@ Dim Shared As String g_ScriptArgv(0 To 64)
 #include once "binder.bi"
 #include once "e_types.bi"
 
-' --- Declaraciones anticipadas para recursión mutua entre evaluador y ejecutor ---
+' --- Declaraciones anticipadas para recursiÃ³n mutua entre evaluador y ejecutor ---
 Declare Function callUserProc_(procIdx As Integer, argVals As ValueT Ptr Ptr, argCnt As Integer) As ValueT Ptr
 Declare Function executeSingleStmt(stmt As Any Ptr) As Boolean
 
@@ -66,7 +66,7 @@ Sub setWebColor_(c As Integer)
 End Sub
 
 ' frameSaveAndSetVar_: Guarda el valor previo de una variable en el marco de
-' llamada actual (shadowing) antes de asignarle su valor local o de parámetro.
+' llamada actual (shadowing) antes de asignarle su valor local o de parÃ¡metro.
 ' Permite recursividad arbitraria sin corromper variables globales ni externas.
 Sub frameSaveAndSetVar_(frameIdx As Integer, varName As String, newEncodedVal As String)
     Dim lowV As String = Lcase(Trim(varName))
@@ -79,7 +79,7 @@ Sub frameSaveAndSetVar_(frameIdx As Integer, varName As String, newEncodedVal As
         End If
     Next
     
-    ' Expandir dinámicamente el búfer de variables guardadas (Callocate pone Strings a 0)
+    ' Expandir dinÃ¡micamente el bÃºfer de variables guardadas (Callocate pone Strings a 0)
     If g_callStack(frameIdx).savedCnt >= g_callStack(frameIdx).savedCap Then
         Dim oldCap As Integer = g_callStack(frameIdx).savedCap
         Dim newCap As Integer = Iif(oldCap = 0, 16, oldCap * 2)
@@ -110,7 +110,7 @@ Sub frameSaveAndSetVar_(frameIdx As Integer, varName As String, newEncodedVal As
 End Sub
 
 ' encodeValueForVars_: Serializa un ValueT al formato interno almacenado en g_vars
-' (booleanos, racionales codificados, complejos codificados, números o cadenas).
+' (booleanos, racionales codificados, complejos codificados, nÃºmeros o cadenas).
 Function encodeValueForVars_(v As ValueT Ptr) As String
     If v = 0 Then Return "0"
     If v->isBool Then Return Iif(v->numVal <> 0, "true", "false")
@@ -121,8 +121,8 @@ Function encodeValueForVars_(v As ValueT Ptr) As String
 End Function
 
 ' callUserProc_: Ejecuta un SUB o FUNCTION definido por el usuario.
-' Gestiona la creación del marco en g_callStack, el paso de argumentos (incluidas
-' estructuras TYPE), la ejecución de sentencias y la restauración de variables.
+' Gestiona la creaciÃ³n del marco en g_callStack, el paso de argumentos (incluidas
+' estructuras TYPE), la ejecuciÃ³n de sentencias y la restauraciÃ³n de variables.
 Function callUserProc_(procIdx As Integer, argVals As ValueT Ptr Ptr, argCnt As Integer) As ValueT Ptr
     'Print "[DEBUG PROC] "; g_procs(procIdx).origName; " paramCnt="; g_procs(procIdx).paramCnt; " argCnt="; argCnt; " p0="; Iif(argCnt>0 Andalso argVals[0]<>0, Str(argVals[0]->numVal), "nil")
     
@@ -144,13 +144,13 @@ Function callUserProc_(procIdx As Integer, argVals As ValueT Ptr Ptr, argCnt As 
     g_callStack(fIdx).savedVars = 0
     g_callStack(fIdx).exitRequested = False
     
-    ' 1. Si es FUNCTION, sombrear el propio nombre de la función para retorno estilo QBasic (func = val)
+    ' 1. Si es FUNCTION, sombrear el propio nombre de la funciÃ³n para retorno estilo QBasic (func = val)
     If g_procs(procIdx).isFunc Then
         Dim defRet As String = Iif(Right(g_procs(procIdx).origName, 1) = "$", "", "0")
         frameSaveAndSetVar_(fIdx, g_procs(procIdx).origName, defRet)
     End If
     
-    ' 2. Sombrear y asignar los parámetros recibidos
+    ' 2. Sombrear y asignar los parÃ¡metros recibidos
     For p As Integer = 0 To g_procs(procIdx).paramCnt - 1
         Dim pName As String = g_procs(procIdx).params(p).paramName
         Dim pValStr As String = ""
@@ -175,7 +175,7 @@ Function callUserProc_(procIdx As Integer, argVals As ValueT Ptr Ptr, argCnt As 
         frameSaveAndSetVar_(fIdx, pName, pValStr)
     Next
     
-    ' 3. Guardar estado de ejecución global y ejecutar el cuerpo del procedimiento
+    ' 3. Guardar estado de ejecuciÃ³n global y ejecutar el cuerpo del procedimiento
     Dim savedStmts As StmtListT Ptr = g_stmts
     Dim savedCurrStmt As Integer = g_currStmt
     Dim savedLbls As MapT Ptr = g_lbls
@@ -208,7 +208,7 @@ Function callUserProc_(procIdx As Integer, argVals As ValueT Ptr Ptr, argCnt As 
     Wend
     g_stmts = savedStmts
     
-    ' 4. Capturar valor de retorno (tipado dinámicamente) antes de restaurar variables
+    ' 4. Capturar valor de retorno (tipado dinÃ¡micamente) antes de restaurar variables
     If g_procs(procIdx).isFunc Then
         Dim rawRet As String = mapGet_(g_vars, g_procs(procIdx).origName)
         If Right(g_procs(procIdx).origName, 1) = "$" Then
@@ -254,8 +254,8 @@ Function callUserProc_(procIdx As Integer, argVals As ValueT Ptr Ptr, argCnt As 
     Return retResult
 End Function
 
-' executeSingleStmt: Ejecuta una única instrucción del AST.
-' Devuelve True si la sentencia alteró directamente g_currStmt (saltos/bucles),
+' executeSingleStmt: Ejecuta una Ãºnica instrucciÃ³n del AST.
+' Devuelve True si la sentencia alterÃ³ directamente g_currStmt (saltos/bucles),
 ' o False si el bucle ejecutor debe avanzar secuencialmente a la siguiente.
 Function executeSingleStmt(stmt As Any Ptr) As Boolean
     Dim styp As StmtTyp Ptr = stmt
@@ -267,7 +267,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         Dim fmtStr As String = ""
         If ps->usingExpr <> 0 Then fmtStr = evaluate(ps->usingExpr)->strVal
         
-        ' A) Salida a fichero si se especificó canal (#n)
+        ' A) Salida a fichero si se especificÃ³ canal (#n)
         If ps->fileChanExpr <> 0 Then
             Dim chan As Integer = Int(evaluate(ps->fileChanExpr)->numVal)
             Dim ff As Integer = fileGetHandle_(chan, False, True)
@@ -318,7 +318,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Return False
         End If
         
-        ' B) Salida estándar por consola con resaltado automático por tipo de dato
+        ' B) Salida estÃ¡ndar por consola con resaltado automÃ¡tico por tipo de dato
         'Dim baseFg As Integer = Iif(g_fgColor = 0 Andalso g_bgColor = 0, 7, g_fgColor)
         For i As Integer = 0 To ps->itemCnt - 1
             If ps->items(i).isTab Then
@@ -356,7 +356,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                     End If
                     
                 Else
-                    ' Impresión normal coloreada por tipo
+                    ' ImpresiÃ³n normal coloreada por tipo
                     If pval->isBool Then
                         If pval->numVal <> 0 Then
                             Color 10: Print "true";
@@ -370,7 +370,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                     Elseif pval->isNum Then
                         Color 14: Print Trim(Str(pval->numVal));
                     Else
-                        ' Si no hay COLOR(...) explícito en esta sentencia PRINT, asegurar primer plano visible
+                        ' Si no hay COLOR(...) explÃ­cito en esta sentencia PRINT, asegurar primer plano visible
                         'Dim visFg As Integer = Iif(g_fgColor = 0, Cint(7), g_fgColor)
                         Color Iif(g_fgColor = 0, Cint(7), g_fgColor), g_bgColor
                         Print pval->strVal;
@@ -379,7 +379,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 Color g_fgColor, g_bgColor  'Color 7
             End If
             
-            ' Aplicar separador: ";" (nada, pegado) o "," (siguiente zona de tabulación)
+            ' Aplicar separador: ";" (nada, pegado) o "," (siguiente zona de tabulaciÃ³n)
             If ps->items(i).sep = 2 Then Print , ;
         Next
         
@@ -393,7 +393,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
     Case 1 ' INPUT / LINE INPUT (teclado o fichero #n)
         Dim ins As InputStmt Ptr = Cast(InputStmt Ptr, stmt)
         
-        ' A) Lectura desde fichero si se especificó canal (#n)
+        ' A) Lectura desde fichero si se especificÃ³ canal (#n)
         If ins->fileChanExpr <> 0 Then
             Dim chan As Integer = Int(evaluate(ins->fileChanExpr)->numVal)
             Dim ff As Integer = fileGetHandle_(chan, True, False)
@@ -421,7 +421,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Return False
         End If
         
-        ' B) Modo automático --batch (sin bloqueo por teclado)
+        ' B) Modo automÃ¡tico --batch (sin bloqueo por teclado)
         If g_BatchMode Then
             For v As Integer = 0 To ins->varCnt - 1
                 Dim varName As String = ins->vars(v)
@@ -434,7 +434,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Return False
         End If
         
-        ' C) Lectura interactiva por teclado con validación de comas (LINE INPUT o INPUT clásico)
+        ' C) Lectura interactiva por teclado con validaciÃ³n de comas (LINE INPUT o INPUT clÃ¡sico)
         Do
             If Len(ins->prompt) > 0 Then Print ins->prompt;
             If ins->showQuestion Then Print "? ";
@@ -446,13 +446,13 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 Line Input rawLine
             End If
             
-            ' Si solo pide 1 variable de cadena, guardar la línea entera (incluyendo comas)
+            ' Si solo pide 1 variable de cadena, guardar la lÃ­nea entera (incluyendo comas)
             If ins->varCnt = 1 Andalso Right(ins->vars(0), 1) = "$" Then
                 mapPut_(g_vars, ins->vars(0), rawLine)
                 Exit Do
             End If
             
-            ' Separar valores por comas para múltiples variables (ej. 10, "Ana", 25)
+            ' Separar valores por comas para mÃºltiples variables (ej. 10, "Ana", 25)
             Dim parts(0 To 31) As String
             Dim pCnt As Integer = 0
             Dim cur As String = ""
@@ -488,7 +488,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             End If
         Loop
         
-        ' BLOQUE 2: ASIGNACIÓN DE VARIABLES, ARRAYS, ESTRUCTURAS Y OPERADORES
+        ' BLOQUE 2: ASIGNACIÃ“N DE VARIABLES, ARRAYS, ESTRUCTURAS Y OPERADORES
     Case 2 ' [LET] destino = valor | destino op= valor
         Dim asmt As AssignStmt Ptr = Cast(AssignStmt Ptr, stmt)
         Dim aname As String = Trim(asmt->nombre)
@@ -518,7 +518,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Next
             Return False
         End If
-        ' Evaluar lado derecho (una única vez para evitar efectos secundarios)
+        ' Evaluar lado derecho (una Ãºnica vez para evitar efectos secundarios)
         Dim aval As ValueT Ptr = evaluate(asmt->expr)
         Dim targetIsStr As Boolean = (Right(aname, 1) = "$") Orelse (mapGet_(g_strVars, Lcase(aname)) = "1")
         
@@ -527,7 +527,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             If asmt->indexExpr = 0 Then
                 Dim rawCur As String = mapGet_(g_vars, aname)
 				
-                ' 1. Concatenación &= (o += sobre cadena)
+                ' 1. ConcatenaciÃ³n &= (o += sobre cadena)
                 If asmt->compoundOp = "&=" Or (asmt->compoundOp = "+=" And targetIsStr) Then
                     If (Not targetIsStr) Or aval->isNum Then
                         Print "Type mismatch in "; asmt->compoundOp; ": "; aname
@@ -537,7 +537,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                     Return False
                 End If
                 
-				' 2. Operación compuesta con números complejos
+				' 2. OperaciÃ³n compuesta con nÃºmeros complejos
                 Dim curRe As Double, curIm As Double
                 Dim isCurC As Boolean = cDecode_(rawCur, curRe, curIm)
                 If isCurC Or aval->isComplex Then
@@ -562,7 +562,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                     Return False
                 End If
                 
-				' 3. Operación compuesta con números racionales exactos
+				' 3. OperaciÃ³n compuesta con nÃºmeros racionales exactos
                 Dim curN As Longint, curD As Longint
                 Dim isCurR As Boolean = rDecode_(rawCur, curN, curD)
                 If isCurR Or aval->isRational Then
@@ -581,7 +581,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 End If
             End If
 			
-            ' 4. Operación compuesta estándar sobre escalares o elementos de array
+            ' 4. OperaciÃ³n compuesta estÃ¡ndar sobre escalares o elementos de array
             Dim prevNum As Double = 0
             Dim prevStr As String = ""
             If asmt->indexExpr <> 0 Then
@@ -601,7 +601,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 If targetIsStr Then prevStr = mapGet_(g_vars, aname) Else prevNum = Val(mapGet_(g_vars, aname))
             End If
 			
-			' Calcular nuevo valor según el operador compuesto (+=, -=, *=, /=, \=, ^=)
+			' Calcular nuevo valor segÃºn el operador compuesto (+=, -=, *=, /=, \=, ^=)
             If asmt->compoundOp = "&=" Or (asmt->compoundOp = "+=" And targetIsStr) Then
                 If (Not targetIsStr) Or aval->isNum Then
                     Print "Type mismatch in "; asmt->compoundOp; ": "; aname
@@ -692,7 +692,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         Dim ifs As IfThenStmt Ptr = Cast(IfThenStmt Ptr, stmt)
         Dim isTrue As Boolean = evalCondition(ifs->condition)
         
-        ' A) IF de una línea con sentencia directa (ej. IF X = 1 THEN PRINT "OK")
+        ' A) IF de una lÃ­nea con sentencia directa (ej. IF X = 1 THEN PRINT "OK")
         If ifs->inlineStmt <> 0 Then
             If isTrue Then
                 Return executeSingleStmt(ifs->inlineStmt)
@@ -702,7 +702,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Return False
         End If
         
-        ' B) IF de una línea con salto a etiqueta (ej. IF X = 1 THEN ETIQUETA)
+        ' B) IF de una lÃ­nea con salto a etiqueta (ej. IF X = 1 THEN ETIQUETA)
         If Len(Trim(ifs->label)) > 0 Then
             If isTrue Then
                 Dim lbl As String = Trim(ifs->label)
@@ -719,7 +719,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Return False
         End If
         
-        ' C) Bloque IF multilínea
+        ' C) Bloque IF multilÃ­nea
         If Not isTrue Then
             If ifs->nextBranchPos >= 0 Then
                 g_currStmt = ifs->nextBranchPos
@@ -755,7 +755,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 Dim rv As ValueT Ptr = evaluate(rts->retExpr)
                 mapPut_(g_vars, g_procs(pIdx).origName, encodeValueForVars_(rv))
             End If
-            ' RETURN también sale de SUB / FUNCTION igual que EXIT SUB / EXIT FUNCTION
+            ' RETURN tambiÃ©n sale de SUB / FUNCTION igual que EXIT SUB / EXIT FUNCTION
             g_callStack(g_callDepth - 1).exitRequested = True
             Return False
         End If
@@ -797,7 +797,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         End If
         
         If forStack(forTop).isForIn Then
-            ' Avanzar al siguiente índice del array
+            ' Avanzar al siguiente Ã­ndice del array
             forStack(forTop).currIdx += 1
             If forStack(forTop).currIdx > Int(forStack(forTop).limit) Then
                 forTop -= 1
@@ -818,7 +818,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 Return True
             End If
         Else
-            ' NEXT clásico
+            ' NEXT clÃ¡sico
             Dim name_ As String = Trim(forStack(forTop).nombre)
             Dim currentValue As Double = Val(mapGet_(g_vars, name_)) + forStack(forTop).stepv
             mapPut_(g_vars, name_, Trim(Str(currentValue)))
@@ -845,7 +845,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             loopStack(loopTop).endStmt = ws->wendPos
         End If
     Case 11 ' WEND
-        ' Antes de volver al WHILE, comprobar si la condición sigue siendo cierta;
+        ' Antes de volver al WHILE, comprobar si la condiciÃ³n sigue siendo cierta;
         ' si es falsa, desapilar loopTop y salir
         Dim wPos As Integer = Cast(WendStmt Ptr, stmt)->whilePos
         Dim ws As WhileStmt Ptr = Cast(WhileStmt Ptr, (g_stmts->stmts)[wPos])
@@ -857,12 +857,12 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         End If
         
     Case 12 ' ELSEIF condicion THEN
-        ' Si llegamos aquí ejecutando secuencialmente, es porque el IF/ELSEIF anterior fue TRUE
+        ' Si llegamos aquÃ­ ejecutando secuencialmente, es porque el IF/ELSEIF anterior fue TRUE
         Dim eis As ElseIfStmt Ptr = Cast(ElseIfStmt Ptr, stmt)
-        ' Pero si saltamos aquí desde un IF/ELSEIF falso, evaluamos la condición:
+        ' Pero si saltamos aquÃ­ desde un IF/ELSEIF falso, evaluamos la condiciÃ³n:
         ' Para distinguir ambos casos, en el parser saltamos directamente a ELSEIF;
         ' cuando un bloque termina su cuerpo, debe saltar a endIfPos.
-        ' Por tanto, si el flujo llega aquí por salto, evaluamos:
+        ' Por tanto, si el flujo llega aquÃ­ por salto, evaluamos:
         If Not evalCondition(eis->condition) Then
             If eis->nextBranchPos >= 0 Then
                 g_currStmt = eis->nextBranchPos
@@ -870,7 +870,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             End If
         End If
     Case 13 ' ELSE
-        ' Si se llega por salto desde un IF/ELSEIF falso, simplemente continúa ejecutando la siguiente línea
+        ' Si se llega por salto desde un IF/ELSEIF falso, simplemente continÃºa ejecutando la siguiente lÃ­nea
     Case 14 ' END IF
         ' No hace nada, sigue al siguiente statement
         
@@ -884,7 +884,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         fileCloseAll_()
         
     Case 62 ' CLS
-        ' envuelvo la llamada a Cls comprobando antes si la salida estándar apunta a una consola real (_isatty)
+        ' envuelvo la llamada a Cls comprobando antes si la salida estÃ¡ndar apunta a una consola real (_isatty)
         If Not g_BatchMode Then Cls
         
     Case 17 ' INVERSE
@@ -922,10 +922,10 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 Continue For
             End If
             
-            ' Caso array 1D (tamaño explícito o deducido por {})
+            ' Caso array 1D (tamaÃ±o explÃ­cito o deducido por {})
             Dim ub1 As Integer
             If ds->decls(i).sizeExpr = 0 Then
-                ub1 = initCount - 1   ' Si initCount = 0 -> ub1 = -1 (lista vacía)
+                ub1 = initCount - 1   ' Si initCount = 0 -> ub1 = -1 (lista vacÃ­a)
             Else
                 ub1 = Int(evaluate(ds->decls(i).sizeExpr)->numVal)
                 If initCount > ub1 + 1 Then
@@ -977,7 +977,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             g_currStmt = 99999999: Return True
         End If
         
-        ' Comprobar si se están intercambiando dos arrays completos: SWAP arr1, arr2
+        ' Comprobar si se estÃ¡n intercambiando dos arrays completos: SWAP arr1, arr2
         Dim lArr As ArrayItemT Ptr = Iif(sw->leftIdxExpr = 0, arrayFind_(g_arrays, lName), 0)
         Dim rArr As ArrayItemT Ptr = Iif(sw->rightIdxExpr = 0, arrayFind_(g_arrays, rName), 0)
         If lArr <> 0 Or rArr <> 0 Then
@@ -1071,7 +1071,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             g_currStmt = 99999999: Return True
         End If
         
-        ' Si la lista está vacía (upperBound < 0), saltar directamente después del NEXT
+        ' Si la lista estÃ¡ vacÃ­a (upperBound < 0), saltar directamente despuÃ©s del NEXT
         If arr->upperBound < arr->lowerBound Then g_currStmt = fis->endPos + 1: Return True       
         ' Asignar el primer elemento (offset 0 en strData/numData, que corresponde a lowerBound)
         If arr->isStr Then
@@ -1128,10 +1128,10 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         Next
         
     Case 26 ' CONTINUE / CYCLE [n]
-        /' Cómo funciona continue/cycle: 
-        ' Si estás en el bucle más interno (levels = 1), simplemente salta a 
+        /' CÃ³mo funciona continue/cycle: 
+        ' Si estÃ¡s en el bucle mÃ¡s interno (levels = 1), simplemente salta a 
         ' loopStack(loopTop).endStmt (el NEXT o WEND correspondiente), que se 
-        ' encarga automáticamente de incrementar el contador y evaluar la 
+        ' encarga automÃ¡ticamente de incrementar el contador y evaluar la 
         ' siguiente vuelta. Si indicas levels > 1 (ej. continue 2), desapila 
         ' los bucles interiores y salta al NEXT/WEND del bucle exterio
         '/
@@ -1192,13 +1192,13 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         'Dim dPos As Integer = lStmt->doPos
         'Dim ds As DoStmt Ptr = Cast(DoStmt Ptr, (g_stmts->stmts)[dPos])
         Dim keepLooping As Boolean = True
-        ' 1. Comprobar condición al final (LOOP WHILE / LOOP UNTIL)
+        ' 1. Comprobar condiciÃ³n al final (LOOP WHILE / LOOP UNTIL)
         If lStmt->condType = 1 Then 
             keepLooping = evalCondition(lStmt->condition)
         Elseif lStmt->condType = 2 Then 
             keepLooping = Not evalCondition(lStmt->condition)
         End If
-        ' 2. Comprobar también condición al inicio si la tenía (DO WHILE / DO UNTIL)
+        ' 2. Comprobar tambiÃ©n condiciÃ³n al inicio si la tenÃ­a (DO WHILE / DO UNTIL)
         'If keepLooping Andalso ds->condType = 1 Then keepLooping = evalCondition(ds->condition)
         'If keepLooping Andalso ds->condType = 2 Then keepLooping = Not evalCondition(ds->condition)
         If keepLooping Then
@@ -1265,7 +1265,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             
         Case 4 ' SORT [array[()], inicio, fin [, columna]]
             ' Ordena los elementos de mayor a menor (requiere que los elementos sean comparables y altera su orden original)
-            If arr->upperBound < arr->lowerBound Then Exit Select ' Array vacío: no hacer nada
+            If arr->upperBound < arr->lowerBound Then Exit Select ' Array vacÃ­o: no hacer nada
             
             Dim startIdx As Integer = arr->lowerBound
             Dim endIdx As Integer = arr->upperBound
@@ -1293,7 +1293,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Dim cols As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
             Dim relSortCol As Integer = sortCol - arr->lowerBound2
             
-            ' Ordenación burbuja sobre el rango [startIdx .. endIdx]
+            ' OrdenaciÃ³n burbuja sobre el rango [startIdx .. endIdx]
             For i As Integer = startIdx To endIdx - 1
                 For j As Integer = startIdx To endIdx - (i - startIdx) - 1
                     Dim relJ As Integer = j - arr->lowerBound
@@ -1455,7 +1455,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             g_currStmt = 99999999: Return True
         End If
         
-    Case 38 ' STOP (interrupción de depuración)
+    Case 38 ' STOP (interrupciÃ³n de depuraciÃ³n)
         Color 12: Print "Break (STOP) at statement "; g_currStmt
         Color 7
         g_currStmt = 99999999: Return True
@@ -1530,7 +1530,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Print "CASE without SELECT CASE"
             g_currStmt = 99999999: Return True
         End If
-        ' Si ya se ejecutó una rama CASE anterior de este mismo SELECT, saltar al END SELECT
+        ' Si ya se ejecutÃ³ una rama CASE anterior de este mismo SELECT, saltar al END SELECT
         If selMatched(selExecTop) Then g_currStmt = cs->endSelectPos: Return True
         
         Dim isMatch As Boolean = False
@@ -1557,7 +1557,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                         If target.strVal >= v1->strVal And target.strVal <= v2->strVal Then isMatch = True
                     End If
                 Elseif itmTyp = 2 Then
-                    ' Comparación relacional: CASE IS < 0, CASE IS >= 90
+                    ' ComparaciÃ³n relacional: CASE IS < 0, CASE IS >= 90
                     Dim op As String = cs->items(k).relOp
                     If target.isNum And v1->isNum Then
                         Select Case op
@@ -1585,7 +1585,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         
         If isMatch Then
             selMatched(selExecTop) = True
-            ' Continúa ejecutando la siguiente sentencia (dentro de este CASE)
+            ' ContinÃºa ejecutando la siguiente sentencia (dentro de este CASE)
         Else
             g_currStmt = cs->nextCasePos
             Return True
@@ -1648,7 +1648,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         End If
         
         #Elseif Defined(__fb_dos__)
-        ' --- DOS / FreeDOS (reproductores estándar de línea de comandos) ---
+        ' --- DOS / FreeDOS (reproductores estÃ¡ndar de lÃ­nea de comandos) ---
         If Len(sndPath) > 0 Then
             If extStr = ".mp3" Then
                 Shell "mpxplay """ & sndPath & """"
@@ -1665,7 +1665,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Dim safePath As String = """" & sndPath & """"
             Dim cmd As String
             If extStr = ".mp3" Then
-                ' Intenta ffplay, mpg123 o mpv según lo que tenga instalado el sistema
+                ' Intenta ffplay, mpg123 o mpv segÃºn lo que tenga instalado el sistema
                 cmd = "(command -v mpg123 >/dev/null && mpg123 -q " & safePath & _
                 " || command -v ffplay >/dev/null && ffplay -nodisp -autoexit -loglevel quiet " & safePath & _
                 " || mpv --no-video --really-quiet " & safePath & ")"
@@ -1759,7 +1759,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             If Not fileRename_(oldS, newS) Then g_currStmt = 99999999: Return True
         End Select
         
-    Case 53 ' Mutación directa de subcadenas: LEFT(a,n)=..., MID(a,p[,n])=..., RIGHT(a,n)=...
+    Case 53 ' MutaciÃ³n directa de subcadenas: LEFT(a,n)=..., MID(a,p[,n])=..., RIGHT(a,n)=...
         Dim sas As SubstrAssignStmt Ptr = Cast(SubstrAssignStmt Ptr, stmt)
         Dim curStr As String = mapGet_(g_vars, sas->varName)
         Dim replStr As String = evaluate(sas->valExpr)->strVal
@@ -1794,7 +1794,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             End If
         End Select
         
-        ' BLOQUE 5: DATOS ESTÁTICOS (DATA/READ/RESTORE), TYPE Y SUB/FUNCTION
+        ' BLOQUE 5: DATOS ESTÃTICOS (DATA/READ/RESTORE), TYPE Y SUB/FUNCTION
     Case 54 ' READ var1, var2, arr(i)...
         Dim rs As ReadStmt Ptr = Cast(ReadStmt Ptr, stmt)
         For i As Integer = 0 To rs->varCnt - 1
@@ -1806,7 +1806,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Dim dItem As DataItemT = g_dataItems(g_dataPtr)
             g_dataPtr += 1
             
-            ' Codificar el valor según su tipo en el mismo formato que usa g_vars
+            ' Codificar el valor segÃºn su tipo en el mismo formato que usa g_vars
             Dim encodedVal As String = ""
             If dItem.isBool Then
                 encodedVal = Iif(dItem.numVal <> 0, "true", "false")
@@ -1876,7 +1876,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             End If
         End If
         
-    Case 56 ' NOP / DATA / Definición de TYPE o SUB/FUNCTION (procesados en parseo)
+    Case 56 ' NOP / DATA / DefiniciÃ³n de TYPE o SUB/FUNCTION (procesados en parseo)
         
     Case 57 ' DIM var AS TipoPrimitivo | UserType | DIM arr(...) AS UserType
         Dim dts As DimTypeStmt Ptr = Cast(DimTypeStmt Ptr, stmt)
@@ -2059,7 +2059,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
     Return False
 End Function
 
-' executeStmts: Bucle principal de ejecución secuencial sobre el AST del programa
+' executeStmts: Bucle principal de ejecuciÃ³n secuencial sobre el AST del programa
 Sub executeStmts(sl As StmtListT Ptr)
     g_stmts = sl
     g_currStmt = 0
@@ -2110,7 +2110,7 @@ Sub interpret_(source As String)
     
     Dim stmts As StmtListT Ptr = parser(tokens)
     If g_parseError = 0 Then
-        ' Evaluar constantes de bloques DATA una vez listo el entorno de ejecución
+        ' Evaluar constantes de bloques DATA una vez listo el entorno de ejecuciÃ³n
         For di As Integer = 0 To g_dataExprCnt - 1
             If g_dataExprs(di) <> 0 Then
                 Dim valPtr As ValueT Ptr = evaluate(g_dataExprs(di))
@@ -2121,19 +2121,19 @@ Sub interpret_(source As String)
         Next
         executeStmts(stmts)
     Else
-        ' Liberar expresiones DATA si se abortó por error de sintaxis
+        ' Liberar expresiones DATA si se abortÃ³ por error de sintaxis
         For di As Integer = 0 To g_dataExprCnt - 1
             If g_dataExprs(di) <> 0 Then
                 freeExpr_(g_dataExprs(di))
                 g_dataExprs(di) = 0
             End If
         Next
-        ' No se ejecuta si hubo errores de sintácticos
+        ' No se ejecuta si hubo errores de sintÃ¡cticos
         setWebColor_(12): Print "Execution aborted due to "; g_parseError; " syntax error(s)."
         setWebColor_(7)
     End If
     
-    ' Liberación completa de recursos
+    ' LiberaciÃ³n completa de recursos
     freeStmtList_(stmts)
     freeTokenList_(tokens)
     mapDelete_(g_vars)
@@ -2146,7 +2146,7 @@ Sub interpret_(source As String)
 End Sub
 
 ' main: Punto de entrada CLI / WebAssembly. Procesa flags (--batch), 
-' resuelve directivas IMPORT recursivas y lanza el intérprete.
+' resuelve directivas IMPORT recursivas y lanza el intÃ©rprete.
 Sub main()
     Dim scriptPath As String = ""
     Dim outputExe As String = ""
@@ -2183,7 +2183,7 @@ Sub main()
             idx += 1
         Loop
         
-        ' En un ejecutable standalone no mostramos el banner del intérprete por defecto
+        ' En un ejecutable standalone no mostramos el banner del intÃ©rprete por defecto
         g_BatchMode = True
         interpret_(rawSource)
         Exit Sub
@@ -2202,14 +2202,14 @@ Sub main()
             Exit Sub
         End If
         
-        ' Usamos tu propia función preprocessIncludes_ para resolver todos los IMPORT
+        ' Usamos tu propia funciÃ³n preprocessIncludes_ para resolver todos los IMPORT
         Dim includedFiles(0 To 127) As String
         includedFiles(0) = Lcase(scriptPath)
         Dim incCount As Integer = 1
         Dim baseDir As String = getDirPath_(scriptPath)
         Dim fullBundledSource As String = preprocessIncludes_(srcToBind, baseDir, includedFiles(), incCount)
         
-        ' Si no se indicó nombre de salida, generarlo automáticamente
+        ' Si no se indicÃ³ nombre de salida, generarlo automÃ¡ticamente
         If Len(outputExe) = 0 Then
             Dim As Integer dotPos = Instrrev(scriptPath, ".")
             If dotPos > 0 Then outputExe = Left(scriptPath, dotPos - 1) Else outputExe = scriptPath
@@ -2222,7 +2222,7 @@ Sub main()
         Exit Sub
     End If
     
-    ' 3. Flujo normal de ejecución de scripts
+    ' 3. Flujo normal de ejecuciÃ³n de scripts
     #Ifdef WASM_WEB
     If Len(scriptPath) = 0 Then scriptPath = "programa.ebs"
     #EndIf
@@ -2256,14 +2256,14 @@ Sub main()
     Dim baseDir As String = getDirPath_(scriptPath)
     Dim fullSource As String = preprocessIncludes_(rawSource, baseDir, includedFiles(), incCount)
     
-    ' Capturar argumentos del usuario que van después del nombre del script .ebs
+    ' Capturar argumentos del usuario que van despuÃ©s del nombre del script .ebs
     g_ScriptArgc = 0
     Dim As Boolean scriptFound = False
     Dim As Integer idx = 1
     Do While Len(Command(idx)) > 0 Andalso g_ScriptArgc < 64
         Dim As String tok = Command(idx)
         If Not scriptFound Then
-            ' Ignoramos flags del intérprete (--batch / -b) hasta encontrar el .ebs
+            ' Ignoramos flags del intÃ©rprete (--batch / -b) hasta encontrar el .ebs
             If Lcase(tok) <> "--batch" Andalso Lcase(tok) <> "-b" Andalso Left(tok, 1) <> "-" Then
                 scriptFound = True
             End If
