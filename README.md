@@ -11,7 +11,7 @@
 </p>
 
 # es>BASIC - Educative & Scientific BASIC
-Intérprete de lenguaje BASIC moderno, multiplataforma y embebible en la web (WebAssembly), escrito íntegramente en FreeBASIC.
+Intérprete de lenguaje BASIC moderno, multiplataforma y embebible en la web (WebAssembly), escrito íntegramente en FreeBASIC. Combina la sencillez del BASIC clásico con racionales exactos, números complejos, álgebra matricial, programación estructurada y funcional.
  
 ---
 
