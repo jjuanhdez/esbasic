@@ -16,14 +16,17 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
-
+        
       - name: Install FreeBASIC and compile esBASIC (Linux x64)
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc g++ libncurses-dev libx11-dev libxext-dev libxpm-dev libxrandr-dev libxrender-dev curl
-          curl -fL -A "Mozilla/5.0" "https://sourceforge.net" -o fbc.tar.xz
+          FBC_VER="1.10.1"
+          FBC_PKG="FreeBASIC-${FBC_VER}-ubuntu-22.04-x86_64"
+          FBC_URL="https://github.com{FBC_VER}/${FBC_PKG}.tar.xz"
+          curl -fL "$FBC_URL" -o fbc.tar.xz
           tar -xf fbc.tar.xz
-          sudo ./FreeBASIC-1.10.1-ubuntu-22.04-x86_64/install.sh -i
+          sudo "./${FBC_PKG}/install.sh" -i
           fbc -O 2 src/esbasic.bas -x esBASIC_linux64
 
       - name: Install FPM and RPM tools
