@@ -1,6 +1,6 @@
-# Gramática Formal de es>BASIC v0.8 (EBNF)
+# Gramática Formal de es>BASIC v0.9.1 (EBNF)
 
-Esta especificación describe la sintaxis completa del lenguaje **es>BASIC v0.8** en notación **EBNF** (*Extended Backus-Naur Form*). El lenguaje no distingue entre mayúsculas y minúsculas en palabras clave e identificadores (`case-insensitive`).
+Esta especificación describe la sintaxis completa del lenguaje **es>BASIC v0.9.1** en notación **EBNF** (*Extended Backus-Naur Form*). El lenguaje no distingue entre mayúsculas y minúsculas en palabras clave e identificadores (`case-insensitive`).
 
 ## Convenciones de Notación
 * `"..."` : Símbolo terminal literal o palabra clave.
@@ -186,6 +186,8 @@ print_item      ::= ( "tab" | "spc" | "space" ) "(" expression ")"
 
 io_file_stmt    ::= "open" expression "for" ( "input" | "output" | "append" | "binary" ) "as" [ "#" ] expression
                   | "close" [ [ "#" ] expression { "," [ "#" ] expression } ]
+                  | "put" [ "#" ] expression "," [ expression ] "," ( expression | identifier "(" ")" )
+                  | "get" [ "#" ] expression "," [ expression ] "," ( lvalue | identifier "(" ")" )
                   | "seek" [ "#" ] expression "," expression
                   | "kill" expression
                   | "name" expression "as" expression ;
@@ -194,29 +196,33 @@ collection_stmt ::= "swap" lvalue "," lvalue
                   | "push" identifier "(" ")" "," expression
                   | "append" identifier "(" ")" "," expression
                   | "pop" identifier "(" ")" [ "," lvalue ]
+                  | "unshift" identifier "(" ")" "," expression
+                  | "shift" identifier "(" ")" [ "," lvalue ]
                   | "insert" identifier "(" ")" "," expression "," expression
                   | "delete" identifier "(" ")" "," expression
                   | "sort" identifier "(" ")" [ "," expression ]
                   | "reverse" identifier "(" ")"
+                  | "unique" identifier "(" ")" "," identifier "(" ")"
                   | "split" identifier "(" ")" "," expression "," expression
+                  | "map" identifier "(" ")" "," expression "," identifier "(" ")"
+                  | "filter" identifier "(" ")" "," expression "," identifier "(" ")"
+                  | "reduce" identifier "(" ")" "," expression "," expression "," lvalue
                   | "dict" identifier
                   | "dset" identifier "," expression "," expression
-
                   | ( "ddel" | "keyremove" ) identifier "," expression
                   | "dclear" identifier
                   | "dkeys" identifier "," identifier "(" ")"
+                  | ( "dvals" | "dvals$" ) identifier "," identifier "(" ")"
+                  | "dmerge" identifier "," identifier
                   | "mat" "print" identifier "(" ")" ;
 
 system_stmt     ::= "import" string_literal
-
                   | "beep" | "bell" | "alert"
                   | "sound" expression "," expression
                   | "playsound" expression
-
                   | ( "sleep" | "wait" | "pause" ) [ expression ]
                   | "nop"
-
-                  | "end" | "stop" | "system" ;
+                  | "end" | "stop" | "system" [ expression ] ;
 ```
 
 ---
@@ -231,22 +237,31 @@ expression      ::= or_expr ;
 or_expr         ::= xor_expr { "or" xor_expr } ;
 xor_expr        ::= and_expr { "xor" and_expr } ;
 and_expr        ::= not_expr { "and" not_expr } ;
-not_expr        ::= [ "not" ] rel_expr ;
+not_expr        ::= [ "not" ] bit_or_expr ;
 
-rel_expr        ::= concat_expr [ rel_op concat_expr ] ;
+bit_or_expr     ::= bit_xor_expr { "bor" bit_xor_expr } ;
+bit_xor_expr    ::= bit_and_expr { "bxor" bit_and_expr } ;
+bit_and_expr    ::= rel_expr { "band" rel_expr } ;
+
+rel_expr        ::= shift_expr [ rel_op shift_expr ] ;
 rel_op          ::= "=" | "<>" | "<" | ">" | "<=" | ">=" ;
 
+shift_expr      ::= concat_expr { ( "shl" | "shr" ) concat_expr } ;
 concat_expr     ::= add_expr { "&" add_expr } ;
 add_expr        ::= mul_expr { ( "+" | "-" ) mul_expr } ;
 mul_expr        ::= unary_expr { ( "*" | "/" | "\" | "%" | "mod" | "div" ) unary_expr } ;
-unary_expr      ::= [ "+" | "-" ] pow_expr ;
+unary_expr      ::= [ "+" | "-" | "bnot" ] pow_expr ;
 pow_expr        ::= primary [ ( "^" | "**" ) unary_expr ] ;
 
 primary         ::= literal
+                  | lambda_expr
+                  | func_ref
                   | func_or_array
                   | lvalue
                   | "(" expression ")" ;
 
+func_ref        ::= "@" identifier ;
+lambda_expr     ::= "lambda" "(" [ identifier { "," identifier } ] ")" "->" expression ;
 func_or_array   ::= identifier "(" [ arg_list ] ")" [ "." identifier ] ;
 arg_list        ::= arg_item { "," arg_item } ;
 arg_item        ::= [ "#" ] expression
