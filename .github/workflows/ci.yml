@@ -31,7 +31,7 @@ jobs:
 
       - name: Compilar es>BASIC
         run: |
-          /usr/local/bin/fbc -O 2 src/esBASIC.bas -x esbasic
+          /usr/local/bin/fbc -O 2 src/esbasic.bas -x esbasic
           chmod +x esbasic
 
       - name: Ejecutar batería de pruebas de regresión (--batch)
