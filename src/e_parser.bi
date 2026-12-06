@@ -22,11 +22,29 @@ Declare Function unaryExpr(p As ParserT Ptr) As Any Ptr
 Declare Sub resolveBlocks_(sl As StmtListT Ptr, lbls As MapT Ptr)
 Declare Sub freeStmt_(stmt As Any Ptr)
 Declare Sub freeStmtList_(sl As StmtListT Ptr)
+Declare Sub funcExprAddArg_(f As FuncExpr Ptr, argExpr As Any Ptr)
 
+'Función auxiliar para añadir argumentos
+' Duplica la capacidad del bloque solo cuando se llena (crecimiento exponencial 4 -> 8 -> 16 -> 32...)
+Sub funcExprAddArg_(f As FuncExpr Ptr, argExpr As Any Ptr)
+    If f = 0 Then Exit Sub
+    If f->argCnt >= f->argCap Then
+        Dim nuevaCap As Integer = Iif(f->argCap = 0, 4, f->argCap * 2)
+        Dim nuevoPtr As Any Ptr Ptr = Reallocate(f->args, nuevaCap * Sizeof(Any Ptr))
+        If nuevoPtr = 0 Then
+            Print "Out of memory expanding function arguments"
+            Exit Sub
+        End If
+        f->args = nuevoPtr
+        f->argCap = nuevaCap
+    End If
+    f->args[f->argCnt] = argExpr
+    f->argCnt += 1
+End Sub
 
 ' 1. REINICIO Y BÚSQUEDA EN TABLAS DE COMPILACIÓN (DATA, TYPE, SUB/FUNCTION)
 ' --- FUNCIONES AUXILIARES DATA ---
-Sub dataReset_()
+Private Sub dataReset_()
     If g_dataExprCap > 0 Then
         For i As Integer = 0 To g_dataExprCnt - 1
             If g_dataExprs(i) <> 0 Then g_dataExprs(i) = 0
@@ -39,7 +57,7 @@ Sub dataReset_()
     g_dataLabels = mapNew_()
 End Sub
 
-Sub dataAddExpr_(ePtr As Any Ptr)
+Private Sub dataAddExpr_(ePtr As Any Ptr)
     If g_dataExprCnt >= g_dataExprCap Then
         g_dataExprCap = Iif(g_dataExprCap = 0, 64, g_dataExprCap * 2)
         Redim Preserve g_dataExprs(0 To g_dataExprCap - 1)
@@ -71,7 +89,7 @@ Sub dataAddValue_(v As ValueT Ptr)
 End Sub
 
 ' --- FUNCIONES AUXILIARES TYPE ---
-Sub typeReset_()
+Private Sub typeReset_()
     For i As Integer = 0 To g_typeDefCnt - 1
         g_typeDefs(i).typeName = ""
         For f As Integer = 0 To 31
@@ -96,7 +114,7 @@ Function typeFindDef_(tName As String) As Integer
 End Function
 
 ' --- FUNCIONES AUXILIARES SUB / FUNCTION ---
-Sub procReset_()
+Private Sub procReset_()
     For i As Integer = 0 To g_procCnt - 1
         g_procs(i).procName = ""
         g_procs(i).origName = ""
@@ -131,14 +149,14 @@ End Function
 
 
 ' 2. PRIMITIVAS DE NAVEGACIÓN DE TOKENS Y PALABRAS RESERVADAS
-Function getToken(p As ParserT Ptr, offset As Integer) As TokenT Ptr
+Private Function getToken(p As ParserT Ptr, offset As Integer) As TokenT Ptr
     Dim idx As Integer = p->posic + offset
     If idx < 0 Then idx = 0
     If idx >= p->tokens->cnt Then Return @(p->tokens->tokens)[p->tokens->cnt - 1]
     Return @(p->tokens->tokens)[idx]
 End Function
 
-Function match(p As ParserT Ptr, typ As TokenType) As Boolean
+Private Function match(p As ParserT Ptr, typ As TokenType) As Boolean
     If getToken(p, 0)->typ = typ Then
         p->posic += 1
         Return True
@@ -146,7 +164,7 @@ Function match(p As ParserT Ptr, typ As TokenType) As Boolean
     Return False
 End Function
 
-Function matchWord(p As ParserT Ptr, word As String) As Boolean
+Private Function matchWord(p As ParserT Ptr, word As String) As Boolean
     Dim tok As TokenT Ptr = getToken(p, 0)
     If tok->typ = TK_WORD Andalso Lcase(Trim(tok->txt)) = Lcase(word) Then
         p->posic += 1
@@ -155,7 +173,7 @@ Function matchWord(p As ParserT Ptr, word As String) As Boolean
     Return False
 End Function
 
-Function consume(p As ParserT Ptr, typ As TokenType) As TokenT Ptr
+Private Function consume(p As ParserT Ptr, typ As TokenType) As TokenT Ptr
     Dim tok As TokenT Ptr = getToken(p, 0)
     If tok->typ <> typ Then
         Print "Expected token: "; typ; " (got '"; tok->txt; "')"
@@ -165,7 +183,7 @@ Function consume(p As ParserT Ptr, typ As TokenType) As TokenT Ptr
     Return tok
 End Function
 
-Sub addStmt(sl As StmtListT Ptr, stmt As Any Ptr)
+Private Sub addStmt(sl As StmtListT Ptr, stmt As Any Ptr)
     If sl->capacity <= 0 Then
         sl->capacity = 64
         sl->stmts = Callocate(Sizeof(Any Ptr) * sl->capacity)
@@ -177,7 +195,7 @@ Sub addStmt(sl As StmtListT Ptr, stmt As Any Ptr)
     sl->cnt += 1
 End Sub
 
-Function isReservedWord(w As String) As Boolean
+Private Function isReservedWord(w As String) As Boolean
     Select Case Lcase(Trim(w))
     Case "pi", "tau", "euler", "epsilon", "null", "inf", "nan", "true", "false", _
         "and", "or", "xor", "not", "mod", "div", "to", "step", "then", "else", _
@@ -194,7 +212,7 @@ Function isReservedWord(w As String) As Boolean
         "beep", "bell", "alert", "sound", "playsound", "sleep", "wait", "pause", "nop", "stop", "system", _
         "data", "read", "restore", "type", "endtype", "exit", "import", _
         "sub", "endsub", "function", "endfunction", "local", "call", "byval", "byref", _
-        "shl", "shr", "band", "bor", "bxor", "bnot", "lambda", "map", "filter"
+        "shl", "shr", "band", "bor", "bxor", "bnot", "lambda", "map", "filter" 
         ' "label", "playwave" 
         Return True
     Case Else
@@ -203,7 +221,7 @@ Function isReservedWord(w As String) As Boolean
 End Function
 
 ' 3. PARSER DE EXPRESIONES (JERARQUÍA DE PRECEDENCIA DE MENOR A MAYOR)
-Function makeBinOp(opTxt As String, izda As Any Ptr, dcha As Any Ptr) As Any Ptr
+Private Function makeBinOp(opTxt As String, izda As Any Ptr, dcha As Any Ptr) As Any Ptr
     Dim op As OpExpr Ptr = Callocate(Sizeof(OpExpr))
     op->bbase.typ = 3
     op->oper = opTxt
@@ -213,7 +231,7 @@ Function makeBinOp(opTxt As String, izda As Any Ptr, dcha As Any Ptr) As Any Ptr
 End Function
 ' --- EXPRESIONES ATÓMICAS ---
 ' Nivel 10 (máxima precedencia): literales, constantes, variables, arrays, llamadas y (expr)
-Function atomic(p As ParserT Ptr) As Any Ptr
+Private Function atomic(p As ParserT Ptr) As Any Ptr
     Dim tok As TokenT Ptr = getToken(p, 0)
     
     ' Referencia a función: @nombre (ej. f = @doble o f = @sin)
@@ -360,16 +378,10 @@ Function atomic(p As ParserT Ptr) As Any Ptr
                         Dim arrNameE As StringExpr Ptr = Callocate(Sizeof(StringExpr))
                         arrNameE->bbase.typ = 1
                         arrNameE->valor = Trim(argTok->txt)
-                        If fe->argCnt < 16 Then
-                            fe->args(fe->argCnt) = arrNameE
-                            fe->argCnt += 1
-                        End If
+                        funcExprAddArg_(fe, arrNameE)
                         p->posic += 3
                     Else
-                        If fe->argCnt < 16 Then
-                            fe->args(fe->argCnt) = expression(p)
-                            fe->argCnt += 1
-                        End If
+                        funcExprAddArg_(fe, expression(p))
                     End If
                     If Not match(p, TK_COMMA) Then Exit Do
                 Loop
@@ -413,7 +425,7 @@ Function atomic(p As ParserT Ptr) As Any Ptr
 End Function
 
 ' Nivel 9: Potencia (^ o **) - asociativa por la derecha
-Function powerExpr(p As ParserT Ptr) As Any Ptr
+Private Function powerExpr(p As ParserT Ptr) As Any Ptr
     Dim izda As Any Ptr = atomic(p)
     Dim tok As TokenT Ptr = getToken(p, 0)
     If tok->typ = TK_OPERATOR Andalso (tok->txt = "^" Or tok->txt = "**") Then
@@ -425,7 +437,7 @@ Function powerExpr(p As ParserT Ptr) As Any Ptr
 End Function
 
 ' Nivel 8: Operadores unarios (+x, -x, bnot x)
-Function unaryExpr(p As ParserT Ptr) As Any Ptr
+Private Function unaryExpr(p As ParserT Ptr) As Any Ptr
     Dim tok As TokenT Ptr = getToken(p, 0)
     If tok->typ = TK_OPERATOR Andalso (tok->txt = "+" Or tok->txt = "-") Then
         Dim opStr As String = tok->txt
@@ -444,7 +456,7 @@ Function unaryExpr(p As ParserT Ptr) As Any Ptr
 End Function
 
 ' Nivel 7: Multiplicación, división real, entera () y módulo (%, MOD)
-Function factor(p As ParserT Ptr) As Any Ptr
+Private Function factor(p As ParserT Ptr) As Any Ptr
     Dim izda As Any Ptr = unaryExpr(p)
     While True
         Dim tok As TokenT Ptr = getToken(p, 0)
@@ -462,7 +474,7 @@ Return izda
 End Function
 
 ' Nivel 6: Suma y resta (+, -)
-Function term(p As ParserT Ptr) As Any Ptr
+Private Function term(p As ParserT Ptr) As Any Ptr
     Dim izda As Any Ptr = factor(p)
     While True
         Dim tok As TokenT Ptr = getToken(p, 0)
@@ -478,7 +490,7 @@ Function term(p As ParserT Ptr) As Any Ptr
 End Function
 
 ' Nivel 5.5: Desplazamiento de bits (SHL / <<, SHR / >>)
-Function shiftExpr(p As ParserT Ptr) As Any Ptr
+Private Function shiftExpr(p As ParserT Ptr) As Any Ptr
     Dim izda As Any Ptr = term(p)
     While True
         Dim tok As TokenT Ptr = getToken(p, 0)
@@ -496,7 +508,7 @@ Return izda
 End Function
 
 ' Nivel 5: Concatenación explícita de cadenas (&)
-Function concatExpr(p As ParserT Ptr) As Any Ptr
+Private Function concatExpr(p As ParserT Ptr) As Any Ptr
     Dim izda As Any Ptr = shiftExpr(p)
     While getToken(p, 0)->typ = TK_OPERATOR Andalso getToken(p, 0)->txt = "&"
         p->posic += 1
@@ -506,7 +518,7 @@ Function concatExpr(p As ParserT Ptr) As Any Ptr
 End Function
 
 ' Nivel 4: Operadores relacionales (=, <>, !=, <, >, <=, >=)
-Function comparison(p As ParserT Ptr) As Any Ptr
+Private Function comparison(p As ParserT Ptr) As Any Ptr
     Dim izda As Any Ptr = concatExpr(p)
     Dim tok As TokenT Ptr = getToken(p, 0)
     If (tok->typ = TK_OPERATOR Andalso (tok->txt = "=" Or tok->txt = "==" Or tok->txt = "<>" Or tok->txt = "<" Or tok->txt = ">" Or tok->txt = "<=" Or tok->txt = ">=")) Orelse tok->typ = TK_EQUALS Then
@@ -521,7 +533,7 @@ Function comparison(p As ParserT Ptr) As Any Ptr
 End Function
 
 ' Nivel 3.8: AND a nivel de bits (BAND)
-Function bandExpr(p As ParserT Ptr) As Any Ptr
+Private Function bandExpr(p As ParserT Ptr) As Any Ptr
     Dim izda As Any Ptr = comparison(p)
     While matchWord(p, "band")
         izda = makeBinOp("band", izda, comparison(p))
@@ -530,7 +542,7 @@ Function bandExpr(p As ParserT Ptr) As Any Ptr
 End Function
 
 ' Nivel 3.6: XOR a nivel de bits (BXOR)
-Function bxorExpr(p As ParserT Ptr) As Any Ptr
+Private Function bxorExpr(p As ParserT Ptr) As Any Ptr
     Dim izda As Any Ptr = bandExpr(p)
     While matchWord(p, "bxor")
         izda = makeBinOp("bxor", izda, bandExpr(p))
@@ -539,7 +551,7 @@ Function bxorExpr(p As ParserT Ptr) As Any Ptr
 End Function
 
 ' Nivel 3.4: OR a nivel de bits (BOR)
-Function borExpr(p As ParserT Ptr) As Any Ptr
+Private Function borExpr(p As ParserT Ptr) As Any Ptr
     Dim izda As Any Ptr = bxorExpr(p)
     While matchWord(p, "bor")
         izda = makeBinOp("bor", izda, bxorExpr(p))
@@ -548,7 +560,7 @@ Function borExpr(p As ParserT Ptr) As Any Ptr
 End Function
 
 ' Nivel 3: Negación lógica (NOT)
-Function notExpr(p As ParserT Ptr) As Any Ptr
+Private Function notExpr(p As ParserT Ptr) As Any Ptr
     If matchWord(p, "not") Then
         Return makeBinOp("not", 0, notExpr(p))
     End If
@@ -556,7 +568,7 @@ Function notExpr(p As ParserT Ptr) As Any Ptr
 End Function
 
 ' Nivel 2: Conjunción lógica (AND)
-Function andExpr(p As ParserT Ptr) As Any Ptr
+Private Function andExpr(p As ParserT Ptr) As Any Ptr
     Dim izda As Any Ptr = notExpr(p)
     While matchWord(p, "and")
         izda = makeBinOp("and", izda, notExpr(p))
@@ -565,7 +577,7 @@ Function andExpr(p As ParserT Ptr) As Any Ptr
 End Function
 
 ' Nivel 1: Disyunción exclusiva (XOR)
-Function xorExpr(p As ParserT Ptr) As Any Ptr
+Private Function xorExpr(p As ParserT Ptr) As Any Ptr
     Dim izda As Any Ptr = andExpr(p)
     While matchWord(p, "xor")
         izda = makeBinOp("xor", izda, andExpr(p))
@@ -574,7 +586,7 @@ Function xorExpr(p As ParserT Ptr) As Any Ptr
 End Function
 
 ' Nivel 0 (raíz): Disyunción inclusiva (OR)
-Function expression(p As ParserT Ptr) As Any Ptr
+Private Function expression(p As ParserT Ptr) As Any Ptr
     Dim izda As Any Ptr = xorExpr(p)
     While matchWord(p, "or")
         izda = makeBinOp("or", izda, xorExpr(p))
@@ -583,7 +595,7 @@ Function expression(p As ParserT Ptr) As Any Ptr
 End Function
 
 ' 4. ANALIZADOR DE SENTENCIAS INDIVIDUALES (parseSingleStmt)
-Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
+Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Dim tok As TokenT Ptr = getToken(p, 0)
     If tok->typ <> TK_WORD Then Return 0
     Dim word As String = Lcase(Trim(tok->txt))
@@ -1744,7 +1756,7 @@ Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         End If
         asmt->expr = expression(p)
         Return asmt
-               
+        
     End If
     Return 0
 End Function
@@ -1824,7 +1836,7 @@ Function parser(tokens As TokenListT Ptr) As StmtListT Ptr
     Return sl
 End Function
 
-Sub resolveBlocks_(sl As StmtListT Ptr, lbls As MapT Ptr)
+Private Sub resolveBlocks_(sl As StmtListT Ptr, lbls As MapT Ptr)
     ' 1. Validar etiquetas en GOTO, IF...GOTO y GOSUB
     For i As Integer = 0 To sl->cnt - 1
         Dim st As StmtTyp Ptr = Cast(StmtTyp Ptr, (sl->stmts)[i])
@@ -2052,9 +2064,13 @@ Sub freeExpr_(expr As Any Ptr)
     Case 4 ' FuncExpr
         Dim fe As FuncExpr Ptr = Cast(FuncExpr Ptr, expr)
         fe->nombre = ""
-        For i As Integer = 0 To fe->argCnt - 1
-            freeExpr_(fe->args(i))
-        Next
+        If fe->args <> 0 Then
+            For i As Integer = 0 To fe->argCnt - 1
+                freeExpr_(fe->args[i])
+            Next
+            Deallocate(fe->args)
+            fe->args = 0
+        End If
     End Select
     Deallocate(expr)
 End Sub

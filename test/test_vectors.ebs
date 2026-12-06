@@ -1,0 +1,34 @@
+rem ============================================================================
+rem  es>BASIC v0.9.1 - Test de Algebra Vectorial
+rem ============================================================================
+
+dim u(2)
+dim v(2)
+dim res(2)
+
+u(0) = 1 : u(1) = 0 : u(2) = 0
+v(0) = 0 : v(1) = 1 : v(2) = 0
+
+print "--- 1. Producto Escalar, Normas, Distancia y Angulo ---"
+print "dot(u(), v())            = "; dot(u(), v());          " (esperado: 0 - ortogonales)"
+print "angle(u(), v())          = "; angle(u(), v());        " (esperado: ~1.57079633 = pi/2)"
+print "dist(u(), v())           = "; dist(u(), v());         " (esperado: ~1.41421356 = sqrt(2))"
+
+dim w(2)
+w(0) = 3 : w(1) = -4 : w(2) = 0
+print "norm(w()) [L2]           = "; norm(w());              " (esperado: 5)"
+print
+
+print "--- 2. Producto Vectorial 3D (cross) ---"
+ok = cross(u(), v(), res())
+print "cross([1,0,0], [0,1,0])  = ["; res(0); ","; res(1); ","; res(2); "] (esperado: [0,0,1])"
+
+rem Prueba de aliasing seguro (el destino es uno de los operandos)
+ok = cross(u(), v(), u())
+print "aliasing cross(u, v, u)  = ["; u(0); ","; u(1); ","; u(2); "] (esperado: [0,0,1])"
+print
+
+print "--- 3. Normalizacion (normalize) ---"
+ok = normalize(w(), res())
+print "normalize([3,-4,0])      = ["; res(0); ","; res(1); ","; res(2); "] (esperado: [0.6,-0.8,0])"
+print "norm(res())              = "; norm(res());            " (esperado: 1)"

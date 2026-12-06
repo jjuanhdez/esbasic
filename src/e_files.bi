@@ -8,10 +8,27 @@ Módulo encargado de la entrada/salida sobre ficheros secuenciales y binarios:
 - Operaciones de sistema de archivos: Seek #n, Pos, Kill f$ y Name a$ As b$.
 '/
 
-Const MAX_FILE_CHANNELS = 32
 
-Dim Shared g_fileHandles(1 To MAX_FILE_CHANNELS) As Integer
-Dim Shared g_fileModes(1 To MAX_FILE_CHANNELS) As Integer ' 0=cerrado, 1=INPUT, 2=OUTPUT, 3=APPEND
+Private Const MAX_FILE_CHANNELS = 32
+
+Private Dim Shared g_fileHandles(1 To MAX_FILE_CHANNELS) As Integer
+Private Dim Shared g_fileModes(1 To MAX_FILE_CHANNELS) As Integer ' 0=cerrado, 1=INPUT, 2=OUTPUT, 3=APPEND
+
+' --- DECLARACIONES ANTICIPADAS OBLIGATORIAS ---
+'Declare Sub fileInitAll_()
+'Declare Sub fileCloseAll_()
+'Declare Function fileFreeChannel_() As Integer
+'Declare Function fileOpen_(path As String, modeStr As String, chan As Integer) As Boolean
+'Declare Function fileClose_(chan As Integer) As Boolean
+'Declare Function fileGetHandle_(chan As Integer, expectedRead As Boolean = False, expectedWrite As Boolean = False) As Integer
+'Declare Function fileIsEof_(chan As Integer) As Boolean
+'Declare Function fileLof_(chan As Integer) As Longint
+'Declare Function fileTell_(chan As Integer) As Longint
+'Declare Function fileSeek_(chan As Integer, newPos As Longint) As Boolean
+'Declare Function fileExists_(path As String) As Boolean
+'Declare Function fileKill_(path As String) As Boolean
+'Declare Function fileRename_(oldPath As String, newPath As String) As Boolean
+
 
 ' 1. INICIALIZACIÓN Y BÚSQUEDA DE CANALES (#1..#32)
 
@@ -34,7 +51,7 @@ Function fileFreeChannel_() As Integer
 End Function
 
 ' Valida el canal #n y opcionalmente exige permiso de lectura o escritura
-Function fileGetHandle_(chan As Integer, needRead As Boolean = False, needWrite As Boolean = False) As Integer
+Private Function fileGetHandle_(chan As Integer, needRead As Boolean = False, needWrite As Boolean = False) As Integer
     If chan < 1 Or chan > MAX_FILE_CHANNELS Then
         Print "Bad file number: #"; chan
         Return 0

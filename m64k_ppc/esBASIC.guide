@@ -176,6 +176,9 @@ Motor nativo de álgebra lineal sobre arrays 2D y vectores 1D:
 
 - @{b}Matemáticas, trigonometría y bits:@{ub}
   sqr, abs, sgn, int, floor, ceil, fix, frac, round, remainder, min, max, rnd, isnan, isinf, sin, cos, tan, asin, acos, atan, atan2, sinh, cosh, tanh, log, log10, exp
+  Combinatoria y Teoría de Números: fact, perm, comb, polyval, gcd, lcm, isprime, nextprime, modpow, totient
+  Estadística, Cálculo y Probabilidad: mean, median, stdev, var, mode, percentile, quartile, iqr, linreg_m, linreg_b, linreg_r, linreg_y, deriv, trapz, root, gamma, lgamma, erf, erfc, normpdf, normcdf, norminv
+  Vectores: dot, norm, dist, angle, cross, normalize
   Bits (64-bit): bitget, bitset, bitclear, bittoggle, popcount
 
 - @{b}Racionales, Complejos y Funcional:@{ub}

@@ -1,0 +1,29 @@
+rem ============================================================================
+rem  es>BASIC v0.9.1 - Test de Funcion Error y Distribucion Normal
+rem ============================================================================
+
+print "--- 1. Funcion Error (erf, erfc) ---"
+print "erf(0)                   = "; erf(0);                   " (esperado: 0)"
+print "erf(1)                   = "; erf(1);                   " (esperado: ~0.84270079)"
+print "erf(-1)                  = "; erf(-1);                  " (esperado: ~-0.84270079)"
+print "erfc(1)                  = "; erfc(1);                  " (esperado: ~0.15729921)"
+print
+
+print "--- 2. Distribucion Normal Estandar N(0, 1) ---"
+print "normpdf(0)               = "; normpdf(0);               " (esperado: ~0.39894228 = 1/sqrt(2*pi))"
+print "normcdf(0)               = "; normcdf(0);               " (esperado: 0.5)"
+print "normcdf(1.96)            = "; normcdf(1.96);            " (esperado: ~0.97500210)"
+print "normcdf(-1.96)           = "; normcdf(-1.96);           " (esperado: ~0.02499790)"
+print "norminv(0.5)             = "; norminv(0.5);             " (esperado: 0)"
+print "norminv(0.975)           = "; norminv(0.975);           " (esperado: ~1.95996398)"
+print
+
+print "--- 3. Normal General N(mu=100, sigma=15) [CI] ---"
+print "normcdf(130, 100, 15)    = "; normcdf(130, 100, 15);    " (esperado: ~0.97724987)"
+print "norminv(0.97725, 100, 15)= "; norminv(0.97725, 100, 15);" (esperado: ~130)"
+print
+
+print "--- 4. Errores de dominio (NaN) ---"
+print "isnan(normpdf(0, 0, -1)) = "; isnan(normpdf(0, 0, -1)); " (esperado: true)"
+print "isnan(norminv(0))        = "; isnan(norminv(0));        " (esperado: true)"
+print "isnan(norminv(1.2))      = "; isnan(norminv(1.2));      " (esperado: true)"

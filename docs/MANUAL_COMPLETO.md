@@ -126,6 +126,64 @@ Todas las funciones matriciales aceptan tanto el identificador directo (`A()`) c
 | `log(x [, base])` | Logaritmo natural `ln(x)` (alias `ln`), o en base arbitraria `base`. | `print log(8, 2)` &rarr; `3` |
 | `log10(x)` | Logaritmo decimal `log10(x)`. | `print log10(1000)` &rarr; `3` |
 
+### Estadística descriptiva, cuantiles y regresión lineal
+*(Todas las funciones de estadística univariante aceptan tanto listas de argumentos sin límite de tamaño como arrays numéricos 1D/2D).*
+
+| Función | Sintaxis | Descripción |
+| :--- | :--- | :--- |
+| **`mean`** | `mean(x1, x2, ...)` / `mean(arr())` | Media aritmética de los valores proporcionados. |
+| **`median`** | `median(x1, x2, ...)` / `median(arr())` | Mediana estadística (valor central tras ordenación). |
+| **`stdev`** | `stdev(x1, x2, ...)` / `stdev(arr())` | Desviación estándar muestral ($n - 1$). |
+| **`var`** | `var(x1, x2, ...)` / `var(arr())` | Varianza muestral ($s^2$). |
+| **`mode`** | `mode(x1, x2, ...)` / `mode(arr())` | Moda estadística (valor más frecuente). |
+| **`percentile`** | `percentile(p, ...)` | Percentil $p \in [0, 100]$ mediante interpolación lineal (R-7). |
+| **`quartile`** | `quartile(q, ...)` | Cuartil $q \in \{0, 1, 2, 3, 4\}$ ($0=\min, 2=\text{mediana}, 4=\max$). |
+| **`iqr`** | `iqr(...)` | Rango intercuartílico ($Q_3 - Q_1$). |
+| **`linreg_m`** | `linreg_m(xs(), ys())` | Pendiente $m$ de la recta de regresión $y = mx + b$. |
+| **`linreg_b`** | `linreg_b(xs(), ys())` | Ordenada en el origen $b$ de la recta de regresión. |
+| **`linreg_r`** | `linreg_r(xs(), ys())` | Coeficiente de correlación lineal de Pearson $r \in [-1, 1]$. |
+| **`linreg_y`** | `linreg_y(x, xs(), ys())` | Predicción $\hat{y} = mx + b$ evaluada en $x$. |
+
+### Combinatoria, polinomios y teoría de números
+
+| Función | Sintaxis | Descripción |
+| :--- | :--- | :--- |
+| **`fact`** | `fact(n)` | Factorial iterativo $n!$ (hasta $n = 170$ en precisión `Double`). |
+| **`perm`** | `perm(n, r)` | Permutaciones sin repetición $nPr = \frac{n!}{(n-r)!}$. |
+| **`comb`** | `comb(n, r)` | Combinaciones $\binom{n}{r}$ calculadas sin desbordamiento intermedio. |
+| **`polyval`** | `polyval(x, c0, c1, ...)` / `polyval(x, c())` | Evaluación de polinomios por el método de Horner. |
+| **`gcd`** | `gcd(a, b, ...)` / `gcd(arr())` | Máximo Común Divisor (algoritmo de Euclides en 64 bits). |
+| **`lcm`** | `lcm(a, b, ...)` / `lcm(arr())` | Mínimo Común Múltiplo en 64 bits. |
+| **`isprime`** | `isprime(n)` | Devuelve `true` si $n$ es primo (rueda determinista $6k \pm 1$). |
+| **`nextprime`** | `nextprime(n)` | Primer número primo estrictamente mayor que $n$. |
+| **`modpow`** | `modpow(base, exp, mod)` | Exponenciación modular rápida $(\text{base}^{\text{exp}}) \bmod \text{mod}$. |
+| **`totient`** | `totient(n)` | Función $\varphi(n)$ de Euler (coprimos con $n$ en $[1, n]$). |
+
+### Cálculo numérico y funciones especiales / probabilidad
+
+| Función | Sintaxis | Descripción |
+| :--- | :--- | :--- |
+| **`deriv`** | `deriv(@f, x [, h])` | Derivada numérica por diferencia central de 4º orden. |
+| **`trapz`** | `trapz(@f, a, b [, n])` / `trapz(xs(), ys())` | Integración numérica mediante regla del trapecio compuesta. |
+| **`root`** | `root(@f, a, b [, tol])` | Búsqueda garantizada de raíz de $f(x) = 0$ en el intervalo $[a, b]$. |
+| **`gamma`** | `gamma(x)` | Función Gamma de Euler $\Gamma(x)$ (aproximación de Lanczos). |
+| **`lgamma`** | `lgamma(x)` | Logaritmo natural del valor absoluto de Gamma: $\ln|\Gamma(x)|$. |
+| **`erf`** / **`erfc`** | `erf(x)` / `erfc(x)` | Función error de Gauss y función error complementaria ($1 - \text{erf}(x)$). |
+| **`normpdf`** | `normpdf(x [, mu, sigma])` | Densidad de probabilidad normal $\mathcal{N}(\mu, \sigma^2)$ (por defecto $\mu=0, \sigma=1$). |
+| **`normcdf`** | `normcdf(x [, mu, sigma])` | Probabilidad acumulada normal $P(X \le x)$. |
+| **`norminv`** | `norminv(p [, mu, sigma])` | Cuantil / inversa de la distribución normal ($0 < p < 1$). |
+
+### Álgebra vectorial
+
+| Función | Sintaxis | Descripción |
+| :--- | :--- | :--- |
+| **`dot`** | `dot(u(), v())` | Producto escalar de dos vectores $N$-dimensionales. |
+| **`norm`** | `norm(u())` | Norma euclídea $L_2$ de un vector (o norma de Frobenius en matrices). |
+| **`dist`** | `dist(u(), v())` | Distancia euclídea $\|u - v\|_2$ entre dos vectores. |
+| **`angle`** | `angle(u(), v())` | Ángulo en radianes entre dos vectores $N$-dimensionales. |
+| **`cross`** | `cross(u(), v(), res())` | Producto vectorial 3D ($u \times v$), seguro frente a *aliasing*. |
+| **`normalize`** | `normalize(u(), res())` | Normaliza el vector $u$ a longitud unidad en `res()`. |
+
 ---
 
 ## Bloque 4: Cadenas de Texto y Conversión de Bases

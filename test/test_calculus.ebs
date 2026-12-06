@@ -1,0 +1,45 @@
+rem ============================================================================
+rem  es>BASIC v0.9.1 - Test de Calculo Numerico (trapz, deriv, root)
+rem ============================================================================
+
+function f_cuad(x)
+    return x * x
+end function
+
+function f_raiz(x)
+    return x * x - 2
+end function
+
+print "--- 1. Derivacion numerica (deriv) ---"
+rem Derivada de x^2 en x = 3 debe ser 2*3 = 6
+print "deriv(@f_cuad, 3)            = "; deriv(@f_cuad, 3);          " (esperado: 6)"
+rem Derivada de sin(x) en x = 0 debe ser cos(0) = 1
+print "deriv(@sin, 0)               = "; deriv(@sin, 0);             " (esperado: 1)"
+rem Usando lambda inline: d/dx (x^3) en x = 2 -> 3*4 = 12
+print "deriv(lambda(x)->x^3, 2)     = "; deriv(lambda(x)->x^3, 2);   " (esperado: 12)"
+print
+
+print "--- 2. Integracion por Trapecios (trapz) ---"
+rem Integral de x^2 entre 0 y 3 debe ser 3^3 / 3 = 9
+print "trapz(@f_cuad, 0, 3, 1000)   = "; trapz(@f_cuad, 0, 3, 1000); " (esperado: ~9)"
+rem Integral de sin(x) entre 0 y pi debe ser 2
+print "trapz(@sin, 0, 3.14159265)   = "; trapz(@sin, 0, 3.14159265); " (esperado: ~2)"
+
+rem Integracion discreta sobre arrays
+dim xs(4)
+dim ys(4)
+xs(0) = 0 : ys(0) = 0
+xs(1) = 1 : ys(1) = 1
+xs(2) = 2 : ys(2) = 4
+xs(3) = 3 : ys(3) = 9
+xs(4) = 4 : ys(4) = 16
+print "trapz(ys(), 1)               = "; trapz(ys(), 1);             " (esperado: 22)"
+print "trapz(xs(), ys())            = "; trapz(xs(), ys());          " (esperado: 22)"
+print
+
+print "--- 3. Busqueda de Raices (root) ---"
+rem Raiz de x^2 - 2 en [1, 2] debe ser sqrt(2) = 1.41421356237
+print "root(@f_raiz, 1, 2)          = "; root(@f_raiz, 1, 2);        " (esperado: ~1.41421356)"
+rem Raiz de cos(x) en [1, 2] debe ser pi/2 = 1.57079632679
+print "root(@cos, 1, 2)             = "; root(@cos, 1, 2);           " (esperado: ~1.57079633)"
+print "isnan(root(@f_cuad, 1, 2))   = "; isnan(root(@f_cuad, 1, 2)); " (esperado: true - sin cambio de signo)"

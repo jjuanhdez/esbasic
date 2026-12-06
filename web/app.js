@@ -1,6 +1,6 @@
 const EXAMPLES = {
   math: `' Demo 1: Racionales exactos y Complejos en es>BASIC v0.8.3
-print "=== ES>BASIC v0.8.3 EN WEBASSEMBLY ==="
+print "=== es>BASIC v0.8.3 EN WEBASSEMBLY ==="
 print "1. Racionales exactos: 1/3r + 1/6r = "; (1/3r + 1/6r)
 print "2. Complejos: (3 + 4i) * (1 - 2i) = "; ((3 + 4i) * (1 - 2i))
 print "3. Aproximacion de PI: "; rat(pi)
@@ -201,7 +201,7 @@ mxprint S2, "0.00"
 end`,
 
   eigen_vander: `' Demo 10: Vandermonde, Cholesky y Autovalores (MXJACOBI) v0.8.4
-print "=== ALGEBRA LINEAL AVANZADA EN ES>BASIC v0.8.4 ==="
+print "=== ALGEBRA LINEAL AVANZADA EN es>BASIC (v0.8.4) ==="
 
 ' 1. Interpolacion polinomica exacta mediante Matriz de Vandermonde
 ' Puntos: (1, 6), (2, 11), (3, 18) -> Polinomio esperado: P(x) = 3 + 2x + x^2
@@ -229,7 +229,7 @@ mxprint L, "0.0000"
 end`,
 
   functional_bitwise: `' Demo 11: Programacion Funcional, Arrays Complejos y Bitwise (v0.9.0)
-print "=== NOVEDADES DE ES>BASIC v0.9.0 ==="
+print "=== NOVEDADES DE es>BASIC v0.9.0 ==="
 
 ' 1. Programacion Funcional: @func, LAMBDA, CALLFUNC, MAP, FILTER y REDUCE
 function esPrimo(n)
@@ -266,6 +266,19 @@ mascara = bitset(mascara, 4)
 mascara = bitset(mascara, 7)
 print "3. Mascara binaria : "; bin$(mascara, 8); " (decimal: "; mascara; ", bits activos: "; popcount(mascara); ")"
 print "   Desplazamientos : 1 << 5 = "; (1 << 5); " | 128 >> 3 = "; (128 >> 3)
+end`,
+
+  cientifica: `' Demo 12: Estadistica, Regresion, Calculo y Probabilidad (v0.9.1)
+print "=== NOVEDADES DE es>BASIC v0.9.1 ==="
+
+dim xs(4) = {1, 2, 3, 4, 5}
+dim ys(4) = {5.1, 6.9, 9.2, 10.8, 13.1}
+print "Media Y: "; mean(ys()); " | Mediana: "; median(ys()); " | Desv.Std: "; stdev(ys())
+print "Recta regresion: y = "; round(linreg_m(xs(), ys()), 3); "x + "; round(linreg_b(xs(), ys()), 3)
+print "Correlacion r: "; round(linreg_r(xs(), ys()), 5)
+print "Integral sin(x) [0..pi]: "; trapz(@sin, 0, pi)
+print "Raiz cos(x) [1..2]: "; root(@cos, 1, 2)
+print "P(Z <= 1.96): "; normcdf(1.96); " | Gamma(0.5): "; gamma(0.5)
 end`,
 };
 

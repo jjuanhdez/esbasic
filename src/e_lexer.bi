@@ -112,7 +112,7 @@ End Function
 
 ' 2. GESTIÓN DE LISTA DE TOKENS Y ANÁLISIS LÉXICO (tokenize_)
 ''  convertir texto fuente en tokens
-Sub addToken_(tl As TokenListT Ptr, typ As TokenType, txt As String)
+Private Sub addToken_(tl As TokenListT Ptr, typ As TokenType, txt As String)
     If tl->capacity <= 0 Then
         tl->capacity = 256
         tl->tokens = Callocate(Sizeof(TokenT) * tl->capacity)
@@ -144,14 +144,14 @@ Sub freeTokenList_(tl As TokenListT Ptr)
     Deallocate(tl)
 End Sub
 
-Function isAlpha_(ch As String) As Boolean
+Private Function isAlpha_(ch As String) As Boolean
     If Len(ch) = 0 Then Return False
     Dim c As Integer = Asc(ch)
     'Return (c >= 65 And c <= 90) Or (c >= 97 And c <= 122) Or (c = 95)
     Return Cbool((c >= 65 And c <= 90) Or (c >= 97 And c <= 122) Or (c = 95))
 End Function
 
-Function isDigit_(ch As String) As Boolean
+Private Function isDigit_(ch As String) As Boolean
     If Len(ch) = 0 Then Return False
     Dim c As Integer = Asc(ch)
     'Return (c >= 48 And c <= 57)
@@ -427,7 +427,7 @@ End Function
 
 ' 3. TABLA HASH DE CACHÉ (MapT) CON SONDEO LINEAL Y REDIMENSIONAMIENTO
 '' Gestión tablas clave-valor
-Function hashKey_(k As String, cap As Integer) As Integer
+Private Function hashKey_(k As String, cap As Integer) As Integer
     Dim h As Ulong = 2166136261UL
     For i As Integer = 1 To Len(k)
         h = (h Xor Asc(Mid(k, i, 1))) * 16777619UL
@@ -443,7 +443,7 @@ Function mapNew_() As MapT Ptr
     Return m
 End Function
 
-Sub mapResize_(m As MapT Ptr)
+Private Sub mapResize_(m As MapT Ptr)
     Dim oldCap As Integer = m->capacity
     Dim oldBuckets As MapEntryT Ptr = m->buckets
     m->capacity = oldCap * 2

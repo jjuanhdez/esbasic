@@ -22,7 +22,7 @@
   <meta name="twitter:description" content="Prueba es>BASIC (Educative & Scientific BASIC) directamente en tu navegador sin instalación." />
   <meta name="twitter:image" content="https://aquiesta.org/esbasic" />
   <!-- Estilos -->
-  <link rel="stylesheet" href="style.css?v=0.9.0" />
+  <link rel="stylesheet" href="style.css?v=0.9.1" />
 </head>
 <body class="ide-page">
   <!-- Cabecera superior -->
@@ -42,20 +42,21 @@
     </a>
     <div class="nav-links">
       <select onchange="loadExample(this.value)">
-        <optgroup label="Fundamentos del Lenguaje">
+        <optgroup label="Fundamentos del lenguaje">
           <option value="math">Demo 1: Racionales y Complejos</option>
-          <option value="procs">Demo 2: Subrutinas y Recursión</option>
+          <option value="procs">Demo 2: Subrutinas y recursión</option>
           <option value="types">Demo 3: Estructuras TYPE y DATA</option>
-          <option value="matrix">Demo 4: Álgebra Matricial (MX*)</option>
+          <option value="matrix">Demo 4: Álgebra matricial (MX*)</option>
         </optgroup>
-        <optgroup label="Ciencia e Ingeniería">
-          <option value="fourier">Demo 5: Circuito RLC y Fasores</option>
-          <option value="regression">Demo 6: Regresión por Mínimos Cuadrados</option>
-          <option value="newton">Demo 7: Newton-Raphson y Fracciones</option>
+        <optgroup label="Ciencia e ingeniería">
+          <option value="fourier">Demo 5: Circuito RLC y fasores</option>
+          <option value="regression">Demo 6: Regresión por mínimos cuadrados</option>
+          <option value="newton">Demo 7: Newton-Raphson y fracciones</option>
           <option value="mandelbrot">Demo 8: Fractal de Mandelbrot ANSI</option>
           <option value="linspace_sym">Demo 9: Mallas (MXLINSPACE) y Simetría (MXSYM)</option>
-          <option value="eigen_vander">Demo 10: Vandermonde, Cholesky y Autovalores (MXJACOBI)</option>
-		  <option value="functional_bitwise">Demo 11: Funcional (LAMBDA/MAP), Arrays Complejos y Bitwise</option>
+          <option value="eigen_vander">Demo 10: Vandermonde, Cholesky y autovalores (MXJACOBI)</option>
+		  <option value="functional_bitwise">Demo 11: Funcional (LAMBDA/MAP), arrays complejos y bitwise</option>
+		  <option value="cientifica">Demo 12: Estadistica, regresion, calculo y probabilidad</option>
         </optgroup>
       </select>
       <button type="button" id="btnRun" class="run" onclick="runBasic()" disabled>
@@ -94,14 +95,14 @@
   <div id="docModal" class="modal-backdrop" onclick="if(event.target===this) closeDocModal()">
     <div class="modal-box">
       <div class="modal-header">
-        <strong id="modalTitle">Manual Rápido de es&gt;BASIC v0.8.3</strong>
+        <strong id="modalTitle">Manual Rápido de es&gt;BASIC v0.9.1</strong>
         <button type="button" onclick="closeDocModal()">✕ Cerrar</button>
       </div>
       <div id="modalBody" class="modal-content">
       </div>
     </div>
   </div>
-  <script src="esbasic.js?v=0.9.0"></script>
-  <script src="app.js?v=0.9.0"></script>
+  <script src="esbasic.js?v=0.9.1"></script>
+  <script src="app.js?v=0.9.1"></script>
 </body>
 </html>

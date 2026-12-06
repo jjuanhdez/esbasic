@@ -49,29 +49,35 @@ Function evalFuncRef_(fnRefStr As String, argPtrs As ValueT Ptr Ptr, argCnt As I
     Dim fakeCall As FuncExpr Ptr = Callocate(Sizeof(FuncExpr))
     fakeCall->bbase.typ = 4
     fakeCall->nombre = fnName
-    fakeCall->argCnt = Iif(argCnt > 16, 16, argCnt)
+    ''fakeCall->argCnt = Iif(argCnt > 16, 16, argCnt) 'eliminamos el límite de 16 argumentos
+    fakeCall->argCnt = argCnt
+    If argCnt > 0 Then
+        fakeCall->args = Callocate(argCnt * Sizeof(Any Ptr))
+        fakeCall->argCap = argCnt
+    End If
+    
     For k As Integer = 0 To fakeCall->argCnt - 1
         Dim v As ValueT Ptr = argPtrs[k]
         If v = 0 Then
             Dim ne As NumberExpr Ptr = Callocate(Sizeof(NumberExpr))
             ne->bbase.typ = 0: ne->valor = 0
-            fakeCall->args(k) = ne
+            fakeCall->args[k] = ne
         Elseif v->isRational Then
             Dim re As RationalExpr Ptr = Callocate(Sizeof(RationalExpr))
             re->bbase.typ = 7: re->num = v->ratNum: re->den = v->ratDen
-            fakeCall->args(k) = re
+            fakeCall->args[k] = re
         Elseif v->isComplex Then
             Dim ce As ComplexExpr Ptr = Callocate(Sizeof(ComplexExpr))
             ce->bbase.typ = 6: ce->re = v->numVal: ce->im = v->imagVal
-            fakeCall->args(k) = ce
+            fakeCall->args[k] = ce
         Elseif v->isNum Then
             Dim ne As NumberExpr Ptr = Callocate(Sizeof(NumberExpr))
             ne->bbase.typ = 0: ne->valor = v->numVal
-            fakeCall->args(k) = ne
+            fakeCall->args[k] = ne
         Else
             Dim se As StringExpr Ptr = Callocate(Sizeof(StringExpr))
             se->bbase.typ = 1: se->valor = v->strVal
-            fakeCall->args(k) = se
+            fakeCall->args[k] = se
         End If
     Next
     Dim evalRes As ValueT Ptr = evaluate(fakeCall)
@@ -88,16 +94,36 @@ Function evalFuncRef_(fnRefStr As String, argPtrs As ValueT Ptr Ptr, argCnt As I
         heapRes->strVal     = evalRes->strVal
     End If
     For k As Integer = 0 To fakeCall->argCnt - 1
-        If fakeCall->args(k) <> 0 Then
-            If Cast(ExprTyp Ptr, fakeCall->args(k))->typ = 1 Then
-                Cast(StringExpr Ptr, fakeCall->args(k))->valor = ""
+        If fakeCall->args[k] <> 0 Then
+            If Cast(ExprTyp Ptr, fakeCall->args[k])->typ = 1 Then
+                Cast(StringExpr Ptr, fakeCall->args[k])->valor = ""
             End If
-            Deallocate(fakeCall->args(k))
+            Deallocate(fakeCall->args[k])
         End If
     Next
     fakeCall->nombre = ""
+    If fakeCall->args <> 0 Then
+        Deallocate(fakeCall->args)
+        fakeCall->args = 0
+    End If
     Deallocate(fakeCall)
     Return heapRes
+End Function
+
+' Helper interno para evaluar f(x) sobre una referencia de función o lambda de es>BASIC
+Private Function evalMathCallback1D_(fnRef As String, x As Double) As Double
+    Dim argVal As ValueT
+    argVal.isNum = 1
+    argVal.numVal = x
+    Dim argPtr As ValueT Ptr = @argVal
+    Dim resPtr As ValueT Ptr = evalFuncRef_(fnRef, @argPtr, 1)
+    Dim outVal As Double = mathNan_()
+    If resPtr <> 0 Then
+        If resPtr->isNum <> 0 Then outVal = resPtr->numVal
+        resPtr->strVal = ""
+        Deallocate(resPtr)
+    End If
+    Return outVal
 End Function
 
 ' evaluate: Evaluador principal del AST de expresiones.
@@ -542,13 +568,16 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         
         ' 4. LLAMADAS A FUNCIONES INTEGRADAS, FUNCIONES DE USUARIO Y ACCESO A ARRAYS
     Case 4 ' FuncExpr
-        Dim f As FuncExpr Ptr = Cast(FuncExpr Ptr, expr)
-        Dim fn As String = f->nombre
+        Dim fe As FuncExpr Ptr = Cast(FuncExpr Ptr, expr)
+        Dim fn As String = Lcase(Trim(fe->nombre))
         
         ' Evaluar argumentos disponibles
-        Dim a0 As ValueT Ptr = Iif(f->argCnt >= 1, evaluate(f->args(0)), 0)
-        Dim a1 As ValueT Ptr = Iif(f->argCnt >= 2, evaluate(f->args(1)), 0)
-        Dim a2 As ValueT Ptr = Iif(f->argCnt >= 3, evaluate(f->args(2)), 0)
+        Dim As ValueT Ptr a0 = 0, a1 = 0, a2 = 0
+        If fe->args <> 0 Then
+            If fe->argCnt >= 1 Then a0 = evaluate(fe->args[0])
+            If fe->argCnt >= 2 Then a1 = evaluate(fe->args[1])
+            If fe->argCnt >= 3 Then a2 = evaluate(fe->args[2])
+        End If
         
         Select Case fn
         
@@ -615,8 +644,8 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             End If
         Case "join$"  ' Une elementos de un array en una cadena: JOIN$(array [, sep$])
             result->isNum = False
-            If f->argCnt >= 1 Andalso a0 <> 0 Then
-                Dim arrN As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+            If fe->argCnt >= 1 Andalso a0 <> 0 Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 Dim sep As String = Iif(a1 <> 0, a1->strVal, "")
                 result->strVal = strJoin_(arrN, sep)
             End If
@@ -631,7 +660,7 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         Case "instr"
             ' Soporta instr(cadena$, sub$) y instr(inicio, cadena$, sub$)
             result->isNum = True
-            If f->argCnt >= 3 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
+            If fe->argCnt >= 3 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
                 Dim startP As Integer = Int(a0->numVal)
                 result->numVal = Iif(startP >= 1, Instr(startP, a1->strVal, a2->strVal), 0)
             Elseif a0 <> 0 Andalso a1 <> 0 Then
@@ -787,9 +816,9 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             ' Soporta min(a, b) y hasta 8 argumentos: min(a, b, c, ...)
             ' Soporta max(a, b) y hasta 8 argumentos: max(a, b, c, ...)
             Dim bestVal As Double = 0
-            If f->argCnt = 1 Andalso a0 <> 0 And (Not a0->isNum) Then
+            If fe->argCnt = 1 Andalso a0 <> 0 And (Not a0->isNum) Then
                 Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, a0->strVal)
-                If arr <> 0 And (Not arr->isStr) And arr->upperBound >= arr->lowerBound Then
+                If arr <> 0 And arr->isStr = 0 And arr->upperBound >= arr->lowerBound Then
                     Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
                     Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
                     Dim totalElems As Integer = d1 * d2
@@ -804,10 +833,10 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
                         Next
                     End If
                 End If
-            Elseif f->argCnt > 0 Then
-                bestVal = evaluate(f->args(0))->numVal
-                For k As Integer = 1 To f->argCnt - 1
-                    Dim v As Double = evaluate(f->args(k))->numVal
+            Elseif fe->argCnt > 0 Then
+                bestVal = evaluate(fe->args[0])->numVal
+                For k As Integer = 1 To fe->argCnt - 1
+                    Dim v As Double = evaluate(fe->args[k])->numVal
                     If fn = "min" Then
                         If v < bestVal Then bestVal = v
                     Else
@@ -841,7 +870,14 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         Case "cosh" : If a0 <> 0 Then result->numVal = (Exp(a0->numVal) + Exp(-a0->numVal)) / 2.0
         Case "tanh" : If a0 <> 0 Then result->numVal = mathTanh_(a0->numVal)
         ' en IEEE 754 nan = nan siempre devuelve 0 (False), resulta muy útil añadir las funciones de comprobación isnan(x) e isinf(x)
-        Case "isnan" : If a0 <> 0 Then result->numVal = mathIsNan_(a0->numVal)
+        'Case "isnan" : If a0 <> 0 Then result->numVal = mathIsNan_(a0->numVal)
+        Case "isnan"
+            result->isBool = 1
+            If a0 <> 0 Andalso a0->isNum <> 0 Then
+                result->numVal = mathIsNan_(a0->numVal)
+            Else
+                result->numVal = 0
+            End If
         Case "isinf" : If a0 <> 0 Then result->numVal = mathIsInf_(a0->numVal)
         
         ' --- D) Fecha/hora con paréntesis vacíos ---
@@ -851,8 +887,8 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         
         ' --- E) Arrays, listas, estadísticas y operador ternario IIF ---    
         Case "ubound"
-            If f->argCnt >= 1 Andalso a0 <> 0 Then
-                Dim arrN As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+            If fe->argCnt >= 1 Andalso a0 <> 0 Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
                 If arr <> 0 Then
                     Dim dimNum As Integer = Iif(a1 <> 0, Int(a1->numVal), 1)
@@ -869,8 +905,8 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             End If
             
         Case "lbound"
-            If f->argCnt >= 1 Andalso a0 <> 0 Then
-                Dim arrN As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+            If fe->argCnt >= 1 Andalso a0 <> 0 Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
                 If arr <> 0 Then
                     Dim dimNum As Integer = Iif(a1 <> 0, Int(a1->numVal), 1)
@@ -891,11 +927,11 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             ' media aritmética (Average) de una serie de valores o de los elementos de un array/matriz
             Dim totalSum As Double = 0
             Dim totalElems As Integer = 0
-            If f->argCnt = 1 Andalso a0 <> 0 And (Not a0->isNum) Then
+            If fe->argCnt = 1 Andalso a0 <> 0 And (Not a0->isNum) Then
                 ' Suma de todos los elementos de un array (1D o 2D)
                 ' Media aritmética de todos los elementos de un array (1D o 2D)
                 Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, a0->strVal)
-                If arr <> 0 And (Not arr->isStr) And arr->upperBound >= arr->lowerBound Then
+                If arr <> 0 And arr->isStr = 0 And arr->upperBound >= arr->lowerBound Then
                     Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
                     Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
                     totalElems = d1 * d2
@@ -906,16 +942,424 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             Else
                 ' Suma de una lista de argumentos: sum(10, 20, 30)
                 ' Media de una lista de argumentos: avg(10, 20, 30)
-                totalElems = f->argCnt
-                For k As Integer = 0 To f->argCnt - 1
-                    totalSum += evaluate(f->args(k))->numVal
+                totalElems = fe->argCnt
+                For k As Integer = 0 To fe->argCnt - 1
+                    totalSum += evaluate(fe->args[k])->numVal
                 Next
             End If
             result->numVal = Iif(fn = "avg", Iif(totalElems > 0, totalSum / totalElems, 0), totalSum)
+            
+            ' --- F) Estadística, combinatoria y polinomios --- 
+        Case "mean", "median", "stdev", "var", "mode"
+            Dim dataPtr As Double Ptr = 0
+            Dim totalElems As Integer = 0
+            Dim isTempAlloc As Boolean = False
+            
+            If fe->argCnt = 1 Andalso a0 <> 0 Andalso a0->isNum = 0 Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
+                If arr <> 0 Andalso arr->isStr = 0 Andalso arr->upperBound >= arr->lowerBound Then
+                    Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
+                    Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
+                    totalElems = d1 * d2
+                    dataPtr = arr->numData
+                End If
+            Elseif fe->argCnt > 0 Then
+                totalElems = fe->argCnt
+                dataPtr = Callocate(totalElems * Sizeof(Double))
+                isTempAlloc = True
+                If dataPtr <> 0 Then
+                    dataPtr[0] = Iif(a0 <> 0, a0->numVal, 0.0)
+                    If fe->argCnt >= 2 Andalso a1 <> 0 Then dataPtr[1] = a1->numVal
+                    If fe->argCnt >= 3 Andalso a2 <> 0 Then dataPtr[2] = a2->numVal
+                    For k As Integer = 3 To fe->argCnt - 1
+                        dataPtr[k] = evaluate(fe->args[k])->numVal
+                    Next
+                End If
+            End If
+            
+            Select Case fn
+            Case "mean"   : result->numVal = mathMean_(dataPtr, totalElems)
+            Case "median" : result->numVal = mathMedian_(dataPtr, totalElems)
+            Case "stdev"  : result->numVal = mathStdev_(dataPtr, totalElems)
+            Case "var"    : result->numVal = mathVar_(dataPtr, totalElems)
+            Case "mode"   : result->numVal = mathMode_(dataPtr, totalElems)
+            End Select
+            
+            If isTempAlloc Andalso dataPtr <> 0 Then Deallocate(dataPtr)
+        Case "fact"
+            If a0 <> 0 Then result->numVal = mathFact_(a0->numVal)
+        Case "perm"
+            If a0 <> 0 Andalso a1 <> 0 Then result->numVal = mathPerm_(a0->numVal, a1->numVal)
+        Case "comb"
+            If a0 <> 0 Andalso a1 <> 0 Then result->numVal = mathComb_(a0->numVal, a1->numVal)
+        Case "gamma"
+            If a0 <> 0 Andalso a0->isNum <> 0 Then
+                result->numVal = mathGamma_(a0->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "lgamma"
+            If a0 <> 0 Andalso a0->isNum <> 0 Then
+                result->numVal = mathLGamma_(a0->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "polyval"
+            If fe->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
+                Dim xVal As Double = a0->numVal
+                If fe->argCnt = 2 Andalso a1->isNum = 0 Then
+                    Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                    Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
+                    If arr <> 0 Andalso arr->isStr = 0 Andalso arr->upperBound >= arr->lowerBound Then
+                        Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
+                        Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
+                        result->numVal = mathPolyval_(xVal, arr->numData, d1 * d2)
+                    End If
+                Else
+                    Dim nCoefs As Integer = fe->argCnt - 1
+                    Dim coefPtr As Double Ptr = Callocate(nCoefs * Sizeof(Double))
+                    If coefPtr <> 0 Then
+                        coefPtr[0] = a1->numVal
+                        If fe->argCnt >= 3 Andalso a2 <> 0 Then coefPtr[1] = a2->numVal
+                        For k As Integer = 3 To fe->argCnt - 1
+                            coefPtr[k - 1] = evaluate(fe->args[k])->numVal
+                        Next
+                        result->numVal = mathPolyval_(xVal, coefPtr, nCoefs)
+                        Deallocate(coefPtr)
+                    End If
+                End If
+            End If
+            
+            ' Percentiles, Cuartiles y Regresion Lineal
+        Case "percentile", "quartile"
+            ' Sintaxis: percentile(p, arr()) o percentile(p, v1, v2, ...)
+            If fe->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
+                Dim param0 As Double = a0->numVal
+                Dim dataPtr As Double Ptr = 0
+                Dim totalElems As Integer = 0
+                Dim isTempAlloc As Boolean = False
+                
+                If fe->argCnt = 2 Andalso a1->isNum = 0 Then
+                    Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                    Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
+                    If arr <> 0 Andalso arr->isStr = 0 Andalso arr->upperBound >= arr->lowerBound Then
+                        Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
+                        Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
+                        totalElems = d1 * d2
+                        dataPtr = arr->numData
+                    End If
+                Else
+                    totalElems = fe->argCnt - 1
+                    dataPtr = Callocate(totalElems * Sizeof(Double))
+                    isTempAlloc = True
+                    If dataPtr <> 0 Then
+                        dataPtr[0] = a1->numVal
+                        If fe->argCnt >= 3 Andalso a2 <> 0 Then dataPtr[1] = a2->numVal
+                        For k As Integer = 3 To fe->argCnt - 1
+                            dataPtr[k - 1] = evaluate(fe->args[k])->numVal
+                        Next
+                    End If
+                End If
+                
+                If fn = "percentile" Then
+                    result->numVal = mathPercentile_(param0, dataPtr, totalElems)
+                Else
+                    result->numVal = mathQuartile_(param0, dataPtr, totalElems)
+                End If
+                
+                If isTempAlloc Andalso dataPtr <> 0 Then Deallocate(dataPtr)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "iqr"
+            ' Sintaxis: iqr(arr()) o iqr(v1, v2, ...)
+            Dim dataPtr As Double Ptr = 0
+            Dim totalElems As Integer = 0
+            Dim isTempAlloc As Boolean = False
+            
+            If fe->argCnt = 1 Andalso a0 <> 0 Andalso a0->isNum = 0 Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
+                If arr <> 0 Andalso arr->isStr = 0 Andalso arr->upperBound >= arr->lowerBound Then
+                    Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
+                    Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
+                    totalElems = d1 * d2
+                    dataPtr = arr->numData
+                End If
+            Elseif fe->argCnt > 0 Then
+                totalElems = fe->argCnt
+                dataPtr = Callocate(totalElems * Sizeof(Double))
+                isTempAlloc = True
+                If dataPtr <> 0 Then
+                    dataPtr[0] = Iif(a0 <> 0, a0->numVal, 0.0)
+                    If fe->argCnt >= 2 Andalso a1 <> 0 Then dataPtr[1] = a1->numVal
+                    If fe->argCnt >= 3 Andalso a2 <> 0 Then dataPtr[2] = a2->numVal
+                    For k As Integer = 3 To fe->argCnt - 1
+                        dataPtr[k] = evaluate(fe->args[k])->numVal
+                    Next
+                End If
+            End If
+            
+            result->numVal = mathIqr_(dataPtr, totalElems)
+            If isTempAlloc Andalso dataPtr <> 0 Then Deallocate(dataPtr)
+        Case "linreg_m", "linreg_b", "linreg_r"
+            ' Sintaxis: linreg_m(xs(), ys())
+            result->numVal = mathNan_()
+            If fe->argCnt = 2 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a0->isNum = 0 Andalso a1->isNum = 0 Then
+                Dim arrNX As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim arrNY As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim arrX As ArrayItemT Ptr = arrayFind_(g_arrays, arrNX)
+                Dim arrY As ArrayItemT Ptr = arrayFind_(g_arrays, arrNY)
+                If arrX <> 0 Andalso arrY <> 0 Andalso arrX->isStr = 0 Andalso arrY->isStr = 0 Then
+                    Dim cntX As Integer = (arrX->upperBound - arrX->lowerBound + 1) * Iif(arrX->dims = 2, arrX->upperBound2 - arrX->lowerBound2 + 1, 1)
+                    Dim cntY As Integer = (arrY->upperBound - arrY->lowerBound + 1) * Iif(arrY->dims = 2, arrY->upperBound2 - arrY->lowerBound2 + 1, 1)
+                    If cntX = cntY Andalso cntX >= 2 Then
+                        Select Case fn
+                        Case "linreg_m" : result->numVal = mathLinRegM_(arrX->numData, arrY->numData, cntX)
+                        Case "linreg_b" : result->numVal = mathLinRegB_(arrX->numData, arrY->numData, cntX)
+                        Case "linreg_r" : result->numVal = mathLinRegR_(arrX->numData, arrY->numData, cntX)
+                        End Select
+                    End If
+                End If
+            End If
+        Case "linreg_y"
+            ' Sintaxis: linreg_y(x_pred, xs(), ys())
+            result->numVal = mathNan_()
+            If fe->argCnt = 3 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Andalso a0->isNum <> 0 Andalso a1->isNum = 0 Andalso a2->isNum = 0 Then
+                Dim xPred As Double = a0->numVal
+                Dim arrNX As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim arrNY As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
+                Dim arrX As ArrayItemT Ptr = arrayFind_(g_arrays, arrNX)
+                Dim arrY As ArrayItemT Ptr = arrayFind_(g_arrays, arrNY)
+                If arrX <> 0 Andalso arrY <> 0 Andalso arrX->isStr = 0 Andalso arrY->isStr = 0 Then
+                    Dim cntX As Integer = (arrX->upperBound - arrX->lowerBound + 1) * Iif(arrX->dims = 2, arrX->upperBound2 - arrX->lowerBound2 + 1, 1)
+                    Dim cntY As Integer = (arrY->upperBound - arrY->lowerBound + 1) * Iif(arrY->dims = 2, arrY->upperBound2 - arrY->lowerBound2 + 1, 1)
+                    If cntX = cntY Andalso cntX >= 2 Then
+                        result->numVal = mathLinRegY_(xPred, arrX->numData, arrY->numData, cntX)
+                    End If
+                End If
+            End If
+            
+            ' Teoría de números
+        Case "gcd", "lcm"
+            ' Sintaxis: gcd(a, b, ...) o gcd(arr())
+            Dim dataPtr As Double Ptr = 0
+            Dim totalElems As Integer = 0
+            Dim isTempAlloc As Boolean = False
+            
+            If fe->argCnt = 1 Andalso a0 <> 0 Andalso a0->isNum = 0 Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
+                If arr <> 0 Andalso arr->isStr = 0 Andalso arr->upperBound >= arr->lowerBound Then
+                    Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
+                    Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
+                    totalElems = d1 * d2
+                    dataPtr = arr->numData
+                End If
+            Elseif fe->argCnt >= 2 Then
+                totalElems = fe->argCnt
+                dataPtr = Callocate(totalElems * Sizeof(Double))
+                isTempAlloc = True
+                If dataPtr <> 0 Then
+                    dataPtr[0] = Iif(a0 <> 0, a0->numVal, 0.0)
+                    If a1 <> 0 Then dataPtr[1] = a1->numVal
+                    If fe->argCnt >= 3 Andalso a2 <> 0 Then dataPtr[2] = a2->numVal
+                    For k As Integer = 3 To fe->argCnt - 1
+                        dataPtr[k] = evaluate(fe->args[k])->numVal
+                    Next
+                End If
+            End If
+            If fn = "gcd" Then
+                result->numVal = mathGcd_(dataPtr, totalElems)
+            Else
+                result->numVal = mathLcm_(dataPtr, totalElems)
+            End If
+            
+            If isTempAlloc Andalso dataPtr <> 0 Then Deallocate(dataPtr)
+        Case "isprime"
+            result->isBool = 1
+            If a0 <> 0 Andalso a0->isNum <> 0 Then
+                result->numVal = Iif(mathIsPrime_(a0->numVal), -1.0, 0.0)
+            Else
+                result->numVal = 0.0
+            End If
+        Case "nextprime"
+            If a0 <> 0 Andalso a0->isNum <> 0 Then
+                result->numVal = mathNextPrime_(a0->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "modpow"
+            If fe->argCnt = 3 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
+                result->numVal = mathModPow_(a0->numVal, a1->numVal, a2->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "totient"
+            If a0 <> 0 Andalso a0->isNum <> 0 Then
+                result->numVal = mathTotient_(a0->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+            
+            ' Cálculo numérico
+        Case "trapz"
+            ' Modalidad A: trapz(@f, a, b, [n]) -> Integración de función o lambda en [a, b]
+            ' Modalidad B: trapz(ys(), dx) -> Integración discreta con paso uniforme
+            ' Modalidad C: trapz(xs(), ys()) -> Integración discreta con nodos X, Y
+            result->numVal = mathNan_()
+            If fe->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
+                Dim arg0Expr As ExprTyp Ptr = Cast(ExprTyp Ptr, fe->args[0])
+                Dim isArr0 As Boolean = False
+                Dim arr0 As ArrayItemT Ptr = 0
+                If a0->isNum = 0 Then
+                    Dim arrN0 As String = Iif(arg0Expr->typ = 2, Cast(VarExpr Ptr, arg0Expr)->nombre, a0->strVal)
+                    arr0 = arrayFind_(g_arrays, arrN0)
+                    If arr0 <> 0 Andalso arr0->isStr = 0 Then isArr0 = True
+                End If
+                
+                If isArr0 Then
+                    Dim cnt0 As Integer = (arr0->upperBound - arr0->lowerBound + 1) * Iif(arr0->dims = 2, arr0->upperBound2 - arr0->lowerBound2 + 1, 1)
+                    If a1->isNum <> 0 Then
+                        ' Modalidad B: trapz(ys(), dx)
+                        result->numVal = mathTrapzUniform_(arr0->numData, cnt0, a1->numVal)
+                    Else
+                        ' Modalidad C: trapz(xs(), ys())
+                        Dim arg1Expr As ExprTyp Ptr = Cast(ExprTyp Ptr, fe->args[1])
+                        Dim arrN1 As String = Iif(arg1Expr->typ = 2, Cast(VarExpr Ptr, arg1Expr)->nombre, a1->strVal)
+                        Dim arr1 As ArrayItemT Ptr = arrayFind_(g_arrays, arrN1)
+                        If arr1 <> 0 Andalso arr1->isStr = 0 Then
+                            Dim cnt1 As Integer = (arr1->upperBound - arr1->lowerBound + 1) * Iif(arr1->dims = 2, arr1->upperBound2 - arr1->lowerBound2 + 1, 1)
+                            If cnt0 = cnt1 Then
+                                result->numVal = mathTrapzXY_(arr0->numData, arr1->numData, cnt0)
+                            End If
+                        End If
+                    End If
+                Elseif a0->isNum = 0 Andalso fe->argCnt >= 3 Andalso a1->isNum <> 0 Andalso a2 <> 0 Andalso a2->isNum <> 0 Then
+                    ' Modalidad A: trapz(@f, a, b, [n])
+                    Dim fnRef As String = a0->strVal
+                    Dim limA As Double = a1->numVal
+                    Dim limB As Double = a2->numVal
+                    Dim nSteps As Integer = 1000
+                    If fe->argCnt >= 4 Then
+                        Dim a3 As ValueT Ptr = evaluate(fe->args[3])
+                        If a3 <> 0 Andalso a3->isNum <> 0 Andalso a3->numVal >= 1 Then nSteps = Int(a3->numVal)
+                    End If
+                    Dim hStep As Double = (limB - limA) / Cdbl(nSteps)
+                    Dim fa As Double = evalMathCallback1D_(fnRef, limA)
+                    Dim fb As Double = evalMathCallback1D_(fnRef, limB)
+                    If mathIsNan_(fa) = 0 Andalso mathIsNan_(fb) = 0 Then
+                        Dim suma As Double = 0.5 * (fa + fb)
+                        For k As Integer = 1 To nSteps - 1
+                            suma += evalMathCallback1D_(fnRef, limA + Cdbl(k) * hStep)
+                        Next
+                        result->numVal = suma * hStep
+                    End If
+                End If
+            End If
+        Case "deriv"
+            ' Sintaxis: deriv(@f, x, [h]) -> Diferencia central de 4o orden
+            result->numVal = mathNan_()
+            If fe->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a0->isNum = 0 Andalso a1->isNum <> 0 Then
+                Dim fnRef As String = a0->strVal
+                Dim x0 As Double = a1->numVal
+                Dim hStep As Double = 1e-5
+                If fe->argCnt >= 3 Andalso a2 <> 0 Andalso a2->isNum <> 0 Andalso a2->numVal > 0 Then
+                    hStep = a2->numVal
+                End If
+                Dim f_p2 As Double = evalMathCallback1D_(fnRef, x0 + 2.0 * hStep)
+                Dim f_p1 As Double = evalMathCallback1D_(fnRef, x0 + hStep)
+                Dim f_m1 As Double = evalMathCallback1D_(fnRef, x0 - hStep)
+                Dim f_m2 As Double = evalMathCallback1D_(fnRef, x0 - 2.0 * hStep)
+                If mathIsNan_(f_p2) = 0 Andalso mathIsNan_(f_p1) = 0 Andalso mathIsNan_(f_m1) = 0 Andalso mathIsNan_(f_m2) = 0 Then
+                    result->numVal = (-f_p2 + 8.0 * f_p1 - 8.0 * f_m1 + f_m2) / (12.0 * hStep)
+                End If
+            End If
+        Case "root"
+            ' Sintaxis: root(@f, a, b, [tol]) -> Bisección-Secante híbrido garantizado en [a, b]
+            result->numVal = mathNan_()
+            If fe->argCnt >= 3 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Andalso a0->isNum = 0 Andalso a1->isNum <> 0 Andalso a2->isNum <> 0 Then
+                Dim fnRef As String = a0->strVal
+                Dim lo As Double = a1->numVal
+                Dim hi As Double = a2->numVal
+                Dim tol As Double = 1e-11
+                If fe->argCnt >= 4 Then
+                    Dim a3 As ValueT Ptr = evaluate(fe->args[3])
+                    If a3 <> 0 Andalso a3->isNum <> 0 Andalso a3->numVal > 0 Then tol = a3->numVal
+                End If
+                Dim flo As Double = evalMathCallback1D_(fnRef, lo)
+                Dim fhi As Double = evalMathCallback1D_(fnRef, hi)
+                If mathIsNan_(flo) = 0 Andalso mathIsNan_(fhi) = 0 Then
+                    If Abs(flo) <= tol Then
+                        result->numVal = lo
+                    Elseif Abs(fhi) <= tol Then
+                        result->numVal = hi
+                    Elseif (flo < 0.0 Andalso fhi > 0.0) Or (flo > 0.0 Andalso fhi < 0.0) Then
+                        Dim midPt As Double = lo
+                        Dim fmid As Double = 0.0
+                        For iter As Integer = 1 To 100
+                            ' Paso de falsa posición acotado o bisección segura
+                            midPt = 0.5 * (lo + hi)
+                            fmid = evalMathCallback1D_(fnRef, midPt)
+                            If mathIsNan_(fmid) <> 0 Then Exit For
+                            If Abs(fmid) <= tol Or Abs(hi - lo) * 0.5 <= tol Then
+                                result->numVal = midPt
+                                Exit For
+                            End If
+                            If (flo < 0.0 Andalso fmid < 0.0) Or (flo > 0.0 Andalso fmid > 0.0) Then
+                                lo = midPt
+                                flo = fmid
+                            Else
+                                hi = midPt
+                                fhi = fmid
+                            End If
+                            result->numVal = midPt
+                        Next
+                    End If
+                End If
+            End If
+            
+            ' Probabilidad Normal y Función Error  
+        Case "erf"
+            If a0 <> 0 Andalso a0->isNum <> 0 Then
+                result->numVal = mathErf_(a0->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "erfc"
+            If a0 <> 0 Andalso a0->isNum <> 0 Then
+                result->numVal = mathErfc_(a0->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "normpdf", "normcdf", "norminv"
+            ' Sintaxis: normpdf(x, [mu], [sigma]), normcdf(x, [mu], [sigma]), norminv(p, [mu], [sigma])
+            result->numVal = mathNan_()
+            If fe->argCnt >= 1 Andalso fe->argCnt <= 3 Andalso a0 <> 0 Andalso a0->isNum <> 0 Then
+                Dim muVal As Double = 0.0
+                Dim sigVal As Double = 1.0
+                Dim validParams As Boolean = True
+                If fe->argCnt >= 2 Then
+                    If a1 <> 0 Andalso a1->isNum <> 0 Then muVal = a1->numVal Else validParams = False
+                End If
+                If fe->argCnt = 3 Then
+                    If a2 <> 0 Andalso a2->isNum <> 0 Then sigVal = a2->numVal Else validParams = False
+                End If
+                If validParams Then
+                    Select Case fn
+                    Case "normpdf" : result->numVal = mathNormPdf_(a0->numVal, muVal, sigVal)
+                    Case "normcdf" : result->numVal = mathNormCdf_(a0->numVal, muVal, sigVal)
+                    Case "norminv" : result->numVal = mathNormInv_(a0->numVal, muVal, sigVal)
+                    End Select
+                End If
+            End If
+            
+            
         Case "empty"
             result->isBool = True
-            If f->argCnt >= 1 Andalso a0 <> 0 Then
-                Dim arrN As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+            If fe->argCnt >= 1 Andalso a0 <> 0 Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 ' 1. Si a0 es el nombre de un array existente, comprobar si upperBound < 0
                 Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
                 If arr <> 0 Then
@@ -932,8 +1376,8 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             End If
         Case "find"
             result->numVal = -1
-            If f->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
-                Dim arrN As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+            If fe->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
                 If arr <> 0 And arr->dims = 1 And arr->upperBound >= arr->lowerBound Then
                     For k As Integer = 0 To arr->upperBound - arr->lowerBound
@@ -947,8 +1391,8 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             End If
         Case "count"
             result->numVal = 0
-            If f->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
-                Dim arrN As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+            If fe->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = arrayCount_(g_arrays, arrN, (Not a1->isNum), a1->numVal, a1->strVal)
             End If
             
@@ -1007,9 +1451,9 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             End If
             
         Case "iif"
-            If f->argCnt >= 3 Then
-                Dim condVal As Boolean = evalCondition(f->args(0))
-                Dim chosenVal As ValueT Ptr = evaluate(Iif(condVal, f->args(1), f->args(2)))
+            If fe->argCnt >= 3 Then
+                Dim condVal As Boolean = evalCondition(fe->args[0])
+                Dim chosenVal As ValueT Ptr = evaluate(Iif(condVal, fe->args[1], fe->args[2]))
                 *result = *chosenVal
                 'result->isNum = chosenVal->isNum
                 'result->isBool = chosenVal->isBool
@@ -1076,20 +1520,20 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             
             ' --- G) Diccionarios clave-valor ---
         Case "dlen"
-            If f->argCnt >= 1 Then
-                Dim dName As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+            If fe->argCnt >= 1 Then
+                Dim dName As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = dictLen_(g_dicts, dName)
             End If
         Case "dhas", "keyexists"
             result->isBool = True
-            If f->argCnt >= 2 Andalso a1 <> 0 Then
-                Dim dName As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+            If fe->argCnt >= 2 Andalso a1 <> 0 Then
+                Dim dName As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = Iif(dictHasKey_(g_dicts, dName, a1->strVal), 1, 0)
             End If
         Case "dget$"
             result->isNum = False
-            If f->argCnt >= 2 Andalso a1 <> 0 Then
-                Dim dName As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+            If fe->argCnt >= 2 Andalso a1 <> 0 Then
+                Dim dName As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 Dim d As DictItemT Ptr = dictFind_(g_dicts, dName)
                 If d <> 0 Andalso dictHasKey_(g_dicts, dName, a1->strVal) Then
                     Dim rawV As String = mapGet_(d->mapPtr, a1->strVal)
@@ -1106,8 +1550,8 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
                 End If
             End If
         Case "dget"
-            If f->argCnt >= 2 Andalso a1 <> 0 Then
-                Dim dName As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+            If fe->argCnt >= 2 Andalso a1 <> 0 Then
+                Dim dName As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 Dim d As DictItemT Ptr = dictFind_(g_dicts, dName)
                 If d <> 0 Andalso dictHasKey_(g_dicts, dName, a1->strVal) Then
                     Dim rawV As String = mapGet_(d->mapPtr, a1->strVal)
@@ -1128,88 +1572,88 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             ' --- H) Álgebra lineal y matrices (MX*) ---
         Case "mxdim"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxDim_(n0, Int(a1->numVal), Int(a2->numVal))
             End If
         Case "mxzeros"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxZeros_(n0, Int(a1->numVal), Int(a2->numVal))
             End If
         Case "mxones"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 Dim r As Integer = Iif(a1 <> 0, Int(a1->numVal), -1)
                 Dim c As Integer = Iif(a2 <> 0, Int(a2->numVal), -1)
                 result->numVal = mxOnes_(n0, r, c)
             End If
         Case "mxid"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 Dim n As Integer = Iif(a1 <> 0, Int(a1->numVal), -1)
                 result->numVal = mxId_(n0, n)
             End If
         Case "mxrnd"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 Dim r As Integer = Iif(a1 <> 0, Int(a1->numVal), -1)
                 Dim c As Integer = Iif(a2 <> 0, Int(a2->numVal), -1)
                 result->numVal = mxRnd_(n0, r, c)
             End If
         Case "mxlinspace"
-            If f->argCnt >= 4 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim a3 As ValueT Ptr = evaluate(f->args(3))
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+            If fe->argCnt >= 4 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
+                Dim a3 As ValueT Ptr = evaluate(fe->args[3])
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxLinspace_(n0, a1->numVal, a2->numVal, Int(a3->numVal))
             End If
         Case "mxtrans"
             If a0 <> 0 Andalso a1 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
                 result->numVal = mxTrans_(n0, n1)
             End If
         Case "mxprod"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxProd_(n0, n1, n2)
             End If
         Case "mxpow"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxPow_(n0, Int(a1->numVal), n2)
             End If
         Case "mxtrace"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxTrace_(n0)
             End If
         Case "mxdet"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxDet_(n0)
             End If
         Case "mxinv"
             If a0 <> 0 Andalso a1 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
                 result->numVal = mxInv_(n0, n1)
             End If
         Case "mxrows"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxRowsCount_(arrayFind_(g_arrays, n0))
             End If
         Case "mxcolumns", "mxcols"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxColsCount_(arrayFind_(g_arrays, n0))
             End If
         Case "mxorder"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, n0)
                 Dim r As Integer = mxRowsCount_(arr)
                 Dim c As Integer = mxColsCount_(arr)
@@ -1218,190 +1662,230 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         Case "mxsym"
             result->isBool = True
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 Dim tol As Double = Iif(a1 <> 0, a1->numVal, 1e-9)
                 result->numVal = mxSym_(n0, tol)
             End If
         Case "mxisum"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxInnerOp_(n0, False)
             End If
         Case "mxiprod"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxInnerOp_(n0, True)
             End If
         Case "mxadd"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxAddSub_(n0, n1, n2, 1)
             End If
         Case "mxsub"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxAddSub_(n0, n1, n2, -1)
             End If
         Case "mxscale"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxScale_(n0, a1->numVal, n2)
             End If
         Case "mxnorm"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxNorm_(n0)
             End If
         Case "mxdiag"
             If a0 <> 0 Andalso a1 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
                 result->numVal = mxDiag_(n0, n1)
             End If
         Case "mxsolve"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxSolve_(n0, n1, n2)
             End If
         Case "mxcopy"
             If a0 <> 0 Andalso a1 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
                 result->numVal = mxCopy_(n0, n1)
             End If
         Case "mxouter"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxOuter_(n0, n1, n2)
             End If
         Case "mxreshape"
-            If f->argCnt >= 4 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim a3 As ValueT Ptr = evaluate(f->args(3))
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n3 As String = Iif(Cast(ExprTyp Ptr, f->args(3))->typ = 2, Cast(VarExpr Ptr, f->args(3))->nombre, a3->strVal)
+            If fe->argCnt >= 4 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
+                Dim a3 As ValueT Ptr = evaluate(fe->args[3])
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n3 As String = Iif(Cast(ExprTyp Ptr, fe->args[3])->typ = 2, Cast(VarExpr Ptr, fe->args[3])->nombre, a3->strVal)
                 result->numVal = mxReshape_(n0, Int(a1->numVal), Int(a2->numVal), n3)
             End If
         Case "mxequal"
             result->isBool = True
             If a0 <> 0 Andalso a1 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
                 Dim tol As Double = Iif(a2 <> 0, a2->numVal, 1e-9)
                 result->numVal = mxEqual_(n0, n1, tol)
             End If
         Case "mxdot"
             If a0 <> 0 Andalso a1 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
                 result->numVal = mxDot_(n0, n1)
             End If
         Case "mxcross"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxCross_(n0, n1, n2)
             End If
         Case "mxrow"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxRow_(n0, Int(a1->numVal), n2)
             End If
         Case "mxcol"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxCol_(n0, Int(a1->numVal), n2)
             End If
         Case "mxhadamard"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxHadamard_(n0, n1, n2)
             End If
         Case "mxdivel"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxDivEl_(n0, n1, n2)
             End If
         Case "mxpowel"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxPowEl_(n0, a1->numVal, n2)
             End If
         Case "mxmin"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxMin_(n0)
             End If
         Case "mxmax"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxMax_(n0)
             End If
         Case "mxmean"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxMean_(n0)
             End If
         Case "mxrank"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 result->numVal = mxRank_(n0)
             End If
         Case "mxlu"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxLU_(n0, n1, n2)
             End If
         Case "mxqr"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxQR_(n0, n1, n2)
             End If
         Case "mxvander"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxVander_(n0, Int(a1->numVal), n2)
             End If
         Case "mxcholesky"
             If a0 <> 0 Andalso a1 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
                 result->numVal = mxCholesky_(n0, n1)
             End If
         Case "mxjacobi"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, f->args(1))->typ = 2, Cast(VarExpr Ptr, f->args(1))->nombre, a1->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, f->args(2))->typ = 2, Cast(VarExpr Ptr, f->args(2))->nombre, a2->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
                 result->numVal = mxJacobi_(n0, n1, n2)
             End If
         Case "mxprint"
             If a0 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 Dim fmt As String = Iif(a1 <> 0, a1->strVal, "")
                 mxPrint_(n0, fmt)
                 result->numVal = 1
+            End If
+            
+            ' Álgebra vectorial
+        Case "dot", "dist", "angle"
+            ' Sintaxis: dot(u(), v()), dist(u(), v()), angle(u(), v())
+            result->numVal = mathNan_()
+            If fe->argCnt = 2 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a0->isNum = 0 Andalso a1->isNum = 0 Then
+                Dim arrNU As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim arrNV As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Select Case fn
+                Case "dot"   : result->numVal = mxDot_(arrNU, arrNV)
+                Case "dist"  : result->numVal = mxDist_(arrNU, arrNV)
+                Case "angle" : result->numVal = mxAngle_(arrNU, arrNV)
+                End Select
+            End If
+        Case "norm"
+            ' Sintaxis: norm(u())
+            result->numVal = mathNan_()
+            If fe->argCnt = 1 Andalso a0 <> 0 Andalso a0->isNum = 0 Then
+                Dim arrNU As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                result->numVal = mxNorm_(arrNU)
+            End If
+        Case "mxcross", "cross"
+            ' Sintaxis: cross(u(), v(), res())
+            result->isBool = 1
+            result->numVal = 0.0
+            If fe->argCnt = 3 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Andalso a0->isNum = 0 Andalso a1->isNum = 0 Andalso a2->isNum = 0 Then
+                Dim arrNU As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim arrNV As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim destN As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
+                result->numVal = Iif(mxCross_(arrNU, arrNV, destN), -1.0, 0.0)
+            End If
+        Case "mxnormalize", "normalize"
+            ' Sintaxis: normalize(u(), res())
+            result->isBool = 1
+            result->numVal = 0.0
+            If fe->argCnt = 2 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a0->isNum = 0 Andalso a1->isNum = 0 Then
+                Dim arrNU As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim destN As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                result->numVal = Iif(mxNormalize_(arrNU, destN), -1.0, 0.0)
             End If
             
             ' --- I) Números racionales exactos ---
@@ -1528,11 +2012,11 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             
             '
         Case "callfunc"
-            If f->argCnt >= 1 Andalso a0 <> 0 Then
+            If fe->argCnt >= 1 Andalso a0 <> 0 Then
                 Dim callArgs(0 To 15) As ValueT Ptr
-                Dim nCall As Integer = f->argCnt - 1
+                Dim nCall As Integer = fe->argCnt - 1
                 For k As Integer = 0 To nCall - 1
-                    callArgs(k) = evaluate(f->args(k + 1))
+                    callArgs(k) = evaluate(fe->args[k + 1])
                 Next
                 Dim rPtr As ValueT Ptr = evalFuncRef_(a0->strVal, @callArgs(0), nCall)
                 If rPtr <> 0 Then
@@ -1551,15 +2035,15 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             End If
             
         Case "reduce"
-            If f->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
-                Dim arrN As String = Iif(Cast(ExprTyp Ptr, f->args(0))->typ = 2, Cast(VarExpr Ptr, f->args(0))->nombre, a0->strVal)
+            If fe->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
                 Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
                 If arr <> 0 Andalso arr->dims = 1 Andalso arr->upperBound >= arr->lowerBound Then
                     Dim tot As Integer = arr->upperBound - arr->lowerBound + 1
                     Dim acc As ValueT
                     Dim startIdx As Integer = 0
-                    If f->argCnt >= 3 Then
-                        Dim initV As ValueT Ptr = evaluate(f->args(2))
+                    If fe->argCnt >= 3 Then
+                        Dim initV As ValueT Ptr = evaluate(fe->args[2])
                         acc = *initV
                     Else
                         acc.isNum = Not arr->isStr
@@ -1613,11 +2097,11 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             ' 1. Comprobar si es una FUNCTION definida por el usuario
             Dim userProcIdx As Integer = procFind_(fn)
             If userProcIdx >= 0 Andalso g_procs(userProcIdx).isFunc Then
-                Dim nArgs As Integer = f->argCnt
+                Dim nArgs As Integer = fe->argCnt
                 Dim uArgCopies As ValueT Ptr = Callocate(Iif(nArgs > 0, nArgs, 1) * Sizeof(ValueT))
                 Dim uArgs(0 To 15) As ValueT Ptr
                 For ua As Integer = 0 To nArgs - 1
-                    Dim tmpV As ValueT Ptr = evaluate(f->args(ua))
+                    Dim tmpV As ValueT Ptr = evaluate(fe->args[ua])
                     If tmpV <> 0 Then
                         uArgCopies[ua].isNum      = tmpV->isNum
                         uArgCopies[ua].isBool     = tmpV->isBool
@@ -1646,7 +2130,7 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             ' 2. Comprobar si es acceso indexado a un array 1D o 2D
             Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, fn)
             If arr <> 0 Then
-                If f->argCnt <> arr->dims Or a0 = 0 Then
+                If fe->argCnt <> arr->dims Or a0 = 0 Then
                     Print "Wrong number of dimensions for array: "; fn
                     Return result
                 End If

@@ -59,8 +59,12 @@ Installation:
 
 History:
   0.9.1 - Added standalone executable bundler (--bind) with recursive IMPORT
-          resolution, CLI argument functions (argc, argv$(), command$), and
-          native Linux .deb / .rpm packaging.
+          resolution, CLI argument functions (argc, argv$(), command$), native
+          Linux .deb/.rpm packaging, and a full scientific & statistical suite:
+          mean, median, stdev, var, mode, percentile, quartile, iqr, fact, perm,
+          comb, polyval, linreg_m/b/r/y, gcd, lcm, isprime, nextprime, modpow,
+          totient, deriv, trapz, root, dist, angle, normalize, gamma, lgamma,
+          erf, erfc, normpdf, normcdf and norminv.
   0.9.0 - Added first-class functions (@func, LAMBDA, CALLFUNC, MAP, FILTER,
           REDUCE), 1D/2D complex & rational arrays (AS COMPLEX / AS RATIONAL),
           64-bit bitwise operators and functions (SHL/<<, SHR/>>, BAND, BOR,

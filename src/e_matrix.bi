@@ -12,22 +12,22 @@ Características principales:
 '' Los lenguajes más influyentes en cálculo matricial son Dartmouth BASIC (MAT),
 '' MATLAB / GNU Octave, NumPy (Python), APL / J y Julia.
 
-#include Once "e_types.bi"
-#include Once "e_arrays.bi"
+#include once "e_types.bi"
+#include once "e_arrays.bi"
 #include once "string.bi"      ' para Format
 
-Const MX_EPS As Double = 1e-12
+Private Const MX_EPS As Double = 1e-12
 
 ' HELPERS INTERNOS DE VALIDACIÓN, INDEXACIÓN LINEAL Y CREACIÓN DE DESTINO
 ' Devuelve True si el array existe, es numérico y tiene exactamente reqDims dimensiones
-Function mxValidNum_(arr As ArrayItemT Ptr, reqDims As Integer = 0) As Boolean
-    If arr = 0 Orelse arr->isStr Then Return False
-    If reqDims > 0 Andalso arr->dims <> reqDims Then Return False
-    Return True
+Private Function mxValidNum_(arr As ArrayItemT Ptr, reqDims As Integer = 0) As Boolean
+If arr = 0 Orelse arr->isStr Then Return False
+If reqDims > 0 Andalso arr->dims <> reqDims Then Return False
+Return True
 End Function
 
 ' Calcula filas y columnas de un array 2D (o vector 1D como columna Nx1)
-Sub mxShape_(arr As ArrayItemT Ptr, Byref rows As Integer, Byref cols As Integer)
+Private Sub mxShape_(arr As ArrayItemT Ptr, Byref rows As Integer, Byref cols As Integer)
     If arr->dims = 1 Then
         rows = arr->upperBound - arr->lowerBound + 1
         cols = 1
@@ -38,7 +38,7 @@ Sub mxShape_(arr As ArrayItemT Ptr, Byref rows As Integer, Byref cols As Integer
 End Sub
 
 ' Crea o redimensiona la matriz destino 2D con índices 0..rows-1, 0..cols-1
-Function mxEnsure2D_(destName As String, rows As Integer, cols As Integer) As ArrayItemT Ptr
+Private Function mxEnsure2D_(destName As String, rows As Integer, cols As Integer) As ArrayItemT Ptr
     If rows < 1 Or cols < 1 Then Return 0
     If Not arrayCreate_(g_arrays, destName, 2, 0, rows - 1, 0, cols - 1) Then Return 0
     Return arrayFind_(g_arrays, destName)
@@ -445,7 +445,7 @@ Function mxProd_(aName As String, bName As String, destName As String) As Double
 End Function
 
 ' Producto de Hadamard (elemento a elemento) y división elemento a elemento
-Function mxElemOp_(aName As String, bName As String, destName As String, isDiv As Boolean) As Double
+Private Function mxElemOp_(aName As String, bName As String, destName As String, isDiv As Boolean) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
     Dim b As ArrayItemT Ptr = arrayFind_(g_arrays, bName)
     If Not mxValidNum_(a, 2) Or Not mxValidNum_(b, 2) Then
@@ -538,22 +538,29 @@ Function mxDot_(aName As String, bName As String) As Double
 End Function
 
 ' Producto vectorial en R^3: c = a x b
-Function mxCross_(aName As String, bName As String, destName As String) As Double
+' Producto vectorial 3D: cross(u(), v(), res())
+Function mxCross_(aName As String, bName As String, destName As String) As Boolean
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
     Dim b As ArrayItemT Ptr = arrayFind_(g_arrays, bName)
     If Not mxValidNum_(a, 1) Or Not mxValidNum_(b, 1) Then
-        Print "Invalid numeric vectors in MXCROSS": Return 0
+        Print "Invalid numeric vectors in MXCROSS": Return False
     End If
+    
     Dim n1 As Integer = a->upperBound - a->lowerBound + 1
     Dim n2 As Integer = b->upperBound - b->lowerBound + 1
-    If n1 <> 3 Or n2 <> 3 Then Print "MXCROSS requires 3D vectors": Return 0
+    If n1 <> 3 Or n2 <> 3 Then Print "MXCROSS requires 3D vectors": Return False
+    
     Dim x As Double = a->numData[1] * b->numData[2] - a->numData[2] * b->numData[1]
     Dim y As Double = a->numData[2] * b->numData[0] - a->numData[0] * b->numData[2]
     Dim z As Double = a->numData[0] * b->numData[1] - a->numData[1] * b->numData[0]
+    
     Dim dst As ArrayItemT Ptr = mxEnsure1D_(destName, 3)
-    If dst = 0 Then Return 0
-    dst->numData[0] = x: dst->numData[1] = y: dst->numData[2] = z
-    Return 1
+    If dst = 0 Then Return False
+    
+    dst->numData[0] = x
+    dst->numData[1] = y
+    dst->numData[2] = z
+    Return True
 End Function
 
 ' 5. ÁLGEBRA LINEAL AVANZADA (DET, INV, SOLVE, LU, QR, RANK, POW)
@@ -1028,10 +1035,63 @@ Function mxCholesky_(aName As String, lName As String) As Double
     Return 1
 End Function
 
+' ============================================================================
+' ÁLGEBRA VECTORIAL (DOT, NORM, DIST, ANGLE, CROSS, NORMALIZE)
+' ============================================================================
 
-/' Orden recomendado si decides implementarlas  IMPLEMENTADAS
-1. mxouter y mxreshape: Son muy cortas (unas 15 líneas cada una) y completan la manipulación estructural de vectores y matrices.
-2. mxvander: Súper útil para demostraciones educativas de ajuste de curvas junto a mxlinspace.
-3. mxcholesky: Aprovecha mxsym y comparte la misma filosofía de mxlu y mxqr.
-4. mxjacobi: Un algoritmo clásico, autocontenido (unas 65 líneas) y con una estabilidad numérica excelente para matrices simétricas.
-'/
+' Distancia euclídea entre dos vectores 1D
+Function mxDist_(aName As String, bName As String) As Double
+    Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
+    Dim b As ArrayItemT Ptr = arrayFind_(g_arrays, bName)
+    If Not mxValidNum_(a, 1) Or Not mxValidNum_(b, 1) Then Return mathNan_()
+    Dim n1 As Integer = a->upperBound - a->lowerBound + 1
+    Dim n2 As Integer = b->upperBound - b->lowerBound + 1
+    If n1 <> n2 Then Return mathNan_()
+    
+    Dim sumSq As Double = 0.0
+    Dim d As Double
+    For i As Integer = 0 To n1 - 1
+        d = a->numData[i] - b->numData[i]
+        sumSq += d * d
+    Next
+    Return Sqr(sumSq)
+End Function
+
+' Ángulo en radianes entre dos vectores 1D
+Function mxAngle_(aName As String, bName As String) As Double
+    Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
+    Dim b As ArrayItemT Ptr = arrayFind_(g_arrays, bName)
+    If Not mxValidNum_(a, 1) Or Not mxValidNum_(b, 1) Then Return mathNan_()
+    Dim n1 As Integer = a->upperBound - a->lowerBound + 1
+    Dim n2 As Integer = b->upperBound - b->lowerBound + 1
+    If n1 <> n2 Then Return mathNan_()
+    
+    Dim nu As Double = mxNorm_(aName)
+    Dim nv As Double = mxNorm_(bName)
+    If nu <= 1e-15 Or nv <= 1e-15 Then Return mathNan_()
+    
+    Dim dp As Double = mxDot_(aName, bName)
+    Dim cosTheta As Double = dp / (nu * nv)
+    If cosTheta > 1.0 Then cosTheta = 1.0
+    If cosTheta < -1.0 Then cosTheta = -1.0
+    Return mathAcos_(cosTheta)
+End Function
+
+' Normalización vectorial: normalize(u(), res())
+Function mxNormalize_(aName As String, destName As String) As Boolean
+    Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
+    If Not mxValidNum_(a, 1) Then Return False
+    Dim n As Integer = a->upperBound - a->lowerBound + 1
+    If n <= 0 Then Return False
+    
+    Dim nrm As Double = mxNorm_(aName)
+    If nrm <= 1e-15 Then Return False
+    
+    Dim resArr As ArrayItemT Ptr = mxEnsure1D_(destName, n)
+    If resArr = 0 Then Return False
+    
+    For i As Integer = 0 To n - 1
+        resArr->numData[i] = a->numData[i] / nrm
+    Next
+    Return True
+End Function

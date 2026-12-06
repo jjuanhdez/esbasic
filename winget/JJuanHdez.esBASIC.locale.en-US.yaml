@@ -14,7 +14,9 @@ ShortDescription: Modern, cross-platform Educative & Scientific BASIC interprete
 Description: >-
   es>BASIC is a modern, portable BASIC interpreter written in FreeBASIC.
   It combines classic BASIC simplicity with native 64-bit exact rationals,
-  complex numbers, linear algebra matrices, dictionaries, user-defined types,
+  complex numbers, linear algebra matrices and vectors, descriptive statistics,
+  combinatorics, number theory, numerical calculus (deriv, trapz, root),
+  normal probability distributions, dictionaries, user-defined types,
   first-class functional programming (lambda, map, filter, reduce), CLI
   arguments, and standalone executable bundling (--bind).
 Moniker: esbasic

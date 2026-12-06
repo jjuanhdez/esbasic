@@ -66,34 +66,34 @@
     </div>
   </div>
   <section id="caracteristicas">
-    <h2>Caracter&iacute;sticas Principales</h2>
+    <h2>Caracter&iacute;sticas principales</h2>
     <div class="grid">
       <div class="card">
-        <h3>Racionales Exactos y Complejos</h3>
+        <h3>Racionales exactos y Complejos</h3>
         <p>Aritm&eacute;tica fraccionaria exacta de 64 bits sin errores de redondeo (<code>1/3r + 1/6r = 1/2</code>), aproximaci&oacute;n por fracciones continuas (<code>rat(pi)</code>) y n&uacute;meros complejos nativos (<code>3 + 4i</code>).</p>
       </div>
       <div class="card">
-        <h3>&Aacute;lgebra Matricial Integrada</h3>
+        <h3>&Aacute;lgebra matricial integrada</h3>
         <p>Operaciones nativas sobre matrices 2D: producto matricial, inversa (<code>MXINV</code>), determinante (<code>MXDET</code>), sistemas lineales (<code>MXSOLVE</code>), descomposiciones LU/QR/Cholesky, autovalores (<code>MXJACOBI</code>), <code>MXLINSPACE</code> y <code>MAT PRINT</code>.</p>
       </div>
       <div class="card">
-        <h3>Estructuras de Datos Modernas</h3>
+        <h3>Estructuras de datos modernas</h3>
         <p>Arrays din&aacute;micos 1D/2D <code>AS COMPLEX</code> / <code>RATIONAL</code> con rangos personalizados, listas din&aacute;micas (<code>PUSH</code>, <code>POP</code>, <code>SORT</code>, <code>SPLIT</code>), bucles <code>FOR IN</code>, diccionarios (<code>DICT</code>), registros <code>TYPE ... END TYPE</code> y operadores bit a bit de 64 bits (<code>BAND</code>, <code>BOR</code>, <code>BXOR</code>, <code>SHL</code>, <code>SHR</code>, <code>POPCOUNT</code>).</p>
       </div>
       <div class="card">
-        <h3>Programaci&oacute;n Estructurada y Cl&aacute;sica</h3>
+        <h3>Programaci&oacute;n estructurada y cl&aacute;sica</h3>
         <p>Programaci&oacute;n modular con <code>SUB</code>, <code>FUNCTION</code>, &aacute;mbito <code>LOCAL</code>, recursividad e inclusi&oacute;n de m&oacute;dulos con <code>IMPORT</code>, manteniendo compatibilidad total con n&uacute;meros de l&iacute;nea, etiquetas, <code>DATA/READ</code> y <code>GOSUB</code>.</p>
       </div>
       <div class="card">
-        <h3>Programaci&oacute;n Funcional</h3>
+        <h3>Programaci&oacute;n funcional</h3>
         <p>Funciones como ciudadanos de primera clase mediante referencias (<code>@func</code>), funciones an&oacute;nimas en l&iacute;nea (<code>LAMBDA</code>), invocaci&oacute;n din&aacute;mica (<code>CALLFUNC</code>) y transformaciones de orden superior sobre listas (<code>MAP</code>, <code>FILTER</code>, <code>REDUCE</code>).</p>
       </div>
       <div class="card">
-        <h3>Consola, Archivos y Sonido</h3>
+        <h3>Consola, archivos y sonido</h3>
         <p>Gesti&oacute;n de hasta 32 canales de archivo (<code>OPEN</code>, <code>PRINT #</code>, <code>SEEK</code>), control de cursor y 16 colores (<code>COLOR</code>, <code>LOCATE</code>) y s&iacute;ntesis de audio (<code>BEEP</code>, <code>SOUND</code>, <code>PLAYSOUND</code>).</p>
       </div>
 	<div class="card">
-		<h3>Ejecutables Aut&oacute;nomos (--bind) y CLI</h3>
+		<h3>Ejecutables aut&oacute;nomos (--bind) y CLI</h3>
 		<p>Empaqueta cualquier proyecto <code>.ebs</code> junto con todos sus m&oacute;dulos <code>IMPORT</code> dentro de un &uacute;nico binario ejecutable independiente (<code>esbasic --bind app.ebs app.exe</code>) y lee argumentos de consola con <code>argc</code>, <code>argv$()</code> y <code>command$</code>.</p>
 	</div>
       <div class="card">
@@ -127,12 +127,12 @@
     </div>
   </section>
   <section id="documentacion">
-    <h2>Documentaci&oacute;n y Ejemplos</h2>
+    <h2>Documentaci&oacute;n y ejemplos</h2>
     <div class="tabs">
-      <button class="tab-btn active" onclick="openTab(event, 'tab-tipos')">Tipos y Variables</button>
-      <button class="tab-btn" onclick="openTab(event, 'tab-control')">Control y Subrutinas</button>
+      <button class="tab-btn active" onclick="openTab(event, 'tab-tipos')">Tipos y variables</button>
+      <button class="tab-btn" onclick="openTab(event, 'tab-control')">Control y subrutinas</button>
       <button class="tab-btn" onclick="openTab(event, 'tab-estructuras')">Arrays, Dict y TYPE</button>
-      <button class="tab-btn" onclick="openTab(event, 'tab-matrices')">&aacute;lgebra Matricial</button>
+      <button class="tab-btn" onclick="openTab(event, 'tab-matrices')">&Aacute;lgebra matricial</button>
       <button class="tab-btn" onclick="openTab(event, 'tab-ebnf')">Gram&aacute;tica EBNF</button>
     </div>
     <div id="tab-tipos" class="tab-panel active">
@@ -363,11 +363,11 @@ statement   ::= "import" string
 line        ::= [label] [ statement { ":" statement } ]</pre>
     </div>
     <div style="margin-top: 1.25rem;">
-      <a href="referencia.html" class="btn btn-secondary">📖 Abrir Manual y Referencia Completa (130+ funciones)</a>
+      <a href="referencia.html" class="btn btn-secondary">📖 Abrir manual y referencia completa (130+ funciones)</a>
     </div>
   </section>
   <section id="referencia">
-    <h2>Referencia R&aacute;pida de Funciones Integradas</h2>
+    <h2>Referencia rápida de funciones integradas</h2>
     <div class="search-bar">
       <input type="text" id="refSearch" placeholder="Filtrar comando o funci&oacute;n (ej. mxsolve, rat, split, open)..." oninput="filterReference()">
       <button type="button" id="clearSearchBtn" class="btn-clear" style="display:none;" onclick="clearReferenceSearch()">✕ Limpiar</button>
@@ -378,7 +378,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
         <thead>
           <tr>
             <th style="width: 22%;">Categor&iacute;a</th>
-            <th>Comandos y Funciones</th>
+            <th>Comandos y funciones</th>
           </tr>
         </thead>
         <tbody>
@@ -392,12 +392,21 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
           </tr>
           <tr>
             <td>
-              <strong>Matem&aacute;ticas y Bases</strong>
+              <strong>Matemáticas y bases</strong>
             </td>
             <td>
               <code>sqr()</code>, <code>abs()</code>, <code>sgn()</code>, <code>int()</code>, <code>floor()</code>, <code>ceil()</code>, <code>fix()</code>, <code>frac()</code>, <code>round()</code>, <code>min()</code>, <code>max()</code>, <code>rnd()</code>, <code>sin()</code>, <code>cos()</code>, <code>tan()</code>, <code>atan2()</code>, <code>sinh()</code>, <code>cosh()</code>, <code>tanh()</code>, <code>log()</code>, <code>log10()</code>, <code>exp()</code>, <code>bin$()</code>, <code>hex$()</code>, <code>oct$()</code>, <code>base$()</code>
             </td>
           </tr>
+		  <tr>
+          <td><strong>Estadística y Regresión</strong></td>
+          <td><code>mean()</code>, <code>median()</code>, <code>stdev()</code>, <code>var()</code>, <code>mode()</code>, <code>percentile()</code>, <code>quartile()</code>, <code>iqr()</code>, <code>linreg_m()</code>, <code>linreg_b()</code>, <code>linreg_r()</code>, <code>linreg_y()</code>, <code>normpdf()</code>, <code>normcdf()</code>, <code>norminv()</code></td>
+        </tr>
+        <tr>
+          <td><strong>Combinatoria, Números y Cálculo</strong></td>
+          <td><code>fact()</code>, <code>perm()</code>, <code>comb()</code>, <code>polyval()</code>, <code>gcd()</code>, <code>lcm()</code>, <code>isprime()</code>, <code>nextprime()</code>, <code>modpow()</code>, <code>totient()</code>, <code>deriv()</code>, <code>trapz()</code>, <code>root()</code>, <code>gamma()</code>, <code>lgamma()</code>, <code>erf()</code>, <code>erfc()</code>, <code>dist()</code>, <code>angle()</code>, <code>normalize()</code></td>
+        </tr>
+
           <tr>
             <td>
               <strong>Racionales y Complejos</strong>
@@ -411,7 +420,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
               <strong>Matrices (MX*)</strong>
             </td>
             <td>
-              <code>mxdim()</code>, <code>mxzeros()</code>, <code>mxones()</code>, <code>mxid()</code>, <code>mxrnd()</code>, <code>mxlinspace()</code>, <code>mxvander()</code>, <code>mxcopy()</code>, <code>mxreshape()</code>, <code>mxequal()</code>, <code>mxsym()</code>, <code>mxadd()</code>, <code>mxsub()</code>, <code>mxscale()</code>, <code>mxprod()</code>, <code>mxpow()</code>, <code>mxouter()</code>, <code>mxhadamard()</code>, <code>mxdivel()</code>, <code>mxpowel()</code>, <code>mxdot()</code>, <code>mxcross()</code>, <code>mxtrans()</code>, <code>mxinv()</code>, <code>mxsolve()</code>, <code>mxdiag()</code>, <code>mxrow()</code>, <code>mxcol()</code>, <code>mxlu()</code>, <code>mxqr()</code>, <code>mxcholesky()</code>, <code>mxjacobi()</code>, <code>mxrows()</code>, <code>mxcols()</code>, <code>mxorder()</code>, <code>mxrank()</code>, <code>mxtrace()</code>, <code>mxdet()</code>, <code>mxnorm()</code>, <code>mxisum()</code>, <code>mxiprod()</code>, <code>mxmin()</code>, <code>mxmax()</code>, <code>mxmean()</code>, <code>mxprint()</code>, <code>mat print</code>
+              <code>mxdim()</code>, <code>mxzeros()</code>, <code>mxones()</code>, <code>mxid()</code>, <code>mxrnd()</code>, <code>mxlinspace()</code>, <code>mxvander()</code>, <code>mxcopy()</code>, <code>mxreshape()</code>, <code>mxequal()</code>, <code>mxsym()</code>, <code>mxadd()</code>, <code>mxsub()</code>, <code>mxscale()</code>, <code>mxprod()</code>, <code>mxpow()</code>, <code>mxouter()</code>, <code>mxhadamard()</code>, <code>mxdivel()</code>, <code>mxpowel()</code>, <code>mxdot()</code>, <code>mxcross()</code>, <code>mxtrans()</code>, <code>mxinv()</code>, <code>mxsolve()</code>, <code>mxdiag()</code>, <code>mxrow()</code>, <code>mxcol()</code>, <code>mxlu()</code>, <code>mxqr()</code>, <code>mxcholesky()</code>, <code>mxjacobi()</code>, <code>mxrows()</code>, <code>mxcols()</code>, <code>mxorder()</code>, <code>mxrank()</code>, <code>mxtrace()</code>, <code>mxdet()</code>, <code>mxnorm()</code>, <code>mxisum()</code>, <code>mxiprod()</code>, <code>mxmin()</code>, <code>mxmax()</code>, <code>mxmean()</code>, <code>mxprint()</code>, <code>mat print</code>, <code>dot()</code>, <code>norm()</code>, <code>cross()</code>
             </td>
           </tr>
           <tr>
@@ -424,14 +433,14 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
           </tr>
           <tr>
             <td>
-              <strong>Ficheros, Consola y Sistema</strong>
+              <strong>Ficheros, consola y sistema</strong>
             </td>
             <td>
 			  <code>open</code>, <code>close</code>, <code>print #</code>, <code>input #</code>, <code>line input #</code>, <code>seek</code>, <code>eof()</code>, <code>tell()</code>, <code>lof()</code>, <code>loc()</code>, <code>freefile()</code>, <code>fileexists()</code>, <code>name</code>, <code>kill</code>, <code>cls</code>, <code>color</code>, <code>locate</code>, <code>inkey$</code>, <code>beep</code>, <code>sound</code>, <code>playsound</code>, <code>sleep</code>, <code>date$</code>, <code>time$</code>, <code>timer</code>, <code>argc</code>, <code>argv$()</code>, <code>command$()</code></td>
             </td>
           </tr>
       <tr>
-        <td><strong>Programaci&oacute;n Funcional y Bits</strong></td>
+        <td><strong>Programaci&oacute;n funcional y bits</strong></td>
         <td>
           <code>@func</code>, <code>lambda()</code>, <code>callfunc()</code>, <code>map</code>,
           <code>filter</code>, <code>reduce()</code>, <code>shl</code> (<code>&lt;&lt;</code>),
@@ -444,11 +453,11 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
       </table>
     </div>
     <p style="margin-top: 0.9rem; font-size: 0.95rem;">
-      ¿Buscas la sintaxis exacta y ejemplos de cada comando? Consulta el <a href="referencia.html" style="color: var(--accent-cyan); font-weight: 600;">Manual y Referencia Completa &rarr;</a>
+      ¿Buscas la sintaxis exacta y ejemplos de cada comando? Consulta el <a href="referencia.html" style="color: var(--accent-cyan); font-weight: 600;">Manual y referencia completa &rarr;</a>
     </p>
   </section>
   <section id="descargas">
-    <h2>Descarga e Instalaci&oacute;n (Releases v0.9.1)</h2>
+    <h2>Descarga e instalaci&oacute;n</h2>
     <p style="margin-bottom: 1rem; color: var(--text-muted);">
       C&oacute;digo fuente abierto bajo Licencia MIT y paquetes oficiales disponibles tambi&eacute;n en <a href="https://github.com" target="_blank" rel="noopener" style="color: var(--accent-cyan); font-weight: 600;">GitHub Releases (v0.9.1)</a>. Todos los binarios nativos incluyen soporte para empaquetar proyectos <code>.ebs</code> en un &uacute;nico ejecutable aut&oacute;nomo mediante <code>esbasic --bind programa.ebs salida</code>.</p>
     </p>
@@ -458,7 +467,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
           <tr>
             <th>Plataforma</th>
             <th>Paquete</th>
-            <th>Instalaci&oacute;n y Ejecuci&oacute;n</th>
+            <th>Instalaci&oacute;n y ejecuci&oacute;n</th>
           </tr>
         </thead>
         <tbody>
@@ -677,7 +686,7 @@ line        ::= [label] [ statement { ":" statement } ]</pre>
     </div>
   </section>
   <section id="changelog">
-    <h2>Historial de Cambios (<code>changelog.log</code>)</h2>
+    <h2>Historial de cambios (<code>changelog.log</code>)</h2>
     <p style="margin-bottom: 1rem;">Consulta el registro detallado de mejoras, refactorizaciones y soporte multiplataforma de cada versi&oacute;n:</p>
     <button type="button" id="btn-changelog" class="btn btn-secondary">📜 Ver changelog.log completo</button>
   </section>

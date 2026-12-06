@@ -176,8 +176,10 @@ End Type
 Type FuncExpr
     bbase As ExprTyp
     nombre As String
-    args(0 To 15) As Any Ptr
+    ''args(0 To 15) As Any Ptr
+    args As Any Ptr Ptr      ' Puntero a un array dinámico de punteros (sin límite)
     argCnt As Integer
+    argCap As Integer        ' Capacidad reservada actualmente
 End Type
 
 Type BoolExpr

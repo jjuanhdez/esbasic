@@ -7,15 +7,33 @@ Version 0.9.1 (2026-12-06)
     argc(), argv$(n), command$ y command$(n) normalizadas tanto para ejecución
     directa de scripts como para ejecutables compilados con --bind.
 
+[Ampliación Científica, Estadística y Cálculo Numérico (e_math.bi / e_matrix.bi / e_eval.bi)]
+  - Estadística descriptiva y cuantiles: Añadidas mean, median, stdev, var, mode,
+    percentile, quartile e iqr (compatibles con listas literales sin límite de
+    argumentos gracias al AST dinámico y con arrays 1D/2D).
+  - Combinatoria y polinomios: Añadidas fact, perm, comb (con optimización por
+    simetría) y polyval (evaluación por el método de Horner).
+  - Regresión lineal simple: Añadidas linreg_m, linreg_b, linreg_r y linreg_y.
+  - Teoría de números (64-bit): Añadidas gcd, lcm, isprime, nextprime, modpow
+    y totient (función phi de Euler).
+  - Cálculo numérico de orden superior: Añadidas deriv (diferencia central de
+    4º orden), trapz (integración por trapecios sobre funciones, lambdas y arrays)
+    y root (búsqueda garantizada de raíces).
+  - Álgebra vectorial y probabilidad normal: Añadidas dist, angle, normalize
+    (junto a dot, norm y cross), gamma, lgamma, erf, erfc, normpdf, normcdf y norminv.
+  - Blindaje IEEE 754 portable: Detección y formateo uniforme de NaN e Inf mediante
+    máscara de bits de 64 bits en todas las arquitecturas (Little y Big-Endian).
+
 [Empaquetado y CI/CD]
   - Añadido flujo de generación automática de paquetes nativos .deb (Debian/Ubuntu)
     y .rpm (Fedora/RHEL/openSUSE) con integración de escritorio XDG y tipos MIME.
+  - Optimizado script multiplataforma compilar.bat (15 objetivos) en memoria RAM
+    de WSL (/tmp) y añadida batería científica test/test_suite_v091.ebs (60 tests).
 
 [Documentación]
-  - Actualizados README.md, docs/MANUAL_COMPLETO.md y docs/BASIC_MANUAL.TXT con
-    la referencia de --bind, argumentos CLI, operadores de bits (64-bit) y
-    programación funcional (@func, lambda, map, filter, reduce).
-  - Corregidos enlaces de insignias (badges) y tablas en la documentación.
+  - Actualizados README.md, esBASIC.readme, m64k_ppc/esBASIC.guide,
+    docs/MANUAL_COMPLETO.md y docs/BASIC_MANUAL.TXT con todas las nuevas
+    funciones científicas, --bind y argumentos CLI.
 
 Version 0.9.0 (2026-12-04)
 [Programación Funcional y Funciones de Primera Clase (e_parser.bi / e_eval.bi)]

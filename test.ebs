@@ -1,13 +1,168 @@
-print "Numero de argumentos: "; argc
+rem ============================================================================
+rem  es>BASIC v0.9.1 - SUITE MAESTRA DE VERIFICACION CIENTIFICA Y NUMERICA
+rem  Compatible con: Windows, Linux, BSD, Haiku, macOS, Web, MS-DOS y Amiga
+rem ============================================================================
 
-if argc = 0 then
-    print "Uso: programa <nombre> <veces>"
-    end
-end if
+passed = 0
+failed = 0
 
-nombre$ = argv$(1)
-veces = val(argv$(2))
+sub check_num(nombre$, obtenido, esperado, tol)
+    if isnan(obtenido) then
+        print "[FAIL] "; nombre$; " -> devolvio NaN (esperado: "; esperado; ")"
+        failed = failed + 1
+    else
+        if abs(obtenido - esperado) <= tol then
+            print "[ OK ] "; nombre$; " = "; obtenido
+            passed = passed + 1
+        else
+            print "[FAIL] "; nombre$; " = "; obtenido; " (esperado: "; esperado; ")"
+            failed = failed + 1
+        end if
+    end if
+end sub
 
-for i = 1 to veces
-    print i; ": Hola "; nombre$
-next
+sub check_bool(nombre$, obtenido, esperado)
+    if (obtenido <> 0) = (esperado <> 0) then
+        print "[ OK ] "; nombre$; " = "; obtenido
+        passed = passed + 1
+    else
+        print "[FAIL] "; nombre$; " = "; obtenido; " (esperado: "; esperado; ")"
+        failed = failed + 1
+    end if
+end sub
+
+print "=================================================================="
+print "  es>BASIC v0.9.1 - SUITE MAESTRA DE PRUEBAS"
+print "=================================================================="
+print
+
+rem ----------------------------------------------------------------------------
+print "--- BLOQUE 1: Estadistica Descriptiva y AST Dinamico ---"
+dim datos(4)
+datos(0) = 12 : datos(1) = 15 : datos(2) = 12 : datos(3) = 18 : datos(4) = 23
+
+check_num("mean(10, 20, 30)",              mean(10, 20, 30),              20.0,       1e-9)
+check_num("mean(datos())",                 mean(datos()),                 16.0,       1e-9)
+check_num("mean(1..20) [20 args AST]",     mean(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20), 10.5, 1e-9)
+check_num("median(10, 2, 8, 4)",           median(10, 2, 8, 4),           6.0,        1e-9)
+check_num("median(datos())",               median(datos()),               15.0,       1e-9)
+check_num("stdev(2,4,4,4,5,5,7,9)",        stdev(2,4,4,4,5,5,7,9),        2.13808993, 1e-6)
+check_num("stdev(datos())",                stdev(datos()),                4.63680925, 1e-6)
+check_num("var(datos())",                  var(datos()),                  21.5,       1e-9)
+check_num("mode(4, 1, 2, 4, 3, 4, 2)",     mode(4, 1, 2, 4, 3, 4, 2),     4.0,        1e-9)
+check_num("mode(datos())",                 mode(datos()),                 12.0,       1e-9)
+print
+
+rem ----------------------------------------------------------------------------
+print "--- BLOQUE 2: Combinatoria y Polinomios (Horner) ---"
+check_num("fact(0)",                       fact(0),                       1.0,        1e-9)
+check_num("fact(10)",                      fact(10),                      3628800.0,  1e-6)
+check_num("perm(5, 3)",                    perm(5, 3),                    60.0,       1e-9)
+check_num("comb(10, 3)",                   comb(10, 3),                   120.0,      1e-9)
+check_num("comb(50, 48) [simetria]",       comb(50, 48),                  1225.0,     1e-9)
+check_num("polyval(3, 2, -4, 3, -1)",      polyval(3, 2, -4, 3, -1),      26.0,       1e-9)
+
+dim coefs(3)
+coefs(0) = 2 : coefs(1) = -4 : coefs(2) = 3 : coefs(3) = -1
+check_num("polyval(3, coefs())",           polyval(3, coefs()),           26.0,       1e-9)
+print
+
+rem ----------------------------------------------------------------------------
+print "--- BLOQUE 3: Percentiles, Cuartiles y Regresion Lineal ---"
+dim muestra(7)
+muestra(0) = 15 : muestra(1) = 20 : muestra(2) = 35 : muestra(3) = 40
+muestra(4) = 50 : muestra(5) = 60 : muestra(6) = 70 : muestra(7) = 85
+
+check_num("percentile(25, muestra())",     percentile(25, muestra()),     31.25,      1e-9)
+check_num("quartile(2, muestra())",        quartile(2, muestra()),        45.0,       1e-9)
+check_num("quartile(3, muestra())",        quartile(3, muestra()),        62.5,       1e-9)
+check_num("iqr(muestra())",                iqr(muestra()),                31.25,      1e-9)
+
+dim xs(4) : dim ys(4)
+xs(0) = 1 : ys(0) = 5
+xs(1) = 2 : ys(1) = 7
+xs(2) = 3 : ys(2) = 9
+xs(3) = 4 : ys(3) = 11
+xs(4) = 5 : ys(4) = 13
+
+check_num("linreg_m(xs(), ys())",          linreg_m(xs(), ys()),          2.0,        1e-9)
+check_num("linreg_b(xs(), ys())",          linreg_b(xs(), ys()),          3.0,        1e-9)
+check_num("linreg_r(xs(), ys())",          linreg_r(xs(), ys()),          1.0,        1e-9)
+check_num("linreg_y(10, xs(), ys())",      linreg_y(10, xs(), ys()),      23.0,       1e-9)
+print
+
+rem ----------------------------------------------------------------------------
+print "--- BLOQUE 4: Teoria de Numeros ---"
+check_num("gcd(48, 18, 30)",               gcd(48, 18, 30),               6.0,        1e-9)
+check_num("lcm(4, 6, 8)",                  lcm(4, 6, 8),                  24.0,       1e-9)
+check_bool("isprime(104729)",              isprime(104729),               true)
+check_bool("isprime(100)",                 isprime(100),                  false)
+check_num("nextprime(104729)",             nextprime(104729),             104743.0,   1e-9)
+check_num("modpow(3, 200, 13)",            modpow(3, 200, 13),            9.0,        1e-9)
+check_num("totient(36)",                   totient(36),                   12.0,       1e-9)
+print
+
+rem ----------------------------------------------------------------------------
+print "--- BLOQUE 5: Calculo Numerico (Callbacks, Lambdas y Arrays) ---"
+function f_cuad(x)
+    return x * x
+end function
+
+function f_raiz(x)
+    return x * x - 2
+end function
+
+check_num("deriv(@f_cuad, 3)",             deriv(@f_cuad, 3),             6.0,        1e-7)
+check_num("deriv(lambda(x)->x^3, 2)",      deriv(lambda(x)->x^3, 2),      12.0,       1e-7)
+check_num("trapz(@f_cuad, 0, 3, 1000)",    trapz(@f_cuad, 0, 3, 1000),    9.0,        1e-4)
+check_num("trapz(xs(), ys())",             trapz(xs(), ys()),             36.0,       1e-9)
+check_num("root(@f_raiz, 1, 2)",           root(@f_raiz, 1, 2),           1.41421356, 1e-7)
+print
+
+rem ----------------------------------------------------------------------------
+print "--- BLOQUE 6: Algebra Vectorial ---"
+dim u(2) : dim v(2) : dim w(2) : dim res(2)
+u(0) = 1 : u(1) = 0 : u(2) = 0
+v(0) = 0 : v(1) = 1 : v(2) = 0
+w(0) = 3 : w(1) = -4 : w(2) = 0
+
+check_num("dot(u(), v())",                 dot(u(), v()),                 0.0,        1e-9)
+check_num("angle(u(), v())",               angle(u(), v()),               1.57079633, 1e-7)
+check_num("dist(u(), v())",                dist(u(), v()),                1.41421356, 1e-7)
+check_num("norm(w())",                     norm(w()),                     5.0,        1e-9)
+
+ok = cross(u(), v(), res())
+check_num("cross([1,0,0],[0,1,0]) -> z",   res(2),                        1.0,        1e-9)
+
+ok = normalize(w(), res())
+check_num("normalize(w()) -> norm",        norm(res()),                   1.0,        1e-9)
+print
+
+rem ----------------------------------------------------------------------------
+print "--- BLOQUE 7: Funciones Especiales y Probabilidad Normal ---"
+check_num("gamma(5)",                      gamma(5),                      24.0,       1e-9)
+check_num("gamma(0.5)",                    gamma(0.5),                    1.77245385, 1e-7)
+check_num("lgamma(1000)",                  lgamma(1000),                  5905.220423,1e-5)
+check_num("erf(1)",                        erf(1),                        0.84270079, 1e-6)
+check_num("erfc(1)",                       erfc(1),                       0.15729921, 1e-6)
+check_num("normpdf(0)",                    normpdf(0),                    0.39894228, 1e-7)
+check_num("normcdf(1.96)",                 normcdf(1.96),                 0.97500210, 1e-6)
+check_num("norminv(0.975)",                norminv(0.975),                1.95996398, 1e-6)
+check_num("norminv(0.97725, 100, 15)",     norminv(0.97725, 100, 15),     130.0,      1e-3)
+print
+
+rem ----------------------------------------------------------------------------
+print "--- BLOQUE 8: Validacion de Errores de Dominio (IEEE 754 NaN) ---"
+check_bool("isnan(fact(-1))",              isnan(fact(-1)),               true)
+check_bool("isnan(comb(3, 5))",            isnan(comb(3, 5)),             true)
+check_bool("isnan(stdev(42))",             isnan(stdev(42)),              true)
+check_bool("isnan(percentile(120, muestra()))", isnan(percentile(120, muestra())), true)
+check_bool("isnan(totient(0))",            isnan(totient(0)),             true)
+check_bool("isnan(root(@f_cuad, 1, 2))",   isnan(root(@f_cuad, 1, 2)),    true)
+check_bool("isnan(gamma(-2))",             isnan(gamma(-2)),              true)
+check_bool("isnan(norminv(1.5))",          isnan(norminv(1.5)),           true)
+print
+
+print "=================================================================="
+print "  RESUMEN FINAL: "; passed; " pruebas SUPERADAS | "; failed; " FALLIDAS"
+print "=================================================================="

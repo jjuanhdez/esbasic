@@ -1,0 +1,37 @@
+rem ============================================================================
+rem  es>BASIC v0.9.1 - Test de Percentiles, Cuartiles y Regresion Lineal
+rem ============================================================================
+
+print "--- 1. Percentiles, Cuartiles e IQR ---"
+dim muestra(7)
+muestra(0) = 15 : muestra(1) = 20 : muestra(2) = 35 : muestra(3) = 40
+muestra(4) = 50 : muestra(5) = 60 : muestra(6) = 70 : muestra(7) = 85
+
+print "percentile(25, muestra()) = "; percentile(25, muestra()); " (esperado: 31.25)"
+print "percentile(50, muestra()) = "; percentile(50, muestra()); " (esperado: 45)"
+print "quartile(1, muestra())    = "; quartile(1, muestra());    " (esperado: 31.25)"
+print "quartile(2, muestra())    = "; quartile(2, muestra());    " (esperado: 45)"
+print "quartile(3, muestra())    = "; quartile(3, muestra());    " (esperado: 62.5)"
+print "iqr(muestra())            = "; iqr(muestra());            " (esperado: 31.25)"
+print "percentile(50, 10,20,30)  = "; percentile(50, 10, 20, 30); " (esperado: 20)"
+print
+
+print "--- 2. Regresion Lineal Simple (y = 2x + 3 + ruido) ---"
+dim xs(4)
+dim ys(4)
+xs(0) = 1 : ys(0) = 5
+xs(1) = 2 : ys(1) = 7
+xs(2) = 3 : ys(2) = 9
+xs(3) = 4 : ys(3) = 11
+xs(4) = 5 : ys(4) = 13
+
+print "linreg_m(xs(), ys())      = "; linreg_m(xs(), ys());      " (esperado: 2)"
+print "linreg_b(xs(), ys())      = "; linreg_b(xs(), ys());      " (esperado: 3)"
+print "linreg_r(xs(), ys())      = "; linreg_r(xs(), ys());      " (esperado: 1)"
+print "linreg_y(10, xs(), ys())  = "; linreg_y(10, xs(), ys());  " (esperado: 23)"
+print
+
+print "--- 3. Validacion silenciosa de errores de dominio ---"
+print "isnan(percentile(120, muestra())) = "; isnan(percentile(120, muestra())); " (esperado: true)"
+print "isnan(quartile(5, muestra()))     = "; isnan(quartile(5, muestra()));     " (esperado: true)"
+print "isnan(linreg_m(xs(), muestra()))  = "; isnan(linreg_m(xs(), muestra()));  " (esperado: true - distinto tamano)"

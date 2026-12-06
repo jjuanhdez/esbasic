@@ -36,6 +36,7 @@ Dim Shared As Boolean g_BatchMode = False
 Dim Shared As Integer g_ScriptArgc = 0
 Dim Shared As String g_ScriptArgv(0 To 64)
 
+#include once "crt/math.bi"
 #include once "binder.bi"
 #include once "e_types.bi"
 
@@ -2297,3 +2298,96 @@ If Len(Command(1)) > 0 Andalso Not g_BatchMode Then
     #EndIf
 End If
 #EndIf
+
+
+/' ¿Tengo arrays de arrays? Actualmente no de forma directa (a(i)(j)), pero sí tienes:
+1. Arrays multidimensionales 2D (Dim m(filas, cols)): Cubren matrices y tablas rectangulares (m(i, j)).
+2. Arrays irregulares (jagged arrays) mediante split / join$ o diccionarios (DICT): Puedes guardar filas serializadas en un array 1D de cadenas (fila$(0) = "10,20,30", fila$(1) = "40,50") o en un diccionario usando claves compuestas (dset d, "0:1", 20), aunque el acceso sintáctico a(i)(j) nativo no existe aún en el parser.
+'/
+/'
+En tu código BASIC (Type con Double): Si colocas los campos As Double al principio de cada Type (VALUET, COMPLEXEXPR, RATIONALEXPR, NUMBEREXPR, FORSTATET, DATAITEMT), o añades Field = 4 (Type VALUET Field = 4), el tamaño será idéntico en todas las arquitecturas (x86, ARM, PowerPC y m68k).
+'/
+/' Resumen de todo lo conseguido hasta es>BASIC v0.8.1:
+'• Núcleo estructurado y clásico: GOTO, GOSUB/RETURN, IF/ELSEIF/ELSE/END IF, 
+'  FOR/NEXT, FOR...IN, WHILE/WEND, DO/LOOP, SELECT CASE, BREAK/CONTINUE multinivel,
+'  DATA/READ/RESTORE, TYPE ... END TYPE (con copia completa de registros y arrays 
+'  de estructuras) y SUB/FUNCTION con ámbito LOCAL y recursividad.
+'• Tipos avanzados y matemáticas: Booleanos, enteros/flotantes, racionales exactos
+'  (1/3r), complejos (3+4i), matrices y álgebra lineal (LU, QR, INV, SOLVE, DET, 
+'  MAT PRINT), listas dinámicas y diccionarios (DICT).
+'• Multiplataforma real: Windows (32/64 bits), Linux (x86_64/ARM), 
+'  FreeBSD/OpenBSD/NetBSD, Haiku, macOS, MS-DOS/FreeDOS y WebAssembly (WASM)
+'  en el navegador.
+'/
+
+'1. Manejo estructurado de errores (TRY / CATCH / ON ERROR GOTO)
+'2. Serialización nativa JSON (JSONPARSE / JSONSTR$)
+'3. Expresiones regulares (REGEX / MATCH) (escritas en FreeBASIC puro sin depender de librerías C externas)
+'4. Tortuga gráfica (Turtle Graphics)
+'5. Acceso a bases de datos SQLite (DBOPEN, DBEXEC, DBQUERY, DBROW, DBCOL$)
+' ampliación futura (como módulos opcionales de SQLite o sockets de red)
+'6. Comunicaciones de red (Sockets TCP / UDP)
+'7. Motor simbólico básico (DERIV$, SIMPLIFY$, EVALEXPR)
+'8. Programación lógica (hechos, reglas y unificación estilo mini-Prolog)
+
+/'
+
+_____                _    _
+|  ___| __ __ _ _ __ | | _(_) ___
+| |_ | '__/ _` | '_ \| |/ / |/ _ \
+|  _|| | | (_| | | | |   <| |  __/
+|_|  |_|  \__,_|_| |_|_|\_\_|\___|
+
+Frankie v1.22.4 Interactive REPL
+Type 'exit' or Ctrl+D to quit, 'help' for commands.
+
+fk> help
+
+REPL Commands:
+Exit / quit       Exit the REPL
+Clear             Clear all Defined variables And functions
+vars              Show all currently Defined variables
+load <file.fk>    Load And Run a .fk file into This session
+help              Show This message
+help <Function>   Show documentation For a stdlib Or user Function
+
+Tips:
+- Expressions echo their result, And `_` holds the last result
+- Arrow keys, history search (Ctrl+R), And Line editing are supported
+- History Is saved To ~/.frankie_history across sessions
+- Multi-Line blocks are recalled As a Single history entry
+- Use 'p expr' to debug-print with type info
+- All stdlib functions are available (sum, mean, regex, etc.)
+- .env Is auto-loaded at startup (Access via env("KEY"))
+
+fk>
+'/
+
+' actualicemos la documentación de index.html, README.md y app.js
+' referencia.html, BASIC_MANUAL.TXT y changelog.log
+
+' añadir compilación cruzada para Windows/macOS en el mismo workflow de GitHub Actions
+
+/'
+5. Sonido avanzado (Sintetizador MML y WAV): Aprovechar la instrucción PLAY "CDEFGAB" (Music Macro Language clásica de QBasic) sobre las rutinas de audio existentes o las APIs nativas del sistema, permitiendo melodías en una línea Sin bloquear el programa.
+"	playsound "tada.wav" ? Reproduce el .wav esperando a que acabe ("sync").
+"	playsound "musica.mp3", "async" ? Inicia el .mp3 en segundo plano mientras el programa sigue ejecutándose.
+"	playsound "fondo.mp3", "Loop" ? Reproduce en bucle continuo.
+"	playsound "" ? Detiene inmediatamente cualquier reproducción en curso.
+Bloqueo por ámbito: Restringir Goto/Gosub y números de línea dentro de Sub y FUNCTION.
+
+2. Comando Shell y Exec$(): FreeBASIC incluye de serie la función Shell y Open Pipe. Permiten ejecutar programas del sistema operativo y capturar su salida estándar en una cadena de texto con apenas 20 líneas de código.
+• Shell "comando" funciona en DOS, AmigaOS y RISC OS (ejecutando COMMAND.COM o el Shell del sistema).
+• Sin embargo, capturar la salida estándar con Open Pipe (Exec$) no funciona en MS-DOS (no existe multitarea real ni tuberías anónimas en el núcleo de DOS; habría que simularlo redirigiendo internamente a un archivo temporal > tmp.txt).
+
+
+• Manejo estructurado de errores (TRY / CATCH / On Error Goto)
+
+7. Soporte nativo JSON / CSV: Aprovechar los diccionarios (DICT) y listas dinámicas que es>BASIC ya posee para añadir funciones como JSONPARSE$() y JSONSTRING$(), facilitando el intercambio de datos modernos.
+• Serialización nativa JSON (JSONPARSE / JSONSTR$)
+
+• Expresiones regulares (REGEX / MATCH) (escritas en FreeBASIC puro Sin depender de librerías C externas)
+
+6. Gráficos 2D básicos  (en sistemas con soporte Screenres o renderizando a un buffer/archivo BMP/PPM en plataformas Sin ventana) y Gráficos de Tortuga (TURTLE): Usar fbgfx de FreeBASIC para abrir ventana bajo demanda (Screen). Una vez tienes Line, implementar gráficos de tortuga (FD, BK, LT, RT, PENUP, PENDOWN) se reduce a mantener tres variables de estado (x, y, angulo) y usar trigonometría básica (Sin/Cos).
+
+'/

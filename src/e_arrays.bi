@@ -12,6 +12,7 @@ y operaciones de lista: PUSH/Append, POP, INSERT, Delete y Redim PRESERVE.
 #include once "e_types.bi"
 
 ' --- DECLARACIONES ANTICIPADAS OBLIGATORIAS ---
+'DEclare Sub arrayFreeData_(item As ArrayItemT Ptr)
 Declare Function arrayListNew_() As ArrayListT Ptr
 Declare Sub arrayListDelete_(al As ArrayListT Ptr)
 Declare Function arrayFind_(al As ArrayListT Ptr, nombre As String) As ArrayItemT Ptr
@@ -27,7 +28,7 @@ Declare Sub arrayDeleteAt_(arr As ArrayItemT Ptr, idx As Integer)
 
 ' 1. UTILIDADES INTERNAS DE LIBERACIÓN Y BÚSQUEDA
 ' Libera los búferes internos (numData o strData) de un ArrayItemT sin borrar su nombre
-Sub arrayFreeData_(item As ArrayItemT Ptr)
+Private Sub arrayFreeData_(item As ArrayItemT Ptr)
     If item = 0 Then Exit Sub
     Dim d1 As Integer = item->upperBound - item->lowerBound + 1
     Dim d2 As Integer = Iif(item->dims = 2, item->upperBound2 - item->lowerBound2 + 1, 1)

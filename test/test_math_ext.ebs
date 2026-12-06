@@ -1,0 +1,66 @@
+rem ============================================================================
+rem  es>BASIC v0.9.1 - Test de Estadistica, Combinatoria y Polinomios
+rem ============================================================================
+
+print "======================================================="
+print "  TEST DE ESTADISTICA, COMBINATORIA Y POLINOMIOS"
+print "======================================================="
+print
+
+rem --- 1. ESTADISTICA CON LISTAS DE ARGUMENTOS ---
+print "--- 1. Estadistica (listas literales) ---"
+print "mean(10, 20, 30)             = "; mean(10, 20, 30); " (esperado: 20)"
+print "median(5, 1, 9)              = "; median(5, 1, 9); " (esperado: 5)"
+print "median(10, 2, 8, 4)          = "; median(10, 2, 8, 4); " (esperado: 6)"
+print "stdev(2, 4, 4, 4, 5, 5, 7, 9)= "; stdev(2, 4, 4, 4, 5, 5, 7, 9); " (esperado: ~2.13809)"
+print "var(2, 4, 4, 4, 5, 5, 7, 9)  = "; var(2, 4, 4, 4, 5, 5, 7, 9); " (esperado: ~4.57143)"
+print "mode(4, 1, 2, 4, 3, 4, 2)    = "; mode(4, 1, 2, 4, 3, 4, 2); " (esperado: 4)"
+print
+
+rem --- 2. ESTADISTICA CON ARRAYS Y MAS DE 16 ELEMENTOS ---
+print "--- 2. Arrays y listas > 16 argumentos (sin limite) ---"
+dim datos(4)
+datos(0) = 12 : datos(1) = 15 : datos(2) = 12 : datos(3) = 18 : datos(4) = 23
+
+print "mean(datos())                = "; mean(datos()); " (esperado: 16)"
+print "median(datos())              = "; median(datos()); " (esperado: 15)"
+print "stdev(datos())               = "; stdev(datos()); " (esperado: ~4.63681)"
+print "var(datos())                 = "; var(datos()); " (esperado: 21.5)"
+print "mode(datos())                = "; mode(datos()); " (esperado: 12)"
+
+rem Verificacion del nuevo AST dinamico (> 16 argumentos literales)
+print "mean(1..20) [20 args]        = "; mean(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20); " (esperado: 10.5)"
+print
+
+rem --- 3. COMBINATORIA ---
+print "--- 3. Combinatoria (fact, perm, comb) ---"
+print "fact(0)                      = "; fact(0); " (esperado: 1)"
+print "fact(5)                      = "; fact(5); " (esperado: 120)"
+print "fact(10)                     = "; fact(10); " (esperado: 3628800)"
+print "fact(20)                     = "; fact(20); " (esperado: 2.4329e+18)"
+print "perm(5, 3)                   = "; perm(5, 3); " (esperado: 60)"
+print "perm(6, 0)                   = "; perm(6, 0); " (esperado: 1)"
+print "comb(5, 2)                   = "; comb(5, 2); " (esperado: 10)"
+print "comb(10, 3)                  = "; comb(10, 3); " (esperado: 120)"
+print "comb(50, 48) [simetria]      = "; comb(50, 48); " (esperado: 1225)"
+print
+
+rem --- 4. POLINOMIOS (HORNER) ---
+print "--- 4. Polinomios: polyval(x, c0, c1, ..., cn) ---"
+print "polyval(2, 3, 0, -5)         = "; polyval(2, 3, 0, -5); " (esperado: 7)"
+print "polyval(3, 2, -4, 3, -1)     = "; polyval(3, 2, -4, 3, -1); " (esperado: 26)"
+
+dim coefs(3)
+coefs(0) = 2 : coefs(1) = -4 : coefs(2) = 3 : coefs(3) = -1
+print "polyval(3, coefs())          = "; polyval(3, coefs()); " (esperado: 26)"
+print
+
+rem --- 5. CASOS BORDE Y ERRORES DE DOMINIO ---
+print "--- 5. Verificacion de errores de dominio (NaN) ---"
+print "isnan(fact(-1))              = "; isnan(fact(-1)); " (esperado: true)"
+print "isnan(comb(3, 5))            = "; isnan(comb(3, 5)); " (esperado: true)"
+print "isnan(stdev(42))             = "; isnan(stdev(42)); " (esperado: true)"
+print "isnan(var(42))               = "; isnan(var(42)); " (esperado: true)"
+print "isnan(123.45)                = "; isnan(123.45); " (esperado: false)"
+print
+print "Test finalizado."

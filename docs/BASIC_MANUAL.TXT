@@ -153,16 +153,20 @@ Asignaciones compuestas e incremento:
   Matematicas: sqr (sqrt), abs, sgn, int, floor, ceil, fix, frac, round,
                remainder, min, max, rnd, isnan, isinf, sin, cos, tan,
                asin, acos, atan (atn), atan2, sinh, cosh, tanh, log (ln),
-               log10, exp
+               log10, exp, fact, perm, comb, polyval, gcd, lcm, isprime,
+               nextprime, modpow, totient, deriv, trapz, root, gamma, lgamma,
+               erf, erfc
+  Estadistica: mean, median, stdev, var, mode, percentile, quartile, iqr,
+               linreg_m, linreg_b, linreg_r, linreg_y, normpdf, normcdf, norminv
   Arrays/Cond: ubound, lbound, find, count, sum, avg, iif(cond, verdadero, falso)
   Diccionario: dget$, dget, keyexists, dhas, dlen
   Matrices:    mxdim, mxzeros, mxones, mxid, mxrnd, mxlinspace, mxvander,
                mxcopy, mxreshape, mxequal, mxsym, mxadd, mxsub, mxscale,
-               mxprod, mxpow, mxouter, mxhadamard, mxdivel, mxpowel, mxdot,
-               mxcross, mxtrans, mxinv, mxsolve, mxdiag, mxrow, mxcol, mxlu,
-               mxqr, mxcholesky, mxjacobi, mxrows, mxcols (mxcolumns),
-               mxorder, mxrank, mxtrace, mxdet, mxnorm, mxisum, mxiprod,
-               mxmin, mxmax, mxmean, mxprint
+               mxprod, mxpow, mxouter, mxhadamard, mxdivel, mxpowel, mxdot (dot),
+               mxcross (cross), norm, dist, angle, normalize, mxtrans, mxinv,
+               mxsolve, mxdiag, mxrow, mxcol, mxlu, mxqr, mxcholesky, mxjacobi,
+               mxrows, mxcols (mxcolumns), mxorder, mxrank, mxtrace, mxdet,
+               mxnorm, mxisum, mxiprod, mxmin, mxmax, mxmean, mxprint
   Racionales:  rat(p,q), rat(x[,tol]), rmod, num, den, rinv, rabs, real
   Complejos:   complex (cmplx), rect, real, imag, cabs, carg, conj, cexp,
                clog, clog10, csqrt, csin, ccos, ctan, csinh, ccosh, ctanh,

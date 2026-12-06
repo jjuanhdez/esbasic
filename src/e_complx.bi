@@ -8,11 +8,32 @@ Módulo de soporte nativo para números complejos z = a + bi (Double + Double*i):
 - Funciones trigonométricas e hiperbólicas directas e inversas sobre C.
 '/
 
-Const CPLX_PI As Double = 3.1415926535897932
+/' Los lenguajes más influyentes en el manejo de números complejos
+'• Fortran (desde FORTRAN IV / 66): Pionero absoluto en incorporar COMPLEX como 
+'  tipo de dato nativo del lenguaje, permitiendo operar con ellos usando los 
+'  mismos símbolos (+, -, *, /, **) que con los números reales.
+'• MATLAB / GNU Octave: Popularizó la unidad imaginaria como sufijo pegado al 
+'  número (3 + 4i o 3 + 4j) y la visualización directa en consola en formato 
+'  binomial (3.0000 + 4.0000i), exactamente el estilo que usa es>BASIC.
+'• Python: Adoptó el sufijo j (3 + 4j, heredado de la ingeniería eléctrica) 
+'  junto con el constructor complex(re, im) y el módulo cmath (phase, polar, rect, exp, sqrt).
+'• Julia: Llevó los complejos al cómputo científico moderno con la constante im 
+'  (3 + 4im) y despacho múltiple para que cualquier función matemática funcione 
+'  con reales o complejos sin cambiar de nombre.
+'• C99 / C++ (<complex.h> / std::complex): Estandarizó la aritmética compleja en
+'  programación de sistemas con funciones como cabs, carg, conj, cexp, clog y 
+'  csqrt (nombres que usamos en e_complx.bi).
+'/
+
+Private Const CPLX_PI As Double = 3.1415926535897932
 
 ' --- Declaraciones anticipadas internas ---
+'Declare Function cAbs_(re As Double, im As Double) As Double
+'Declare Sub cMul_(r1 As Double, i1 As Double, r2 As Double, i2 As Double, Byref outR As Double, Byref outI As Double)
+'Declare Sub cDiv_(r1 As Double, i1 As Double, r2 As Double, i2 As Double, Byref outR As Double, Byref outI As Double)
 Declare Sub cExp_(re As Double, im As Double, Byref outR As Double, Byref outI As Double)
 Declare Sub cLog_(re As Double, im As Double, Byref outR As Double, Byref outI As Double)
+'Declare Sub cSqrt_(re As Double, im As Double, Byref outR As Double, Byref outI As Double)
 
 
 ' 1. SERIALIZACIÓN, DECODIFICACIÓN Y FORMATEO DE NÚMEROS COMPLEJOS
@@ -261,3 +282,13 @@ Sub cAtan_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Dou
     outRe = -0.5 * lnIm
     outIm = 0.5 * lnRe
 End Sub
+
+/' 
+Estándar ISO/IEC 9899 (C99) en funciones inversas (cSqrt_, cLog_, cAsin_, cAcos_, cAtan_)
+
+Nuevas funciones complejas:
+• Hiperbólicas complejas: cSinh_ (\(\sinh z = -i \Sin(iz)\)), cCosh_ (\(\cosh z = \Cos(iz)\)) y cTanh_ (\(\tanh z = \sinh z / \cosh z\)).
+• Inversas trigonométricas complejas: cAsin_, cAcos_ y cAtan_ (definidas mediante logaritmos complejos).
+• Logaritmo en Base 10: cLog10_ (\(\log_{10} z = \ln z / \ln 10\)).
+• Coordenadas polares: cPolar_ (devuelve módulo o ángulo, complementando a rect(r, phi)).
+'/

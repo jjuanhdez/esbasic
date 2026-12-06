@@ -689,6 +689,17 @@ De mayor a menor prioridad de evaluación:
 * `log10(x)`: Logaritmo decimal (base 10) para $x > 0$.
 * `exp(x)`: Función exponencial $e^x$.
 
+### Estadística, combinatoria, regresión y probabilidad
+* **Estadística descriptiva y cuantiles:** `mean(...)`, `median(...)`, `stdev(...)`, `var(...)`, `mode(...)`, `percentile(p, ...)`, `quartile(q, ...)` e `iqr(...)` (admiten tanto listas de argumentos como arrays numéricos).
+* **Combinatoria y polinomios:** `fact(n)`, `perm(n, r)`, `comb(n, r)` y `polyval(x, c0, c1, ..., cn)` (evaluación por el método de Horner).
+* **Regresión lineal simple:** `linreg_m(xs(), ys())`, `linreg_b(xs(), ys())`, `linreg_r(xs(), ys())` y `linreg_y(x_pred, xs(), ys())`.
+* **Funciones especiales y distribución normal:** `gamma(x)`, `lgamma(x)`, `erf(x)`, `erfc(x)`, `normpdf(x [, mu, sigma])`, `normcdf(x [, mu, sigma])` y `norminv(p [, mu, sigma])`.
+
+### Teoría de números y cálculo numérico
+* **Teoría de números (64-bit):** `gcd(...)`, `lcm(...)`, `isprime(n)`, `nextprime(n)`, `modpow(base, exp, mod)` y `totient(n)`.
+* **Cálculo numérico:** `deriv(@f, x [, h])` (diferencia central de 4º orden), `trapz(@f, a, b [, n])` / `trapz(xs(), ys())` y `root(@f, a, b [, tol])`.
+* **Álgebra vectorial:** `dot(u(), v())`, `norm(u())`, `dist(u(), v())`, `angle(u(), v())`, `cross(u(), v(), res())` y `normalize(u(), res())`.
+
 ### Operaciones a nivel de bits (Bitwise 64-bit)
 * `bitget(n, pos)`: Devuelve `1` si el bit `pos` (`0..63`) está activo en `n`, o `0` en caso contrario.
 * `bitset(n, pos)`: Devuelve `n` con el bit `pos` activado a `1`.
@@ -1075,7 +1086,7 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 * **Procedimental:** Subrutinas (`SUB`) y funciones (`FUNCTION`) con variables aisladas (`LOCAL`) y parámetros por valor/referencia.
 * **Basado en Registros (POO ligera):** Estructuras personalizadas (`TYPE ... END TYPE`) con instanciación escalar, arrays de estructuras y copia completa.
 * **Funcional y de Primera Clase:** Referencias a funciones (`@func`), expresiones anónimas en línea (`LAMBDA(x) -> expr`), aplicación dinámica (`CALLFUNC`) y operaciones de orden superior (`MAP`, `FILTER`, `REDUCE`), además de recursividad simple, ramificada y mutua.
-* (Hoja de ruta v0.10+: gráficos de tortuga, consultas SQLite, ...)
+* (Hoja de ruta v0.10+: manejo de errores, JSON, expresiones regulares, gráficos de tortuga, consultas SQLite, ...)
 
 ---
 

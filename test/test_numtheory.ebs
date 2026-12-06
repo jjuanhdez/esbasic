@@ -1,0 +1,39 @@
+rem ============================================================================
+rem  es>BASIC v0.9.1 - Test de Teoria de Numeros
+rem ============================================================================
+
+print "--- 1. MCD (gcd) y MCM (lcm) ---"
+print "gcd(48, 18)              = "; gcd(48, 18);          " (esperado: 6)"
+print "gcd(48, 18, 30)          = "; gcd(48, 18, 30);      " (esperado: 6)"
+print "lcm(12, 15)              = "; lcm(12, 15);          " (esperado: 60)"
+print "lcm(4, 6, 8)             = "; lcm(4, 6, 8);         " (esperado: 24)"
+
+dim nums(2)
+nums(0) = 24 : nums(1) = 36 : nums(2) = 60
+print "gcd(nums())              = "; gcd(nums());          " (esperado: 12)"
+print "lcm(nums())              = "; lcm(nums());          " (esperado: 360)"
+print
+
+print "--- 2. Primos (isprime, nextprime) ---"
+print "isprime(1)               = "; isprime(1);           " (esperado: false)"
+print "isprime(2)               = "; isprime(2);           " (esperado: true)"
+print "isprime(97)              = "; isprime(97);          " (esperado: true)"
+print "isprime(100)             = "; isprime(100);         " (esperado: false)"
+print "isprime(104729)          = "; isprime(104729);      " (esperado: true - primo 10000)"
+print "nextprime(100)           = "; nextprime(100);       " (esperado: 101)"
+print "nextprime(104729)        = "; nextprime(104729);    " (esperado: 104743)"
+print
+
+print "--- 3. Exponenciacion modular y Totiente de Euler ---"
+print "modpow(2, 10, 1000)      = "; modpow(2, 10, 1000);  " (esperado: 24)"
+print "modpow(3, 200, 13)       = "; modpow(3, 200, 13);   " (esperado: 9)"
+print "totient(1)               = "; totient(1);           " (esperado: 1)"
+print "totient(9)               = "; totient(9);           " (esperado: 6)"
+print "totient(36)              = "; totient(36);          " (esperado: 12)"
+print "totient(97)              = "; totient(97);          " (esperado: 96)"
+print
+
+print "--- 4. Errores de dominio ---"
+print "isnan(gcd(4.5, 2))       = "; isnan(gcd(4.5, 2));   " (esperado: true)"
+print "isnan(modpow(2, -1, 5))  = "; isnan(modpow(2, -1, 5)); " (esperado: true)"
+print "isnan(totient(0))        = "; isnan(totient(0));    " (esperado: true)"
