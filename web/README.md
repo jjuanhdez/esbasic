@@ -1032,7 +1032,7 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 * **Procedimental:** Subrutinas (`SUB`) y funciones (`FUNCTION`) con variables aisladas (`LOCAL`) y parámetros por valor/referencia.
 * **Basado en Registros (POO ligera):** Estructuras personalizadas (`TYPE ... END TYPE`) con instanciación escalar, arrays de estructuras y copia completa.
 * **Funcional y de Primera Clase:** Referencias a funciones (`@func`), expresiones anónimas en línea (`LAMBDA(x) -> expr`), aplicación dinámica (`CALLFUNC`) y operaciones de orden superior (`MAP`, `FILTER`, `REDUCE`), además de recursividad simple, ramificada y mutua.
-* (Hoja de ruta v0.10+: gráficos de tortuga, consultas SQLite, ...)
+* (Hoja de ruta v0.10+: gráficos de tortuga, consultas SQLite, comunicaciones de red, ...)
 
 ---
 

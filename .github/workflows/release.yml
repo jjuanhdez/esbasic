@@ -27,7 +27,7 @@ jobs:
           curl -fSL -A "Wget/1.21" "${SF_HOST}/${SF_PATH}/${SF_FILE}/download" -o fbc.tar.gz
           tar -xzf fbc.tar.gz
           sudo cp -r FreeBASIC-1.10.1-ubuntu-22.04-x86_64/* /usr/local/
-          /usr/local/bin/fbc -O 2 src/esbasic.bas -x esBASIC_linux64
+          /usr/local/bin/fbc -O 2 src/esBASIC.bas -x esBASIC_linux64
 
       - name: Install FPM and RPM tools
         run: |
