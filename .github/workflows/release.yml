@@ -117,7 +117,7 @@ jobs:
             usr
 
       - name: Upload Linux packages as workflow artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: linux-deb-rpm-packages
           path: dist/*
