@@ -15,14 +15,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install FreeBASIC and compile esBASIC (Linux x64)
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc g++ libncurses-dev libx11-dev libxext-dev libxpm-dev libxrandr-dev libxrender-dev wget
-          wget -q https://sourceforge.net
-          tar -xf FreeBASIC-1.10.1-ubuntu-22.04-x86_64.tar.xz
+          sudo apt-get install -y gcc g++ libncurses-dev libx11-dev libxext-dev libxpm-dev libxrandr-dev libxrender-dev curl
+          curl -fL -A "Mozilla/5.0" "https://sourceforge.net" -o fbc.tar.xz
+          tar -xf fbc.tar.xz
           sudo ./FreeBASIC-1.10.1-ubuntu-22.04-x86_64/install.sh -i
           fbc -O 2 src/esbasic.bas -x esBASIC_linux64
 
@@ -114,7 +114,7 @@ jobs:
             usr
 
       - name: Upload Linux packages as workflow artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: linux-deb-rpm-packages
           path: dist/*
