@@ -1,4 +1,4 @@
-﻿PackageIdentifier: JJuanHdez.esBASIC
+PackageIdentifier: JJuanHdez.esBASIC
 PackageVersion: 0.9.1
 Platform:
   - Windows.Desktop
@@ -21,7 +21,7 @@ Installers:
     InstallerUrl: https://github.com/jjuanhdez/esbasic/releases/download/v0.9.1/esBASIC_v0.9.1_WinARM64.zip
     InstallerSha256: 70E3AE067C7E3F020580F54D7ECADF0667CD377EB0021CEEEE66B53EDDA43B2E
     NestedInstallerFiles:
-      - RelativeFilePath: esBASIC_v0.9.1_WinARM64\esBASIC_WinARM64.exe
+      - RelativeFilePath: esBASIC_v0.9.1_WinARM64/esBASIC_WinARM64.exe
         PortableCommandAlias: esbasic
 ManifestType: installer
 ManifestVersion: 1.6.0
