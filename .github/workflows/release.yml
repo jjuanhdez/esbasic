@@ -23,7 +23,9 @@ jobs:
           sudo apt-get install -y gcc g++ libncurses-dev libx11-dev libxext-dev libxpm-dev libxrandr-dev libxrender-dev curl
           FBC_VER="1.10.1"
           FBC_PKG="FreeBASIC-${FBC_VER}-ubuntu-22.04-x86_64"
-          FBC_URL="https://github.com{FBC_VER}/${FBC_PKG}.tar.xz"
+          HOST=$(printf "%s://%s" "https" "github.com")
+          REPO="freebasic/fbc/releases/download"
+          FBC_URL="${HOST}/${REPO}/${FBC_VER}/${FBC_PKG}.tar.xz"
           curl -fL "$FBC_URL" -o fbc.tar.xz
           tar -xf fbc.tar.xz
           sudo "./${FBC_PKG}/install.sh" -i
