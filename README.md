@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="github.com/jjuanhdez/esbasic/commits/main"><img src="https://img.shields.io/github/last-commit/jjuanhdez/esbasic?label=last%20commit&color=0969da&style=flat" alt="Último commit" ></a>&nbsp;<a href="https://github.com/jjuanhdez/esbasic"><img src="https://img.shields.io/github/languages/code-size/jjuanhdez/esbasic?label=code%20size&color=0969da&style=flat" alt="Tamaño" ></a>&nbsp;<a href="github.com/jjuanhdez/esbasic/stargazers"><img src="https://img.shields.io/github/stars/jjuanhdez/esbasic?style=social" alt="Estrellas" ></a>&nbsp;<a href="github.com/jjuanhdez/esbasic/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jjuanhdez/esbasic/ci.yml?branch=main&label=build%20%26%20tests&style=flat" alt="Estrellas" ></a>
+  <a href="https://github.com/jjuanhdez/esbasic/commits/main"><img src="https://img.shields.io/github/last-commit/jjuanhdez/esbasic?label=last%20commit&color=0969da&style=flat" alt="Último commit" ></a>&nbsp;<a href="https://github.com/jjuanhdez/esbasic"><img src="https://img.shields.io/github/languages/code-size/jjuanhdez/esbasic?label=code%20size&color=0969da&style=flat" alt="Tamaño" ></a>&nbsp;<a href="github.com/jjuanhdez/esbasic/stargazers"><img src="https://img.shields.io/github/stars/jjuanhdez/esbasic?style=social" alt="Estrellas" ></a>&nbsp;<a href="github.com/jjuanhdez/esbasic/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jjuanhdez/esbasic/ci.yml?branch=main&label=build%20%26%20tests&style=flat" alt="Estrellas" ></a>
 </p>
 
 # es>BASIC - Educative & Scientific BASIC
@@ -563,10 +563,10 @@ Amplía las listas dinámicas 1D con inserción y extracción por el inicio, fil
 * `count(array, valor)`: Devuelve el número de veces que aparece `valor` en `array` (1D o 2D).
 
 ```basic
-dim cola\$() = {"B", "C"}
-unshift cola\$(), "A"
-push cola\$(), "D"
-shift cola\((), primero\)     ' primero\( = "A", cola\) = {"B", "C", "D"}
+dim cola$() = {"B", "C"}
+unshift cola$(), "A"
+push cola$(), "D"
+shift cola((), primero)     ' primero( = "A", cola) = {"B", "C", "D"}
 
 dim datos() = {10, 20, 10, 30, 10}
 unique datos(), unicos()    ' {10, 20, 30}
@@ -583,7 +583,7 @@ Permite manipular enteros de 64 bits (`LongInt`) a nivel de bit mediante operado
 flags = 0
 flags = bitset(flags, 0)
 flags = bitset(flags, 3)
-print "Bits activos: "; popcount(flags); " | Binario: "; bin\$(flags, 8)
+print "Bits activos: "; popcount(flags); " | Binario: "; bin$(flags, 8)
 print "Desplazado (1 << 4): "; (1 << 4)
 ```
 
@@ -754,8 +754,8 @@ Todas las funciones matriciales operan sobre arrays numéricos 2D (y vectores 1D
 ```basic
 print "Argumentos recibidos: "; argc
 if argc >= 1 then
-    print "Primer argumento: "; argv\$(1)
-    print "Linea completa: "; command\$
+    print "Primer argumento: "; argv$(1)
+    print "Linea completa: "; command$
 end if
 ```
 
@@ -782,16 +782,22 @@ factor      ::= number
 			  | string
 			  | boolean
               | constant
-              | identifier [ "(" [ expression { "," expression } ] ")" ]
-              | "-" factor
+			  | "@" identifier
+			  | "lambda" "(" [ identifier { "," identifier } ] ")" "->" expression
+			  | identifier [ "(" [ expression { "," expression } ] ")" ] [ "." identifier ]
+			  | ("-" | "+" | "bnot") factor
               | "(" expression ")"
 
 power       ::= factor [ ("^" | "**") power ]
 term        ::= power { ("*" | "/") power }
 divmodexpr  ::= term { ("\" | "div" | "mod" | "%") term }
 sumexpr     ::= divmodexpr { ("+" | "-" | "&") divmodexpr }
+shiftexpr   ::= sumexpr { ("shl" | "shr") sumexpr }
 compexpr    ::= sumexpr { ("=" | "<" | ">" | "<=" | ">=" | "<>") sumexpr }
 notexpr     ::= "not" notexpr | compexpr
+bitandexpr  ::= notexpr { "band" notexpr }
+bitxorexpr  ::= bitandexpr { "bxor" bitandexpr }
+bitorexpr   ::= bitxorexpr { "bor" bitxorexpr }
 andexpr     ::= notexpr { "and" notexpr }
 xorexpr     ::= andexpr { "xor" andexpr }
 expression  ::= andexpr { "or" andexpr }
@@ -801,9 +807,10 @@ print_list  ::= print_item { (";" | ",") [print_item] }
 
 init_list   ::= "{" [ expression { "," expression } ] "}"
 dim_range   ::= [ expression "to" ] expression
-dim_decl    ::= identifier "(" [ dim_range [ "," dim_range ] ] ")" [ "=" init_list ]
-lvalue      ::= identifier [ "(" expression [ "," expression ] ")" ]
-comp_op     ::= "+=" | "-=" | "*=" | "/=" | "\=" | "^=" | "&="
+dim_decl    ::= identifier "(" [ dim_range [ "," dim_range ] ] ")" [ "=" init_list ] [ "as" type_name ]
+type_name   ::= "double" | "string" | "complex" | "rational" | identifier
+lvalue      ::= identifier [ "(" expression [ "," expression ] ")" ] [ "." identifier ]
+comp_op     ::= "+=" | "-=" | "*=" | "/=" | "=" | "^=" | "&="
 
 inline_seq  ::= statement { ":" statement }
 
@@ -811,7 +818,19 @@ case_item   ::= "is" ("=" | "<" | ">" | "<=" | ">=" | "<>") expression
               | expression "to" expression
               | expression
 			  
+param_decl  ::= [ "byval" | "byref" ] identifier [ "(" ")" ] [ "as" type_name ]
+param_list  ::= param_decl { "," param_decl }
+
 statement   ::= ( "import" ) string
+
+              | "type" identifier
+			  | "end" "type"
+			  | "sub" identifier [ "(" [ param_list ] ")" ]
+			  | "end" "sub"
+			  | "function" identifier [ "(" [ param_list ] ")" ] [ "as" type_name ]
+			  | "end" "function"
+			  | "local" identifier { "," identifier }
+			  | "exit" ( "for" | "while" | "do" | "sub" | "function" )
 
               | "print" [ "using" expression (";" | ",") ] [ print_list ]
 			  | "mat" "print" identifier [ "(" ")" ] [ ("," | ";") expression ]
@@ -826,18 +845,29 @@ statement   ::= ( "import" ) string
 			  | "redim" [ "preserve" ] identifier "(" expression [ "," expression ] ")"
               | "erase" identifier { "," identifier }
               | "swap" lvalue "," lvalue
-			  | "split" expression "," expression "," identifier [ "(" ")" ]
+			  | "split" identifier [ "(" ")" ] "," expression "," expression
 			  
-			  | ("push" | "append") identifier "," expression
-			  | "pop" identifier [ "," identifier ]
-			  | "insert" identifier "," expression "," expression
-			  | "delete" identifier "," expression
-			  | "sort" identifier [ "(" ")" ] [ "," expression "," expression [ "," expression ] ]
+			  | ("push" | "append" | "unshift") identifier [ "(" ")" ] "," expression
+			  | ("pop" | "shift") identifier [ "(" ")" ] [ "," lvalue ]
+			  | "insert" identifier [ "(" ")" ] "," expression "," expression
+			  | "delete" identifier [ "(" ")" ] "," expression
+			  | "sort" identifier [ "(" ")" ] [ "," expression ]
 			  | "reverse" identifier [ "(" ")" ]
-
+			  | "unique" identifier [ "(" ")" ] "," identifier [ "(" ")" ]
+			  
+			  | "map" identifier [ "(" ")" ] "," expression "," identifier [ "(" ")" ]
+			  | "filter" identifier [ "(" ")" ] "," expression "," identifier [ "(" ")" ]
+			  | "reduce" identifier [ "(" ")" ] "," expression "," expression "," lvalue
+			  | "dict" identifier
+			  | "dset" identifier "," expression "," expression
+			  | ("ddel" | "keyremove") identifier "," expression
+			  | "dclear" identifier
+			  | ("dkeys" | "dvals" | "dvals$") identifier "," identifier [ "(" ")" ]
+			  | "dmerge" identifier "," identifier
+			  
               | "goto" ( identifier | number )
               | "gosub" ( identifier | number )
-              | "return"
+              | "return" [ expression ]
 
               | "if" expression "then" ( identifier | number | inline_seq ) [ "else" inline_seq ]
               | "if" expression "then"
@@ -863,13 +893,12 @@ statement   ::= ( "import" ) string
               | "color" expression [ "," expression ]
 			  
 			  | "break" [ expression ]
-			  
 			  | ("continue" | "cycle") [ expression ]
 			  
 			  | "data" expression { "," expression }
               | "read" lvalue { "," lvalue }
-
               | "restore" [ identifier | number ]
+			  
               | ("left$" | "right$") "(" identifier "," expression ")" "=" expression
               | "mid$" "(" identifier "," expression [ "," expression ] ")" "=" expression
 
@@ -877,8 +906,8 @@ statement   ::= ( "import" ) string
               | "clear"
               | "inverse"
               | "normal"
-			  | "alert" expression
 			  | "nop"
+			  | "alert" [ expression ]
 			  
               | ( "locate" | "at" ) ( expression "," expression | "(" expression "," expression ")" )
               | ( "beep" | "bell" )
@@ -886,11 +915,13 @@ statement   ::= ( "import" ) string
 			  | "playsound" expression [ "," expression ]
 			  
               | "open" expression "for" ("input" | "output" | "append" | "binary") "as" ["#"] expression
-              | "close" [ ["#"] expression { "," ["#"] expression } ]
-              | "seek" ["#"] expression "," expression
-              | "kill" expression
-              | "name" expression "as" expression
-              | "line" "input" [ ["#"] expression "," ] identifier
+			  | "close" [ ["#"] expression { "," ["#"] expression } ]
+			  | "put" ["#"] expression "," [ expression ] "," ( expression | identifier "(" ")" )
+			  | "get" ["#"] expression "," [ expression ] "," ( lvalue | identifier "(" ")" )
+			  | "seek" ["#"] expression "," expression
+			  | "kill" expression
+			  | "name" expression "as" expression
+			  | "line" "input" [ ["#"] expression "," ] identifier
 
 			  | ("sleep" | "wait" | "pause") [ expression ]
               | "stop"
@@ -1049,7 +1080,7 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 ---
 
 ### Estructura modular
-* `src/`: Núcleo del lenguaje en FreeBASIC (`esbasic.bas`, analizadores léxico y sintáctico, evaluador y módulos de tipos, arrays, cadenas, matemáticas, diccionarios, complejos, matrices, racionales y ficheros).
+* `src/`: Núcleo del lenguaje en FreeBASIC (`esbasic.bas`, analizadores léxico y sintáctico, evaluador y módulos de tipos, arrays, cadenas, matemáticas, diccionarios, complejos, matrices, racionales y ficheros, `binder.bi`(empaquetador de ejecutables autónomos--bind`).
 * `docs/`: Manual de referencia en texto plano (`BASIC_MANUAL.TXT`) y documentación completa (`MANUAL_COMPLETO.md`).
 * `test/`: Batería automatizada de pruebas de regresión (`super_test_matrix.ebs`, `super_test_files.ebs`, etc.).
 * `win/`: Recurso de icono nativo para Windows (`icon.ico`, `icon.rc`).
@@ -1060,6 +1091,7 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 * `m64k_ppc/`: Documentación AmigaGuide, iconos `.info` e instaladores para AmigaOS 3.x y MorphOS (`esBASIC.guide`, `Install_MorphOS`, `Uninstall_MorphOS`, `favicon.png`).
 * `riscos/` y `riscv64/`: Scripts de construcción cruzada e instalación para RISC OS y Linux RISC-V 64-bit (`install_riscos.sh`, `install_riscv64.sh`).
 * `web/`: Puente de entrada C estándar (`wasm_entry.c`) para la compilación hacia WebAssembly (`esbasic.js` + `esbasic.wasm`).
+* `winget/`: Manifiestos YAML y script PowerShell (`gen_winget.ps1`) para publicación en el catálogo oficial de Windows Package Manager (WinGet).`
 
 ---
 
@@ -1067,7 +1099,7 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 
 * **Windows (x64 / x86 / ARM64):** Descomprime `esBASIC_v0.9.1_Win64.zip` (`Win32.zip` o `WinARM64.zip`) y ejecuta `esBASIC64.exe programa.ebs`. Soporta `--batch`.
 * **macOS (Intel y Apple Silicon):** Descomprime `esBASIC_v0.9.1_macOS_Universal.tar.gz` y ejecuta `./esBASIC programa.ebs` (si Gatekeeper lo bloquea, ejecuta `xattr -d com.apple.quarantine esBASIC`).
-* **Linux (64-bit):** Descomprime `esBASIC_v0.9.1_linux64.tar.gz` y ejecuta `./install.sh` (o `./esBASIC_linux64 programa.ebs`).
+* **Linux (64-bit):** Instala el paquete nativo de tu distribución (`sudo apt install ./esbasic_0.9.1_amd64.deb` en Debian/Ubuntu o `sudo dnf install ./esbasic-0.9.1-1.x86_64.rpm` en Fedora/RHEL/openSUSE), o bien descomprime `esBASIC_v0.9.1_linux64.tar.gz` y ejecuta `./install.sh` (o `./esBASIC_linux64 programa.ebs`).
 * **Linux RISC-V (64-bit):** Descomprime `esBASIC_v0.9.1_riscv64.tar.gz` en sistemas `riscv64` y ejecuta `./install.sh`.
 * **FreeBSD (64-bit):** Descomprime `esBASIC_v0.9.1_freebsd64.tar.gz` y ejecuta `./install.sh` para instalarlo globalmente.
 * **Haiku OS (64-bit):** Haz doble clic sobre `esBASIC_v0.9.1_haiku64.hpkg` (o ejecuta `pkgman install esBASIC_v0.9.1_haiku64.hpkg`) y lanza `esBASIC` en Terminal.
@@ -1089,7 +1121,8 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
   ```bash
   esBASIC --bind programa.ebs [ejecutable_salida]
   ```
-  
+  El ejecutable resultante incrusta el intérprete y resuelve recursivamente todos los módulos enlazados mediante IMPORT, permitiendo distribuir la aplicación como un único archivo binario autónomo en Windows, Linux, macOS, FreeBSD, Haiku OS o MS-DOS.
+
 ---
 
 ## Licencia

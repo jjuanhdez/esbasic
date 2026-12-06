@@ -39,9 +39,11 @@ Web oficial: https://aquiesta.org/esbasic
    protect esBASIC +e
 
 @{b}Uso desde Shell / CLI:@{ub}
-   esBASIC [--batch | -b] ruta/script.ebs
+   esBASIC [--batch | -b] ruta/script.ebs [arg1 arg2 ...]
+   esBASIC --bind ruta/script.ebs [ejecutable_salida]
 
 - @{b}--batch / -b:@{ub} Modo desatendido sin banner inicial ni pausas de teclado (ideal para ejecutar baterías de pruebas o redireccionar salida).
+- @{b}--bind:@{ub} Empaqueta el script y todos sus módulos IMPORT dentro de un único ejecutable independiente para AmigaOS / MorphOS sin dependencias externas.
 - @{b}Pila recomendada:@{ub} Si ejecutas scripts con recursividad profunda o expresiones muy anidadas en AmigaOS 3.x, ejecuta @{b}STACK 32768@{ub} antes de lanzar esBASIC.
 
 @{" Volver al Índice " link "Main"}
@@ -184,7 +186,7 @@ Motor nativo de álgebra lineal sobre arrays 2D y vectores 1D:
   freefile, open ... for input|output|append|binary as #n, close, print #, input #, line input #, put #, get #, seek #n, pos, tell(n), loc(n), seek(n), eof(n), lof(n), fileexists, name ... as ..., kill
 
 - @{b}Consola y sistema:@{ub}
-  print, mat print, input, cls, clear, color, locate, inverse, normal, alert, beep, sound, playsound, sleep, wait, pause, nop, iif, date$, time$, timer, inkey$
+  print, mat print, input, cls, clear, color, locate, inverse, normal, alert, beep, sound, playsound, sleep, wait, pause, nop, iif, date$, time$, timer, inkey$, argc, argv$(), command$()
 
 @{" Volver al Índice " link "Main"}
 @endnode

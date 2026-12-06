@@ -4,7 +4,7 @@ Uploader:     J.Juan Hdez.
 Type:         dev/basic
 Version:      0.9.1
 Architecture: m68k-amigaos; ppc-morphos
-URL:          https://www.aquiesta.org/esbasic/
+URL:          https://aquiesta.org
 Distribution: Aminet
 
 es>BASIC (Educative & Scientific BASIC) is a lightweight, fast
@@ -23,10 +23,13 @@ Key Features:
 - Native Complex Numbers arithmetic and transcendental functions
 - Native 64-bit Rational Numbers (exact fraction arithmetic without
   precision loss, plus continued fraction approximation)
-- Dynamic 1D/2D arrays, lists (PUSH/POP/SORT/SPLIT), dictionaries (DICT)
-  and user-defined TYPE records
-- Structured programming (SUB/FUNCTION with LOCAL scope, SELECT CASE,
-  DO/LOOP) plus classic GOTO/GOSUB and DATA/READ/RESTORE
+- Dynamic 1D/2D arrays, lists (PUSH/POP/UNSHIFT/SHIFT/SORT/SPLIT),
+  dictionaries (DICT) and user-defined TYPE records
+- Structured and functional programming (SUB/FUNCTION with LOCAL scope,
+  SELECT CASE, DO/LOOP, @func, LAMBDA, MAP, FILTER, REDUCE) plus classic
+  GOTO/GOSUB and DATA/READ/RESTORE
+- Standalone executable bundler (--bind) with recursive IMPORT resolution
+  and normalized CLI argument functions (argc, argv$(), command$)
 - Clean console interface with 16-color ANSI support
 - Lightweight footprint suitable for classic and modern hardware
 - Also available as WebAssembly (WASM) to run directly in web browsers
@@ -44,7 +47,8 @@ Supported Platforms:
 - WebAssembly (WASM)
 
 Usage:
-  esBASIC [--batch] <script.ebs>
+  esBASIC [--batch] <script.ebs> [arg1 arg2 ...]
+  esBASIC --bind <script.ebs> [output_exe]
   where <script.ebs> is the path to a BASIC script to execute.
 
 Installation:
@@ -54,6 +58,9 @@ Installation:
   On MorphOS, you can also run the included Install_MorphOS script.
 
 History:
+  0.9.1 - Added standalone executable bundler (--bind) with recursive IMPORT
+          resolution, CLI argument functions (argc, argv$(), command$), and
+          native Linux .deb / .rpm packaging.
   0.9.0 - Added first-class functions (@func, LAMBDA, CALLFUNC, MAP, FILTER,
           REDUCE), 1D/2D complex & rational arrays (AS COMPLEX / AS RATIONAL),
           64-bit bitwise operators and functions (SHL/<<, SHR/>>, BAND, BOR,
@@ -84,4 +91,3 @@ History:
           IDE and Web Audio API sound synthesis (BEEP / SOUND).
   0.7   - Added key-value dictionaries (DICT, DSET, DGET$, KEYEXISTS, DKEYS)
           and multi-channel sequential/binary file I/O (#1..#32).
-		  

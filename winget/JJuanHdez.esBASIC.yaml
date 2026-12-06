@@ -1,6 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms
-
-PackageIdentifier: JJuanHdez.esBASIC
+﻿PackageIdentifier: JJuanHdez.esBASIC
 PackageVersion: 0.9.1
 DefaultLocale: en-US
 ManifestType: version

@@ -1,14 +1,14 @@
-PackageIdentifier: JJuanHdez.esBASIC
+﻿PackageIdentifier: JJuanHdez.esBASIC
 PackageVersion: 0.9.1
 PackageLocale: en-US
 Publisher: JJuanHdez
-PublisherUrl: https://github.com
-PublisherSupportUrl: https://github.com
+PublisherUrl: https://github.com/jjuanhdez
+PublisherSupportUrl: https://github.com/jjuanhdez/esbasic/issues
 Author: JJuanHdez
 PackageName: es>BASIC
-PackageUrl: https://github.com
+PackageUrl: https://github.com/jjuanhdez/esbasic
 License: MIT
-LicenseUrl: https://github.com
+LicenseUrl: https://github.com/jjuanhdez/esbasic/blob/main/LICENSE
 Copyright: Copyright (c) 2026 JJuanHdez
 ShortDescription: Modern, cross-platform Educative & Scientific BASIC interpreter
 Description: >-
@@ -26,6 +26,6 @@ Tags:
   - math
   - programming-language
   - cli
-ReleaseNotesUrl: https://github.com
+ReleaseNotesUrl: https://github.com/jjuanhdez/esbasic/releases/tag/v0.9.1
 ManifestType: defaultLocale
 ManifestVersion: 1.6.0
