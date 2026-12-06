@@ -20,15 +20,12 @@ jobs:
       - name: Install FreeBASIC and compile esBASIC (Linux x64)
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc g++ libncurses-dev libx11-dev libxext-dev libxpm-dev libxrandr-dev libxrender-dev curl
-          FBC_VER="1.10.1"
-          FBC_PKG="FreeBASIC-${FBC_VER}-ubuntu-22.04-x86_64"
-          HOST=$(printf "%s://%s" "https" "github.com")
-          REPO="freebasic/fbc/releases/download"
-          FBC_URL="${HOST}/${REPO}/${FBC_VER}/${FBC_PKG}.tar.xz"
+          sudo apt-get install -y gcc g++ libncurses-dev libx11-dev libxext-dev libxpm-dev libxrandr-dev libxrender-dev curl jq
+          API_URL=$(printf "%s://api.%s/repos/freebasic/fbc/releases/tags/1.10.1" "https" "github.com")
+          FBC_URL=$(curl -s "$API_URL" | jq -r '.assets[] | select(.name | endswith("linux-x86_64.tar.xz")) | .browser_download_url')
           curl -fL "$FBC_URL" -o fbc.tar.xz
           tar -xf fbc.tar.xz
-          sudo "./${FBC_PKG}/install.sh" -i
+          sudo ./FreeBASIC-1.10.1-linux-x86_64/install.sh -i
           fbc -O 2 src/esbasic.bas -x esBASIC_linux64
 
       - name: Install FPM and RPM tools
