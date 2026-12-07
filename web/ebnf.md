@@ -1,6 +1,6 @@
-# Gramática Formal de es>BASIC v0.9.1 (EBNF)
+# Gramática Formal de es>BASIC v0.9.2 (EBNF)
 
-Esta especificación describe la sintaxis completa del lenguaje **es>BASIC v0.9.1** en notación **EBNF** (*Extended Backus-Naur Form*). El lenguaje no distingue entre mayúsculas y minúsculas en palabras clave e identificadores (`case-insensitive`).
+Esta especificación describe la sintaxis completa del lenguaje **es>BASIC v0.9.2** en notación **EBNF** (*Extended Backus-Naur Form*). El lenguaje no distingue entre mayúsculas y minúsculas en palabras clave e identificadores (`case-insensitive`).
 
 ## Convenciones de Notación
 * `"..."` : Símbolo terminal literal o palabra clave.
@@ -219,7 +219,10 @@ collection_stmt ::= "swap" lvalue "," lvalue
 system_stmt     ::= "import" string_literal
                   | "beep" | "bell" | "alert"
                   | "sound" expression "," expression
-                  | "playsound" expression
+                  | "play" expression [ "," expression ]
+                  | "playsound" expression [ "," expression ]
+                  | "shell" expression
+                  | "environ" expression
                   | ( "sleep" | "wait" | "pause" ) [ expression ]
                   | "nop"
                   | "end" | "stop" | "system" [ expression ] ;

@@ -204,15 +204,15 @@ Private Function isReservedWord(w As String) As Boolean
         "let", "dim", "redim", "preserve", "erase", "swap", "inc", "dec", _
         "break", "continue", "cycle", "select", "case", "is", "endselect", "endsel", _
         "push", "append", "pop", "insert", "delete", "sort", "reverse", _
-        "unshift", "shift", "unique", "split", _
+        "unshift", "shift", "unique", "split", "mat", "mxprint", _
         "dict", "dset", "ddel", "keyremove", "dclear", "dkeys", "dvals", "dvals$", "dmerge", _
-        "mat", "mxprint", _
         "open", "close", "put", "get", "seek", "kill", "name", "as", "binary", "output", "append", "random", _
         "cls", "clear", "color", "colour", "locate", "at", "inverse", "normal", _
-        "beep", "bell", "alert", "sound", "playsound", "sleep", "wait", "pause", "nop", "stop", "system", _
+        "beep", "bell", "alert", "sound", "play", "playsound", _
+        "sleep", "wait", "pause", "nop", "stop", "system", "shell", "environ", _
         "data", "read", "restore", "type", "endtype", "exit", "import", _
         "sub", "endsub", "function", "endfunction", "local", "call", "byval", "byref", _
-        "shl", "shr", "band", "bor", "bxor", "bnot", "lambda", "map", "filter" 
+        "shl", "shr", "band", "bor", "bxor", "bnot", "lambda", "map", "filter"
         ' "label", "playwave" 
         Return True
     Case Else
@@ -706,16 +706,21 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         End If
         If isFn Andalso matchWord(p, "as") Then p->posic += 1
         
+        If isFn Andalso matchWord(p, "as") Then p->posic += 1
+        
         Dim bodySl As StmtListT Ptr = Callocate(Sizeof(StmtListT))
         bodySl->cnt = 0
         Dim savedGlobalLbls As MapT Ptr = g_lbls
         g_lbls = g_procs(pIdx).localLbls
+        Dim prevScope As Integer = p->inProcScope
+        p->inProcScope = 1
         
         Do
             While match(p, TK_LINE) Or match(p, TK_COLON): Wend
             Dim bt As TokenT Ptr = getToken(p, 0)
             If bt->typ = TK_EOF Then
                 Print "Unterminated "; Ucase(word); ": "; origPName
+                p->inProcScope = prevScope
                 g_lbls = savedGlobalLbls
                 freeStmtList_(bodySl)
                 Return 0
@@ -732,9 +737,12 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             End If
             
             If bt->typ = TK_LABEL Then
-                Dim lName As String = Trim(bt->txt)
-                If Right(lName, 1) = ":" Then lName = Left(lName, Len(lName) - 1)
-                mapPut_(g_lbls, lName, Trim(Str(bodySl->cnt)))
+                Print "Syntax error: Labels are not allowed inside "; Ucase(word); " ("; origPName; ")"
+                g_parseError += 1
+                p->posic += 1
+            Elseif bt->typ = TK_NUMBER Then
+                Print "Syntax error: Line numbers are not allowed inside "; Ucase(word); " ("; origPName; ")"
+                g_parseError += 1
                 p->posic += 1
             Else
                 Dim subStmt As Any Ptr = parseSingleStmt(p)
@@ -749,6 +757,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             End If
         Loop
         
+        p->inProcScope = prevScope
         g_lbls = savedGlobalLbls
         resolveBlocks_(bodySl, g_procs(pIdx).localLbls)
         g_procs(pIdx).bodyStmts = bodySl
@@ -1048,24 +1057,33 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         ' ------------------------------------------------------------------------
         ' C) Control de flujo (IF, SELECT CASE, FOR, WHILE, DO, GOTO, GOSUB, EXIT)
         ' ------------------------------------------------------------------------
-    Elseif word = "goto" Then
+    Elseif word = "goto" Or word = "gosub" Then
+        If p->inProcScope <> 0 Then
+            Print "Syntax error: "; Ucase(word); " is not allowed inside SUB or FUNCTION"
+            g_parseError += 1
+            p->posic += 1
+            If getToken(p, 0)->typ = TK_WORD Or getToken(p, 0)->typ = TK_NUMBER Then p->posic += 1
+            Return 0
+        End If
+        Dim isGosub As Boolean = (word = "gosub")
         p->posic += 1
         Dim lt As TokenT Ptr = getToken(p, 0)
-        If lt->typ <> TK_WORD And lt->typ <> TK_NUMBER Then Print "Expected label or line number after GOTO": Return 0
-        Dim stmt As GotoStmt Ptr = Callocate(Sizeof(GotoStmt))
-        stmt->bbase.typ = 3
-        stmt->label = Trim(lt->txt)
-        p->posic += 1
-        Return stmt
-    Elseif word = "gosub" Then
-        p->posic += 1
-        Dim lt As TokenT Ptr = getToken(p, 0)
-        If lt->typ <> TK_WORD And lt->typ <> TK_NUMBER Then Print "Expected label or line number after GOSUB": Return 0
-        Dim stmt As GosubStmt Ptr = Callocate(Sizeof(GosubStmt))
-        stmt->bbase.typ = 6
-        stmt->label = Trim(lt->txt)
-        p->posic += 1
-        Return stmt
+        If lt->typ <> TK_WORD And lt->typ <> TK_NUMBER Then
+            Print "Expected label or line number after "; Ucase(word): Return 0
+        End If
+        If isGosub Then
+            Dim stmt As GosubStmt Ptr = Callocate(Sizeof(GosubStmt))
+            stmt->bbase.typ = 6
+            stmt->label = Trim(lt->txt)
+            p->posic += 1
+            Return stmt
+        Else
+            Dim stmt As GotoStmt Ptr = Callocate(Sizeof(GotoStmt))
+            stmt->bbase.typ = 3
+            stmt->label = Trim(lt->txt)
+            p->posic += 1
+            Return stmt
+        End If
     Elseif word = "return" Then
         p->posic += 1
         Dim stmt As ReturnStmt Ptr = Callocate(Sizeof(ReturnStmt))
@@ -1604,6 +1622,18 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         Dim nt As TokenT Ptr = getToken(p, 0)
         If nt->typ <> TK_LINE Andalso nt->typ <> TK_COLON Andalso nt->typ <> TK_EOF Then stmt->expr = expression(p)
         Return stmt
+    Elseif word = "shell" Then
+        p->posic += 1
+        Dim stmt As ListOpStmt Ptr = Callocate(Sizeof(ListOpStmt))
+        stmt->bbase.typ = 65
+        stmt->arg1Expr = expression(p)
+        Return stmt
+    Elseif word = "environ" Then
+        p->posic += 1
+        Dim stmt As ListOpStmt Ptr = Callocate(Sizeof(ListOpStmt))
+        stmt->bbase.typ = 66
+        stmt->arg1Expr = expression(p)
+        Return stmt
     Elseif word = "locate" Or word = "at" Or word = "color" Or word = "colour" Or word = "sound" Or word = "playsound" Then
         p->posic += 1
         Dim stmt As ListOpStmt Ptr = Callocate(Sizeof(ListOpStmt))
@@ -1625,6 +1655,13 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             stmt->arg1Expr = expression(p)
             If match(p, TK_COMMA) Then stmt->arg2Expr = expression(p)
         End Select
+        Return stmt
+    Elseif word = "play" Then
+        p->posic += 1
+        Dim stmt As ListOpStmt Ptr = Callocate(Sizeof(ListOpStmt))
+        stmt->bbase.typ = 64
+        stmt->arg1Expr = expression(p)
+        If match(p, TK_COMMA) Then stmt->arg2Expr = expression(p)
         Return stmt
         
         ' E) Mutación directa de subcadenas: LEFT$(a, n) = ... / MID$ / RIGHT$

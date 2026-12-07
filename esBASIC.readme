@@ -2,7 +2,7 @@ Short:        Educative & Scientific BASIC interpreter
 Author:       J.Juan Hdez.
 Uploader:     J.Juan Hdez.
 Type:         dev/basic
-Version:      0.9.1
+Version:      0.9.2
 Architecture: m68k-amigaos; ppc-morphos
 URL:          https://aquiesta.org
 Distribution: Aminet
@@ -58,6 +58,11 @@ Installation:
   On MorphOS, you can also run the included Install_MorphOS script.
 
 History:
+  0.9.2 - Added MML music synthesizer (PLAY) with background playback (MB /
+          "async") and Web Audio API support, OS command execution and stdout
+          capture (SHELL, EXEC$), environment variable access (ENVIRON,
+          ENVIRON$), and compile-time scope locking forbidding GOTO/GOSUB,
+          labels and line numbers inside SUB and FUNCTION.
   0.9.1 - Added standalone executable bundler (--bind) with recursive IMPORT
           resolution, CLI argument functions (argc, argv$(), command$), native
           Linux .deb/.rpm packaging, and a full scientific & statistical suite:

@@ -77,7 +77,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (logContainer) {
-    fetch("changelog.log?v=0.8.3")
+    fetch("changelog.log?v=0.9.2")
       .then((response) => {
         if (!response.ok) throw new Error("HTTP " + response.status);
         return response.text();

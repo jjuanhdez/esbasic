@@ -1,5 +1,5 @@
 ================================================================================
-                    es>BASIC v0.9.1 - MANUAL DE REFERENCIA
+                    es>BASIC v0.9.2 - MANUAL DE REFERENCIA
                         Educative & Scientific BASIC 
 ================================================================================
 
@@ -79,10 +79,13 @@ Asignaciones compuestas e incremento:
   INVERSE / NORMAL              Activa o desactiva video inverso
   BEEP / BELL                   Pitido del sistema
   SOUND freq_hz, dur_ms         Emite un tono por frecuencia y duracion
-  PLAYSOUND archivo$ [,"async"] Reproduce audio WAV/MP3 (no disponible en WASM)
+  PLAY mml$ [, "async"]         Sintetizador MML (notas A-G, O0-O6, T, L, P/R, MB)
+  PLAYSOUND archivo$ [, modo$]  Reproduce WAV/MP3 ("sync"|"async"|"loop") en Win/Linux/macOS/BSD
   ALERT mensaje$                Muestra cuadro destacado y espera tecla
   SLEEP [ms] / WAIT / PAUSE     Pausa en milisegundos o espera tecla
   NOP                           No operacion
+  SHELL comando$                Ejecuta comando del sistema operativo
+  ENVIRON "CLAVE=VALOR"         Define o modifica variable de entorno
 
 5. CONTROL DE FLUJO Y SUBRUTINAS
 --------------------------------------------------------------------------------
@@ -94,8 +97,8 @@ Asignaciones compuestas e incremento:
   DO [WHILE|UNTIL cond] ... LOOP [WHILE|UNTIL cond]
   BREAK [n]                     Sale de 1 o n bucles anidados
   CONTINUE [n] / CYCLE [n]      Salta a la siguiente iteracion
-  GOTO etiqueta|linea           Salto incondicional
-  GOSUB etiqueta|linea / RETURN Llamada y retorno de subrutina clasica
+  GOTO etiqueta|linea           Salto incondicional (solo ambito global)
+  GOSUB etiqueta|linea / RETURN Llamada y retorno de subrutina (solo ambito global)
   SUB nombre(params) ... [LOCAL v1, ...] ... [EXIT SUB] ... END SUB
   FUNCTION nombre(params) ... [LOCAL v1, ...] ... [EXIT FUNCTION] ... END FUNCTION
   END / STOP / SYSTEM [codigo]  Finaliza el programa (SYSTEM devuelve codigo)
@@ -173,6 +176,6 @@ Asignaciones compuestas e incremento:
                casin, cacos, catan
   Bitwise:     bitget, bitset, bitclear, bittoggle, popcount
   Funcional:   @func, lambda(p) -> expr, callfunc(fn, ...), reduce(arr(), fn [, ini])
-  Sistema:     date$, time$, timer, inkey$  
+  Sistema:     date$, time$, timer, inkey$, shell, exec$, environ$  
 
 ================================================================================

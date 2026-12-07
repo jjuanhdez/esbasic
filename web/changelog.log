@@ -1,3 +1,31 @@
+Version 0.9.2 (2026-12-07)
+[Nuevas funcionalidades]
+  - Sintetizador musical MML (PLAY): Añadida la instrucción PLAY "cadena_mml$"
+    compatible con Music Macro Language clásico (notas A-G con sostenidos/bemoles,
+    octavas O0-O6, > y <, tempo T32-T255, duración L1-L64, puntillo, silencios P/R,
+    notas MIDI N0-N84 y articulación MN/ML/MS).
+  - Reproducción no bloqueante y Web Audio API: Soporte para música en segundo
+    plano mediante "MB" o PLAY "CDEFG", "async" (detención con PLAY ""), y
+    planificador Web Audio sin bloqueo de hilo en WebAssembly.
+  - Ejecución de comandos y entorno del sistema operativo: Añadidos SHELL comando$
+    (sentencia y función con código de salida), EXEC$(cmd$) para capturar la
+    salida estándar (vía Open Pipe en sistemas POSIX/Win32 y redirección temporal
+    en MS-DOS, AmigaOS, MorphOS y RISC OS), ENVIRON "CLAVE=VALOR" y ENVIRON$(var$).
+
+[Control de Ámbito y Arquitectura]
+  - Bloqueo por ámbito en subprogramas (e_parser.bi / e_types.bi): Restringido
+    el uso de GOTO, GOSUB, etiquetas y números de línea dentro de SUB y FUNCTION
+    para garantizar la integridad de la pila de llamadas y variables locales.
+  - Nuevo módulo desacoplado src/e_sound.bi que centraliza BEEP, SOUND, PLAY y
+    PLAYSOUND en todas las plataformas.
+  - Matriz de compatibilidad de audio: PLAY y SOUND operativos en escritorio,
+    WebAssembly (Web Audio API) y MS-DOS (PC Speaker PIT 8253); PLAYSOUND
+    disponible en Windows (MCI + MediaPlayer fallback), Linux, macOS y BSD
+    (ignorándose de forma segura en WebAssembly, MS-DOS sin utilidades externas
+    y sistemas retro embebidos).
+  - Ajuste de sección Mach-O (__TEXT,__fbctinf) en compilar.bat para compilación
+    multihilo en macOS Universal2.
+
 Version 0.9.1 (2026-12-06)
 [Nuevas funcionalidades]
   - Generador de ejecutables autónomos (--bind): Permite empaquetar cualquier

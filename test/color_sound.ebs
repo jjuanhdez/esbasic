@@ -1,29 +1,85 @@
+rem ============================================================================
+rem  es>BASIC v0.9.2 - Test Completo de Color, Pantalla y Sonido (MML + WAV/MP3)
+rem ============================================================================
+
 cls
-colour "yellow", "blue"  '14, 1
-print "=== PRUEBA DE COLOR Y SONIDO ES>BASIC ==="
+colour "yellow", "blue"  ' 14, 1
+print "=== PRUEBA DE COLOR, PANTALLA Y SONIDO ES>BASIC ==="
 colour 7, 0
 print
 
+rem --- 1. Paleta de colores numerica ---
+print "--- 1. Paleta de colores (1..15) ---"
 for c = 1 to 15
     color c
     print "Color "; c; "  ";
     if c mod 5 = 0 then print
 next
-colour "gray", "black"  '7, 0
+colour "gray", "black"  ' 7, 0
 print
 
-' Escala musical Do - Mi - Sol - Do agudo (frecuencia en Hz, duración en ms)
-print "Tocando arpegio..."
-sound 262, 200
-sound 330, 200
-sound 392, 200
-sound 523, 400
-beep
-
-'
-linea$ = string$(40, "=")
+rem --- 2. Formato combinado con COLOR() en PRINT ---
+print "--- 2. Formato en linea con COLOR() ---"
+linea$ = string$(44, "=")
 margen$ = space$(4)
 
 print color(lightcyan); linea$
 print margen$; color(white); "Estado: "; color(lightgreen); "OK"; color(white); " | Errores: "; color(lightred); 0
 print color(lightcyan); linea$; color(white, black)
+print
+
+rem --- 3. Tonos basicos (SOUND y BEEP) ---
+print "--- 3. Arpegio basico (SOUND y BEEP) ---"
+print "Tocando arpegio Do - Mi - Sol - Do agudo..."
+sound 262, 180
+sound 330, 180
+sound 392, 180
+sound 523, 350
+beep
+print
+
+rem --- 4. Sintetizador Music Macro Language (PLAY) ---
+print "--- 4. Sintetizador MML (PLAY) ---"
+print "Reproduciendo melodia clasica (Frere Jacques)..."
+play "T140 O4 L8 C D E C C D E C E F G4 E F G4"
+play "G16 A16 G16 F16 E8 C8 G16 A16 G16 F16 E8 C8"
+play "C8 <G8> C4 C8 <G8> C4"
+print "Melodia completada!"
+print
+
+rem --- 5. Reproduccion MML en segundo plano (no bloqueante) ---
+print "--- 5. Sintetizador MML en segundo plano (async / MB) ---"
+play "T240 O5 L8 C D E F G A B > C4 < B A G F E D C4", "async"
+for i = 1 to 3
+    print "  Ejecutando bucle principal mientras suena la musica... paso "; i
+    sleep 60
+next
+play ""  ' Detiene la melodia en curso
+print "Musica en segundo plano detenida con PLAY """"."
+print
+
+rem --- 6. Reproduccion de archivos de audio (PLAYSOUND) ---
+print "--- 6. Archivos de audio externos (PLAYSOUND) ---"
+'print "Reproduciendo tada.wav (sync)..."
+'playsound "tada.wav"
+'beep
+'
+'print "Reproduciendo victoria.mp3 (sync)..."
+'playsound "victoria.mp3"
+playsound "tada.wav", "async"
+sleep 150
+playsound "victoria.mp3", "async"
+sleep 150
+playsound ""
+
+rem Ejemplos adicionales de modos de PLAYSOUND:
+rem playsound "tada.wav"              -> Reproduce el .wav esperando a que acabe ("sync").
+rem playsound "musica.mp3", "async"   -> Inicia el .mp3 en segundo plano sin bloquear.
+rem playsound "fondo.mp3", "loop"     -> Reproduce en bucle continuo.
+rem playsound ""                      -> Detiene inmediatamente cualquier reproduccion.
+
+print
+color lightgreen
+print "=== PRUEBA DE COLOR Y SONIDO FINALIZADA ==="
+color white, black
+end

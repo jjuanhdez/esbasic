@@ -280,6 +280,15 @@ print "Integral sin(x) [0..pi]: "; trapz(@sin, 0, pi)
 print "Raiz cos(x) [1..2]: "; root(@cos, 1, 2)
 print "P(Z <= 1.96): "; normcdf(1.96); " | Gamma(0.5): "; gamma(0.5)
 end`,
+
+  music: `' Demo 13: Sintetizador Music Macro Language (PLAY) v0.9.2
+print "=== SINTETIZADOR MML (PLAY) EN es>BASIC ==="
+print "Reproduciendo melodia clasica (Frere Jacques)..."
+play "T140 O4 L8 C D E C C D E C E F G4 E F G4"
+play "G16 A16 G16 F16 E8 C8 G16 A16 G16 F16 E8 C8"
+play "C8 <G8> C4 C8 <G8> C4"
+print "Melodia enviada al sintetizador!"
+end`,
 };
 
 const MANUAL_HTML = `
@@ -377,25 +386,112 @@ const QB_COLORS = [
 
 window.ebsCurrentColor = 7;
 window.ebsPendingKey = "";
-window.ebsAudioCtx = null;
 
-window.ebsPlayTone = function(freq, durationMs) {
+window.ebsAudioCtx = null;
+window.ebsAudioNextTime = 0;
+window.ebsActiveOscs = [];
+
+window.ebsStopAudio = function () {
+  window.ebsAudioNextTime = 0;
+  window.ebsActiveOscs.forEach((osc) => {
+    try {
+      osc.stop();
+      osc.disconnect();
+    } catch (e) {}
+  });
+  window.ebsActiveOscs = [];
+};
+
+window.ebsPlayTone = function (freq, durationMs, delayOnly) {
   try {
     if (!window.ebsAudioCtx) {
-      window.ebsAudioCtx = new(window.AudioContext || window.webkitAudioContext)();
+      window.ebsAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
     }
     const ctx = window.ebsAudioCtx;
     if (ctx.state === "suspended") ctx.resume();
+
+    const now = ctx.currentTime;
+    if (window.ebsAudioNextTime < now) {
+      window.ebsAudioNextTime = now;
+    }
+
+    const durSec = Math.max(0.001, durationMs / 1000.0);
+    const startTime = window.ebsAudioNextTime;
+    window.ebsAudioNextTime += durSec;
+
+    if (delayOnly || freq < 20) return;
+
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "square";
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    osc.frequency.setValueAtTime(freq, startTime);
+
+    // Envolvente suave para evitar "clics" entre notas MML
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.exponentialRampToValueAtTime(0.08, startTime + 0.008);
+    gain.gain.setValueAtTime(0.08, Math.max(startTime + 0.008, startTime + durSec - 0.01));
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + durSec);
+
     osc.connect(gain);
     gain.connect(ctx.destination);
-    osc.start();
-    setTimeout(() => osc.stop(), durationMs);
+
+    osc.start(startTime);
+    osc.stop(startTime + durSec);
+    window.ebsActiveOscs.push(osc);
+    osc.onended = () => {
+      window.ebsActiveOscs = window.ebsActiveOscs.filter((o) => o !== osc);
+    };
   } catch (e) {}
+};
+
+window.ebsCurrentHtmlAudio = null;
+window.ebsCurrentHtmlAudioUrl = null;
+
+window.ebsStopHtmlAudio = function () {
+  if (window.ebsCurrentHtmlAudio) {
+    try {
+      window.ebsCurrentHtmlAudio.pause();
+      window.ebsCurrentHtmlAudio.currentTime = 0;
+    } catch (e) {}
+    window.ebsCurrentHtmlAudio = null;
+  }
+  if (window.ebsCurrentHtmlAudioUrl) {
+    try {
+      URL.revokeObjectURL(window.ebsCurrentHtmlAudioUrl);
+    } catch (e) {}
+    window.ebsCurrentHtmlAudioUrl = null;
+  }
+};
+
+window.ebsPlaySound = function (path, mode) {
+  window.ebsStopHtmlAudio();
+  if (!path) return;
+
+  try {
+    let url = path;
+    // Si el archivo existe en el sistema de archivos virtual FS de Emscripten
+    if (typeof wasmModule !== "undefined" && wasmModule && wasmModule.FS) {
+      try {
+        const data = wasmModule.FS.readFile(path);
+        const ext = path.toLowerCase().endsWith(".mp3") ? "audio/mpeg" : "audio/wav";
+        const blob = new Blob([data], { type: ext });
+        url = URL.createObjectURL(blob);
+        window.ebsCurrentHtmlAudioUrl = url;
+      } catch (fsErr) {
+        // Si no está en FS, intenta cargarlo como URL relativa del servidor
+      }
+    }
+
+    const audio = new Audio(url);
+    audio.loop = mode === "loop";
+    window.ebsCurrentHtmlAudio = audio;
+    audio.onended = () => {
+      if (!audio.loop) window.ebsStopHtmlAudio();
+    };
+    audio.play().catch((e) => console.warn("Audio bloqueado o no encontrado:", e));
+  } catch (e) {
+    console.warn("Error en ebsPlaySound:", e);
+  }
 };
 
 const consoleEl = document.getElementById("console");
@@ -424,7 +520,7 @@ async function openDocModal(type) {
   const bodyEl = document.getElementById("modalBody");
 
   if (type === "manual") {
-    titleEl.textContent = "Manual R\u00e1pido de es>BASIC v0.9.0";
+    titleEl.textContent = "Manual R\u00e1pido de es>BASIC v0.9.2";
     bodyEl.innerHTML = MANUAL_HTML;
     modal.style.display = "flex";
     const searchInput = document.getElementById("manualSearch");
@@ -517,7 +613,7 @@ if (!initWasmModule) {
   );
 } else {
   initWasmModule({
-    locateFile: (path) => (path.endsWith(".wasm") ? "esbasic.wasm?v=0.9.0" : path),
+    locateFile: (path) => (path.endsWith(".wasm") ? "esbasic.wasm?v=0.9.2" : path),
     print: (txt) => appendOutput(txt, false),
     printErr: (txt) => appendOutput(txt, true),
   })
@@ -559,6 +655,8 @@ function clearManualSearch() {
 
 function runBasic() {
   if (!wasmModule) return;
+  if (window.ebsStopAudio) window.ebsStopAudio();
+  if (window.ebsStopHtmlAudio) window.ebsStopHtmlAudio();
   clearConsole();
   window.ebsPendingKey = "";
   const code = editorEl.value;

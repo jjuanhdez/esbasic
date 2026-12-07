@@ -19,9 +19,20 @@ esbasic/
 +-- e_files.bi   <-- Gestión de canales de E/S secuencial y binaria de ficheros (#1..#32)
 +-- e_parser.bi  <-- Analizador sintáctico descendente recursivo, bloques y freeStmtList_
 +-- e_eval.bi    <-- Evaluador de expresiones (evaluate, evalCondition, lambda, bits) y funciones integradas
++-- e_sound.bi   <-- 
 '/
 
-Const APP_VERSION = "0.9.1"
+Const APP_VERSION = "0.9.2"
+
+' - Perfiles de Compilación Multiplataforma y Retro
+' Definir modo consola pura (sin fbgfx) para WebAssembly, MS-DOS y AmigaOS
+#If Defined(TARGET_WASM) Or Defined(TARGET_DOS) Or Defined(TARGET_AMIGA)
+#Define NO_FBGFX
+#EndIf
+#Ifndef NO_FBGFX
+' Aquí van tus inclusiones gráficas si las usas en escritorio (Windows/Linux/macOS)
+' #Include Once "fbgfx.bi"
+#EndIf
 
 Declare Sub emscripten_run_script Cdecl Alias "emscripten_run_script" (Byval script As Zstring Ptr)
 Declare Function procFind_(pName As String) As Integer
@@ -55,6 +66,7 @@ Declare Function executeSingleStmt(stmt As Any Ptr) As Boolean
 #include once "e_ration.bi"
 #include once "e_eval.bi"
 #include once "e_parser.bi"
+#include once "e_sound.bi"
 
 ' setWebColor_: Sincroniza el color de primer plano entre consola nativa y WASM
 Sub setWebColor_(c As Integer)
@@ -64,7 +76,6 @@ Sub setWebColor_(c As Integer)
     Dim webFg As Integer = Iif(g_fgColor = 0 Andalso g_bgColor = 0, 7, g_fgColor)
     Print "<<EBS_COL:" & Trim(Str(webFg)) & ">>";
     #EndIf
-    
 End Sub
 
 ' frameSaveAndSetVar_: Guarda el valor previo de una variable en el marco de
@@ -1503,20 +1514,8 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         
     Case 43 ' SOUND freq_hz, dur_ms
         Dim sndStmt As ListOpStmt Ptr = Cast(ListOpStmt Ptr, stmt)
-        Dim freq As Integer = Int(evaluate(sndStmt->arg1Expr)->numVal)
-        Dim durMs As Integer = Int(evaluate(sndStmt->arg2Expr)->numVal)
-        #Ifdef WASM_WEB
-        Dim jsTone As String = "if(window.ebsPlayTone) window.ebsPlayTone(" & Str(freq) & "," & Str(durMs) & ");"
-        emscripten_run_script(Strptr(jsTone))
-        #Else
-        If durMs > 0 Then
-            #Ifdef __fb_win32__
-            If freq >= 37 And freq <= 32767 Then WinBeep_(freq, durMs) Else Sleep durMs, 1
-            #Else
-            Beep: Sleep durMs, 1
-            #EndIf
-        End If
-        #EndIf      
+        soundExecTone_(Int(evaluate(sndStmt->arg1Expr)->numVal), Int(evaluate(sndStmt->arg2Expr)->numVal))
+        
     Case 44 ' SELECT CASE expr
         Dim selS As SelectStmt Ptr = Cast(SelectStmt Ptr, stmt)
         Dim tv As ValueT Ptr = evaluate(selS->testExpr)
@@ -1596,97 +1595,17 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
     Case 46 ' END SELECT
         If selExecTop >= 0 Then selExecTop -= 1
         
-    Case 47 ' PLAYSOUND archivo\([, modo\)]
+    Case 47 ' PLAYSOUND archivo[, modo]
         Dim pwStmt As ListOpStmt Ptr = Cast(ListOpStmt Ptr, stmt)
-        Dim sndPath As String = Trim(evaluate(pwStmt->arg1Expr)->strVal)
-        Dim modeStr As String = Iif(pwStmt->arg2Expr <> 0, Lcase(Trim(evaluate(pwStmt->arg2Expr)->strVal)), "sync")
-        Dim extStr As String = Lcase(Right(sndPath, 4))
+        Dim sndPath As String = evaluate(pwStmt->arg1Expr)->strVal
+        Dim modeStr As String = Iif(pwStmt->arg2Expr <> 0, evaluate(pwStmt->arg2Expr)->strVal, "")
+        soundPlayFile_(sndPath, modeStr)
         
-        #Ifdef __fb_win32__
-        ' --- WINDOWS (PlaySoundA para .wav, mciSendStringA para .mp3 y otros) ---
-        If Len(sndPath) = 0 Then
-            WinPlaySound_(0, 0, 0)
-            WinMciSend_("close e_snd", 0, 0, 0)
-        Elseif extStr = ".wav" Then
-            Dim flags As Ulong = &H00020000 ' SND_FILENAME
-            Select Case modeStr
-            Case "async" : flags Or= &H0001 ' SND_ASYNC (no bloquea el programa)
-            Case "loop"  : flags Or= &H0009 ' SND_ASYNC Or SND_LOOP
-            Case Else    : flags Or= &H0000 ' SND_SYNC (espera a que acabe el sonido)
-            End Select
-            WinPlaySound_(Strptr(sndPath), 0, flags)
-        Else
-            ' Soporte nativo de .mp3 mediante MCI (winmm.dll)
-            WinMciSend_("close e_snd", 0, 0, 0)
-            Dim openCmd As String = "open """ & sndPath & """ type mpegvideo alias e_snd"
-            If WinMciSend_(Strptr(openCmd), 0, 0, 0) = 0 Then
-                Dim playCmd As String = "play e_snd"
-                If modeStr = "loop" Then
-                    playCmd &= " repeat"
-                Elseif modeStr <> "async" Then
-                    playCmd &= " wait"
-                End If
-                WinMciSend_(Strptr(playCmd), 0, 0, 0)
-                If modeStr <> "async" And modeStr <> "loop" Then
-                    WinMciSend_("close e_snd", 0, 0, 0)
-                End If
-            Else
-                Print "Error playing audio file: "; sndPath
-            End If
-        End If
-        #Elseif Defined(__fb_darwin__)
-        ' --- macOS (afplay reproduce tanto .wav como .mp3 nativamente) ---
-        If Len(sndPath) = 0 Then
-            Shell "killall -q afplay 2>/dev/null"
-        Else
-            Dim cmd As String = "afplay """ & sndPath & """"
-            If modeStr = "async" Then
-                Shell cmd & " >/dev/null 2>&1 &"
-            Elseif modeStr = "loop" Then
-                Shell "while true; do " & cmd & " >/dev/null 2>&1; done &"
-            Else
-                Shell cmd & " >/dev/null 2>&1"
-            End If
-        End If
-        
-        #Elseif Defined(__fb_dos__)
-        ' --- DOS / FreeDOS (reproductores estándar de línea de comandos) ---
-        If Len(sndPath) > 0 Then
-            If extStr = ".mp3" Then
-                Shell "mpxplay """ & sndPath & """"
-            Else
-                Shell "wavplay """ & sndPath & """"
-            End If
-        End If
-        
-        #Else
-        ' --- LINUX y BSD (FreeBSD, OpenBSD, NetBSD) ---
-        If Len(sndPath) = 0 Then
-            Shell "pkill -f 'aplay|aucat|paplay|pw-play|mpg123|ffplay' 2>/dev/null"
-        Else
-            Dim safePath As String = """" & sndPath & """"
-            Dim cmd As String
-            If extStr = ".mp3" Then
-                ' Intenta ffplay, mpg123 o mpv según lo que tenga instalado el sistema
-                cmd = "(command -v mpg123 >/dev/null && mpg123 -q " & safePath & _
-                " || command -v ffplay >/dev/null && ffplay -nodisp -autoexit -loglevel quiet " & safePath & _
-                " || mpv --no-video --really-quiet " & safePath & ")"
-            Else
-                ' WAV: aplay (Linux ALSA), aucat (OpenBSD), paplay/pw-play o ffplay (FreeBSD/Linux)
-                cmd = "(command -v aplay >/dev/null && aplay -q " & safePath & _
-                " || command -v aucat >/dev/null && aucat -i " & safePath & _
-                " || command -v paplay >/dev/null && paplay " & safePath & _
-                " || ffplay -nodisp -autoexit -loglevel quiet " & safePath & ")"
-            End If
-            If modeStr = "async" Then
-                Shell cmd & " >/dev/null 2>&1 &"
-            Elseif modeStr = "loop" Then
-                Shell "while true; do " & cmd & " >/dev/null 2>&1; done &"
-            Else
-                Shell cmd & " >/dev/null 2>&1"
-            End If
-        End If
-        #EndIf
+    Case 64 ' PLAY cadena_mml$ [, "async" | "sync"]
+        Dim plStmt As ListOpStmt Ptr = Cast(ListOpStmt Ptr, stmt)
+        Dim mmlStr As String = evaluate(plStmt->arg1Expr)->strVal
+        Dim plMode As String = Iif(plStmt->arg2Expr <> 0, evaluate(plStmt->arg2Expr)->strVal, "")
+        soundPlayMml_(mmlStr, plMode)
         
     Case 48 ' MAT PRINT M [, formato$]
         Dim mps As MatPrintStmt Ptr = Cast(MatPrintStmt Ptr, stmt)
@@ -2055,6 +1974,18 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             End If
         End If
         
+    Case 65 ' SHELL comando$
+        Dim shStmt As ListOpStmt Ptr = Cast(ListOpStmt Ptr, stmt)
+        Dim cmdStr As String = evaluate(shStmt->arg1Expr)->strVal
+        sysShellExec_(cmdStr)
+        
+    Case 66 ' ENVIRON "CLAVE=VALOR"
+        Dim envStmt As ListOpStmt Ptr = Cast(ListOpStmt Ptr, stmt)
+        Dim envPair As String = evaluate(envStmt->arg1Expr)->strVal
+        sysEnvironSet_(envPair)
+        
+        
+        
         
     End Select
     
@@ -2368,26 +2299,44 @@ fk>
 
 ' añadir compilación cruzada para Windows/macOS en el mismo workflow de GitHub Actions
 
-/'
-5. Sonido avanzado (Sintetizador MML y WAV): Aprovechar la instrucción PLAY "CDEFGAB" (Music Macro Language clásica de QBasic) sobre las rutinas de audio existentes o las APIs nativas del sistema, permitiendo melodías en una línea Sin bloquear el programa.
-"	playsound "tada.wav" ? Reproduce el .wav esperando a que acabe ("sync").
-"	playsound "musica.mp3", "async" ? Inicia el .mp3 en segundo plano mientras el programa sigue ejecutándose.
-"	playsound "fondo.mp3", "Loop" ? Reproduce en bucle continuo.
-"	playsound "" ? Detiene inmediatamente cualquier reproducción en curso.
-Bloqueo por ámbito: Restringir Goto/Gosub y números de línea dentro de Sub y FUNCTION.
+/' Hoja de ruta para es>BASIC v0.10.0
+'1. Modo Interactivo (REPL) (~60 líneas | Dificultad: Muy Baja)
+'	• Qué hace: Al ejecutar esBASIC sin archivo de entrada, abre un prompt interactivo (es> ) que evalúa expresiones directamente (? 2 + 2 o sin(pi/2)), ejecuta sentencias inmediatas, mantiene el estado de variables/arrays entre líneas e incluye comandos rápidos (LIST, RUN, CLEAR, EXIT).
+'	• Por qué primero: Te servirá inmediatamente para probar de forma ágil todas las nuevas características de la v0.10.0 sin crear archivos .ebs temporales.
+'2. Serialización Nativa JSON (JSONPARSE / JSONSTR$) (~140 líneas | Dificultad: Baja)
+'	• Qué hace: Convierte cadenas JSON en diccionarios (DICT) mediante un parser recursivo ligero y serializa diccionarios o arrays de vuelta a texto JSON formateado o compacto.
+'3. Ampliación de Estructuras de Datos (SET, Colas QUEUE / Pilas STACK) (~150 líneas | Dificultad: Baja)
+'	• Qué hace: Añade conjuntos matemáticos sin duplicados (SETADD, SETHAS, SETDEL, SETUNION, SETINTER, SETDIFF) y colas FIFO (QPUSH, QPOP, QPEEK, QLEN), reutilizando tus mapas MapT y arrays dinámicos.
+''' Esas 3 funcionan idénticas en todas las arquitecturas.
 
-2. Comando Shell y Exec$(): FreeBASIC incluye de serie la función Shell y Open Pipe. Permiten ejecutar programas del sistema operativo y capturar su salida estándar en una cadena de texto con apenas 20 líneas de código.
-• Shell "comando" funciona en DOS, AmigaOS y RISC OS (ejecutando COMMAND.COM o el Shell del sistema).
-• Sin embargo, capturar la salida estándar con Open Pipe (Exec$) no funciona en MS-DOS (no existe multitarea real ni tuberías anónimas en el núcleo de DOS; habría que simularlo redirigiendo internamente a un archivo temporal > tmp.txt).
+'4. Manejo Estructurado de Errores (TRY / CATCH / THROW / ERR$) (~200 líneas | Dificultad: Media)
+'5. Expresiones Regulares (REGEXMATCH, REGEXFIND$, REGEXREPLACE$) (~300 líneas | Dificultad: Media)
 
+'6. Gráficos 2D Básicos (SCREEN, PSET, LINE, CIRCLE, RECT, SAVEBMP) (~250 líneas | Dificultad: Media)
+'	• Qué hace: Primitivas gráficas 2D con algoritmos clásicos (Bresenham para líneas y círculos, relleno sólido, paleta RGB) sobre un lienzo en memoria volcándolo a ventana (fbgfx en escritorio), <canvas> en WebAssembly o archivo .bmp en entornos sin entorno gráfico.
+'7. Gráficos de Tortuga (TURTLE, FORWARD, BACK, LEFT, RIGHT, PENUP, PENDOWN) (~100 líneas | Dificultad: Baja sobre el motor 2D)
+'	• Qué hace: Módulo educativo estilo Logo montado directamente sobre el lienzo 2D anterior.
+'     Una vez tienes Line, implementar gráficos de tortuga (FD, BK, LT, RT, PENUP, PENDOWN) se reduce a mantener tres variables de estado (x, y, angulo) y usar trigonometría básica (Sin/Cos).
 
-• Manejo estructurado de errores (TRY / CATCH / On Error Goto)
-
-7. Soporte nativo JSON / CSV: Aprovechar los diccionarios (DICT) y listas dinámicas que es>BASIC ya posee para añadir funciones como JSONPARSE$() y JSONSTRING$(), facilitando el intercambio de datos modernos.
-• Serialización nativa JSON (JSONPARSE / JSONSTR$)
-
-• Expresiones regulares (REGEX / MATCH) (escritas en FreeBASIC puro Sin depender de librerías C externas)
-
-6. Gráficos 2D básicos  (en sistemas con soporte Screenres o renderizando a un buffer/archivo BMP/PPM en plataformas Sin ventana) y Gráficos de Tortuga (TURTLE): Usar fbgfx de FreeBASIC para abrir ventana bajo demanda (Screen). Una vez tienes Line, implementar gráficos de tortuga (FD, BK, LT, RT, PENUP, PENDOWN) se reduce a mantener tres variables de estado (x, y, angulo) y usar trigonometría básica (Sin/Cos).
-
+''' Requieren abstracciones específicas por sistema operativo (#Ifdef) para no romper los builds cruzados retro.
+'8. Comunicaciones de Red (TCPOPEN, TCPSEND, TCPRECV$, UDPOPEN, HTTPGET$) (~300 líneas | Dificultad: Media-Alta)
+'	• Qué hace: Sockets TCP/UDP sobre Winsock2 (ws2_32) en Windows y BSD Sockets (sys/socket.h) en Linux/macOS/BSD/Haiku/RPi (con stubs seguros en DOS/WASM/Amiga).
+'9. Acceso a Bases de Datos SQL (SQLOPEN, SQLEXEC, SQLQUERY) (~250 líneas | Dificultad: Media-Alta)
+'	• Qué hace: Integración con SQLite3 (cargada dinámicamente o enlazada en plataformas soportadas) devolviendo filas directamente como arrays de diccionarios (DICT).
+'10. Interoperabilidad FFI (DLLOPEN, DLLCALL, DLLCLOSE) (~250 líneas | Dificultad: Alta)
+'	• Qué hace: Carga dinámica de librerías compartidas (LoadLibrary en Win32, dlopen/dlsym en POSIX) para invocar funciones C externas en tiempo de ejecución.
+'11. Acceso a Hardware / GPIO y Puertos Serie (SERIALOPEN, GPIOMODE, GPIOWRITE, GPIOREAD) (~200 líneas | Dificultad: Alta / Específica de plataforma)
+'	• Qué hace: Control de pines GPIO en Raspberry Pi (/dev/gpiomem o /sys/class/gpio), acceso directo a puertos I/O (Inp/Out) en MS-DOS y comunicación serie (COMx / /dev/ttyUSBx).
 '/
+
+/' 
+¿Hay más funciones de Combinatoria, polinomios y teoría de números, Estadística descriptiva, cuantiles y regresión lineal o Cálculo numérico y funciones especiales / probabilidad, Álgebra vectorial, constantes predefinidas que sea interesante añadir?
+
+Mi recomendación para la siguiente iteración (v0.9.3)
+Si quieres mantener el máximo impacto científico con el mínimo tamaño de código (y 100% compatible con retro/WASM):
+1. Bloque A (Probabilidad discreta y Beta): beta, lbeta, binompdf, binomcdf, poisspdf, poisscdf (reutilizan lgamma y comb que ya tienes).
+2. Bloque B (Cálculo y Polinomios): simpson, polyder, polyint, lerp, clamp.
+3. Bloque C (Teoría de Números y Constantes): modinv, fib, primefactors y las constantes matemáticas/físicas (tau, phi, inf, nan, c_light, g_earth).
+'/
+
+' Arrancamos v0.10.0 con el Punto 1: Modo Interactivo (REPL) para que al ejecutar esBASIC sin argumentos tengas consola interactiva inmediata con evaluación directa (? expr), historial de variables y comandos LIST / RUN / CLEAR

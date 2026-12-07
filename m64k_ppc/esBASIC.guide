@@ -1,11 +1,11 @@
 @database "esBASIC.guide"
-@$VER: esBASIC.guide 0.9.1 (06.12.2026)
+@$VER: esBASIC.guide 0.9.2 (07.12.2026)
 @author "J.Juan Hdez."
 (c) "2026 The es>BASIC Development Team - Licencia MIT"
 @wordwrap
 
-@node "Main" "es>BASIC v0.9.1 - Manual de Referencia"
-@{b}es>BASIC v0.9.1 - Educative & Scientific BASIC@{ub}
+@node "Main" "es>BASIC v0.9.2 - Manual de Referencia"
+@{b}es>BASIC v0.9.2 - Educative & Scientific BASIC@{ub}
 Copyright (c) 2026 J.Juan Hdez. - Distribuido bajo Licencia MIT
 Web oficial: https://aquiesta.org/esbasic
 
@@ -123,6 +123,7 @@ Jerarquía de evaluación de mayor a menor prioridad:
 - @{b}Sintaxis clásica y módulos:@{ub}
   Números de línea, etiquetas (inicio:), GOTO, GOSUB / RETURN, DATA / READ / RESTORE,
   IMPORT "libreria.ebs", END, STOP y SYSTEM [codigo].
+  (GOTO, GOSUB, etiquetas y números de línea están restringidos al ámbito global fuera de SUB/FUNCTION)
 
 @{" Volver al Índice " link "Main"}
 @endnode
@@ -189,7 +190,7 @@ Motor nativo de álgebra lineal sobre arrays 2D y vectores 1D:
   freefile, open ... for input|output|append|binary as #n, close, print #, input #, line input #, put #, get #, seek #n, pos, tell(n), loc(n), seek(n), eof(n), lof(n), fileexists, name ... as ..., kill
 
 - @{b}Consola y sistema:@{ub}
-  print, mat print, input, cls, clear, color, locate, inverse, normal, alert, beep, sound, playsound, sleep, wait, pause, nop, iif, date$, time$, timer, inkey$, argc, argv$(), command$()
+  print, mat print, input, cls, clear, color, locate, inverse, normal, alert, beep, sound, playsound, sleep, wait, pause, nop, iif, date$, time$, timer, inkey$, argc, argv$(), command$(), play, shell, exec$ y environ$
 
 @{" Volver al Índice " link "Main"}
 @endnode

@@ -2092,6 +2092,32 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
                 End If
             End If
             
+            ' ---            
+        Case "shell"
+            result->isNum = 1
+            'If a0 <> 0 Then
+            '    result->numVal = sysShellExec_(a0->strVal)
+            'Else
+            '    result->numVal = -1
+            'End If
+            result->numVal = Iif(a0 <> 0, sysShellExec_(a0->strVal), -1)
+        Case "exec$", "exec"
+            result->isNum = 0
+            'If a0 <> 0 Then
+            '    result->strVal = sysExecCapture_(a0->strVal)
+            'Else
+            '    result->strVal = ""
+            'End If
+            result->strVal = Iif(a0 <> 0, sysExecCapture_(a0->strVal), "")
+        Case "environ$", "environ"
+            result->isNum = 0
+            'If a0 <> 0 Then
+            '    result->strVal = sysEnvironGet_(a0->strVal)
+            'Else
+            '    result->strVal = ""
+            'End If
+            result->strVal = Iif(a0 <> 0, sysEnvironGet_(a0->strVal), "")
+            
             ' --- K) Funciones definidas por el usuario (FUNCTION) y acceso a arrays ---
         Case Else
             ' 1. Comprobar si es una FUNCTION definida por el usuario

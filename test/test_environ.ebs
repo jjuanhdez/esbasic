@@ -1,0 +1,16 @@
+rem ============================================================================
+rem  es>BASIC v0.9.2 - Test de Variables de Entorno (ENVIRON / ENVIRON$)
+rem ============================================================================
+
+print "--- 1. Lectura de variables de entorno del sistema ---"
+path$ = environ$("PATH")
+print "Longitud de PATH: "; len(path$)
+
+rem --- 2. Escritura y lectura en tiempo de ejecucion ---
+environ "ESBASIC_TEST=v0.9.2_OK"
+val$ = environ$("ESBASIC_TEST")
+print "ESBASIC_TEST = "; val$; " (esperado: v0.9.2_OK)"
+
+rem --- 3. Propagacion a subprocesos SHELL / EXEC$ ---
+out$ = exec$("echo %ESBASIC_TEST%")
+print "Heredada por subproceso: "; trim$(out$)

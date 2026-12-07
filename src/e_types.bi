@@ -29,7 +29,8 @@
 48 : MatPrintStmt   49 : DictStmt       50 : OpenStmt       51 : CloseStmt
 52 : FileOpStmt     53 : SubstrAssignStmt 54 : ReadStmt     55 : RestoreStmt
 56 : NopStmt        57 : DimTypeStmt    58 : CallSubStmt    59 : LocalStmt
-60 : ExitProcStmt   61 : Clear          62 : Cls
+60 : ExitProcStmt   61 : Clear          62 : Cls            63 : PutGetStmt
+64 : PlayStmt
 '/
 
 
@@ -223,6 +224,7 @@ End Type
 Type ParserT
     tokens As TokenListT Ptr
     posic As Integer
+    inProcScope As Integer ' 0 = ámbito global, 1 = dentro de SUB o FUNCTION
 End Type
 
 ' Un elemento dentro de una lista PRINT (expresión + separador que le sigue)
@@ -432,7 +434,7 @@ Type SwapStmt
 End Type
 
 Type ListOpStmt
-    bbase As StmtTyp
+    bbase As StmtTyp      ' typ = 64 (PLAY "CDEFGAB..." MML)
     opMode As Integer     ' 0=push/append, 1=pop, 2=insert, 3=delete, 4=sort, 5=reverse
     arrName As String
     targetVar As String   ' variable destino opcional en POP (ej. pop lista, x)

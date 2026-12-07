@@ -7,19 +7,19 @@ NestedInstallerType: portable
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/jjuanhdez/esbasic/releases/download/v0.9.1/esBASIC_v0.9.1_Win64.zip
-    InstallerSha256: C84360E77232722ACD6682778CFC7AF32977903AD5A49077AD4ED2E06AE070EE
+    InstallerSha256: 9FFB1D81C622ACCDACA61DC30327CC52574AEE4CF9601F64FE919E88F22EE032
     NestedInstallerFiles:
       - RelativeFilePath: esBASIC64.exe
         PortableCommandAlias: esbasic
   - Architecture: x86
     InstallerUrl: https://github.com/jjuanhdez/esbasic/releases/download/v0.9.1/esBASIC_v0.9.1_Win32.zip
-    InstallerSha256: C81E1BEF2B4C93F67F6C36E9478D2B782ED0FAD9E8360652FB09D0E6B1DDDB42
+    InstallerSha256: 1EE04788CFA85A69606641FFD7528B1749195B8E5CC10CFFDCC9874BB8449932
     NestedInstallerFiles:
       - RelativeFilePath: esBASIC32.exe
         PortableCommandAlias: esbasic
   - Architecture: arm64
     InstallerUrl: https://github.com/jjuanhdez/esbasic/releases/download/v0.9.1/esBASIC_v0.9.1_WinARM64.zip
-    InstallerSha256: F91056F5300F851BD1D08D39802472B84478D03D8D21AB5620CBA4C0AD5A96BF
+    InstallerSha256: 735B1BFBAA26859F1A029DF6DD9CB9295FA90029D56A712969B335A6F6CF05D5
     NestedInstallerFiles:
       - RelativeFilePath: esBASIC_v0.9.1_WinARM64/esBASIC_WinARM64.exe
         PortableCommandAlias: esbasic

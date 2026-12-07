@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>es&gt;BASIC &mdash; Manual y referencia completa v0.9.1</title>
+  <title>es&gt;BASIC &mdash; Manual y referencia completa v0.9.2</title>
   <meta name="description" content="Indice completo de comandos, funciones integradas, sintaxis y ejemplos ejecutables de es&gt;BASIC (Educative &amp; Scientific BASIC)." />
   <meta name="theme-color" content="#0d1117" />
   <link rel="canonical" href="https://aquiesta.org/esbasic" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="style.css?v=0.9.1" />
+  <link rel="stylesheet" href="style.css?v=0.9.2" />
   <style>
     .filter-pills {
       display: flex;
@@ -16,6 +17,7 @@
       gap: 0.5rem;
       margin-bottom: 1.25rem;
     }
+
     .pill-btn {
       background: #161b22;
       color: #c9d1d9;
@@ -26,16 +28,19 @@
       font-size: 0.88rem;
       transition: all 0.15s ease;
     }
+
     .pill-btn:hover {
       border-color: #58a6ff;
       color: #f0f6fc;
     }
+
     .pill-btn.active {
       background: #1f6feb;
       border-color: #58a6ff;
       color: #ffffff;
       font-weight: 600;
     }
+
     .cat-badge {
       display: inline-block;
       font-size: 0.75rem;
@@ -45,6 +50,7 @@
       border: 1px solid #30363d;
       color: #8b949e;
     }
+
     .try-btn {
       display: inline-block;
       margin-top: 0.35rem;
@@ -56,9 +62,11 @@
       text-decoration: none;
       font-weight: 600;
     }
+
     .try-btn:hover {
       background: #2ea043;
     }
+
     .ex-out {
       display: block;
       color: #8b949e;
@@ -67,12 +75,13 @@
     }
   </style>
 </head>
+
 <body>
   <header>
     <a href="index.html" class="brand">
       <img src="favicon.svg" alt="Logo es&gt;BASIC" width="26" height="26" />
       <span class="logo">es&gt;BASIC</span>
-      <span class="badge">v0.9.1</span>
+      <span class="badge">v0.9.2</span>
     </a>
     <button class="menu-btn" aria-label="Abrir men&uacute;" onclick="document.querySelector('nav').classList.toggle('open')">
       &#9776;
@@ -89,7 +98,7 @@
       <span>Manual y Referencia completa</span>
     </h1>
     <p style="color: var(--accent-cyan); font-weight: 600; margin-bottom: 0.5rem">
-      es&gt;BASIC v0.9.1 &mdash; Educative &amp; Scientific BASIC
+      es&gt;BASIC v0.9.2 &mdash; Educative &amp; Scientific BASIC
     </p>
     <p>
       &Iacute;ndice detallado de todos los comandos, funciones integradas, sintaxis y ejemplos listos para ejecutar en el navegador.
@@ -119,9 +128,9 @@
       <button type="button" class="pill-btn" onclick="setCategory('flow-io', this)">
         Control, consola y ficheros
       </button>
-	  <button type="button" class="pill-btn" onclick="setCategory('funcional', this)">
-	    Funcional y Bits
-	</button>
+      <button type="button" class="pill-btn" onclick="setCategory('funcional', this)">
+        Funcional y Bits
+      </button>
 
     </div>
     <!-- Buscador en vivo -->
@@ -163,7 +172,7 @@
               <span class="cat-badge">Racionales</span>
             </td>
             <td>
-			  Aproxima un n&uacute;mero decimal o irracional mediante fracciones continuas.</td>
+              Aproxima un n&uacute;mero decimal o irracional mediante fracciones continuas.</td>
             <td>
               <code>print rat(pi)</code><span class="ex-out">&rarr; 817696623/260280919</span><a class="try-btn" href="ide.html?code=print%20rat(pi)">&#9654; Probar</a>
             </td>
@@ -192,12 +201,13 @@
               <code>print rinv(2/5r), rabs(-7/3r)</code><span class="ex-out">&rarr; 5/2 7/3</span>
             </td>
           </tr>
-        <tr>
-          <td><code>rat(x [, tol]) | rmod(a, b)</code><br />
-          <span class="cat-badge">Racionales</span></td>
-          <td>Aproxima <code>x</code> dentro de la tolerancia <code>tol</code> (estilo Julia <code>rationalize</code>) y calcula el m&oacute;dulo racional exacto.</td>
-          <td><code>print rat(pi, 0.01), rmod(5/2r, 1r)</code> &rarr; <code>22/7  1/2</code></td>
-        </tr>
+          <tr>
+            <td><code>rat(x [, tol]) | rmod(a, b)</code><br />
+              <span class="cat-badge">Racionales</span>
+            </td>
+            <td>Aproxima <code>x</code> dentro de la tolerancia <code>tol</code> (estilo Julia <code>rationalize</code>) y calcula el m&oacute;dulo racional exacto.</td>
+            <td><code>print rat(pi, 0.01), rmod(5/2r, 1r)</code> &rarr; <code>22/7 1/2</code></td>
+          </tr>
           <tr data-cat="rat-comp">
             <td>
               <code>a + bi</code> | <code>complex(re, im)</code>
@@ -585,76 +595,86 @@
               <code>print log(8, 2), exp(1)</code><span class="ex-out">&rarr; 3 2.718281...</span>
             </td>
           </tr>
-		 <tr data-cat="math">
-          <td><code>mean(...)</code> | <code>median(...)</code> | <code>stdev(...)</code> | <code>var(...)</code> | <code>mode(...)</code>
+          <tr data-cat="math">
+            <td><code>mean(...)</code> | <code>median(...)</code> | <code>stdev(...)</code> | <code>var(...)</code> | <code>mode(...)</code>
               <br />
-              <span class="cat-badge">Estad&iacute;stica</span></td>
-          <td>Media, mediana, desviaci&oacute;n est&aacute;ndar muestral, varianza y moda sobre listas o arrays.</td>
-          <td><code>print mean(10,20,30), median(1,9,5)</code> &rarr; <code>20 5</code></td>
-        </tr>
-        <tr data-cat="math">
-          <td><code>percentile(p, ...)</code> | <code>quartile(q, ...)</code> | <code>iqr(...)</code>
+              <span class="cat-badge">Estad&iacute;stica</span>
+            </td>
+            <td>Media, mediana, desviaci&oacute;n est&aacute;ndar muestral, varianza y moda sobre listas o arrays.</td>
+            <td><code>print mean(10,20,30), median(1,9,5)</code> &rarr; <code>20 5</code></td>
+          </tr>
+          <tr data-cat="math">
+            <td><code>percentile(p, ...)</code> | <code>quartile(q, ...)</code> | <code>iqr(...)</code>
               <br />
-              <span class="cat-badge">Estad&iacute;stica</span></td>
-          <td>Percentil <code>p</code> (0..100), cuartil <code>q</code> (0..4) y rango intercuart&iacute;lico (Q3 - Q1).</td>
-          <td><code>print quartile(2, 10, 20, 30, 40)</code> &rarr; <code>25</code></td>
-        </tr>
-        <tr data-cat="math">
-          <td><code>linreg_m</code> | <code>linreg_b</code> | <code>linreg_r</code> | <code>linreg_y</code>
+              <span class="cat-badge">Estad&iacute;stica</span>
+            </td>
+            <td>Percentil <code>p</code> (0..100), cuartil <code>q</code> (0..4) y rango intercuart&iacute;lico (Q3 - Q1).</td>
+            <td><code>print quartile(2, 10, 20, 30, 40)</code> &rarr; <code>25</code></td>
+          </tr>
+          <tr data-cat="math">
+            <td><code>linreg_m</code> | <code>linreg_b</code> | <code>linreg_r</code> | <code>linreg_y</code>
               <br />
-              <span class="cat-badge">Estad&iacute;stica</span></td>
-          <td>Pendiente, ordenada en el origen, correlaci&oacute;n de Pearson y predicci&oacute;n <code>y = mx + b</code>.</td>
-          <td><code>print linreg_m(xs(), ys()), linreg_r(xs(), ys())</code> &rarr; <code>2 1</code></td>
-        </tr>
-        <tr data-cat="math">
-          <td><code>fact(n)</code> | <code>perm(n, r)</code> | <code>comb(n, r)</code> | <code>polyval(x, ...)</code>
+              <span class="cat-badge">Estad&iacute;stica</span>
+            </td>
+            <td>Pendiente, ordenada en el origen, correlaci&oacute;n de Pearson y predicci&oacute;n <code>y = mx + b</code>.</td>
+            <td><code>print linreg_m(xs(), ys()), linreg_r(xs(), ys())</code> &rarr; <code>2 1</code></td>
+          </tr>
+          <tr data-cat="math">
+            <td><code>fact(n)</code> | <code>perm(n, r)</code> | <code>comb(n, r)</code> | <code>polyval(x, ...)</code>
               <br />
-              <span class="cat-badge">Matem&aacute;ticas</span></td>
-          <td>Factorial, permutaciones, combinaciones y evaluaci&oacute;n de polinomios por m&eacute;todo de Horner.</td>
-          <td><code>print comb(10, 3), polyval(2, 3, 0, -5)</code> &rarr; <code>120 7</code></td>
-        </tr>
-        <tr data-cat="math">
-          <td><code>gcd(...)</code> | <code>lcm(...)</code> | <code>isprime(n)</code> | <code>nextprime(n)</code>
+              <span class="cat-badge">Matem&aacute;ticas</span>
+            </td>
+            <td>Factorial, permutaciones, combinaciones y evaluaci&oacute;n de polinomios por m&eacute;todo de Horner.</td>
+            <td><code>print comb(10, 3), polyval(2, 3, 0, -5)</code> &rarr; <code>120 7</code></td>
+          </tr>
+          <tr data-cat="math">
+            <td><code>gcd(...)</code> | <code>lcm(...)</code> | <code>isprime(n)</code> | <code>nextprime(n)</code>
               <br />
-              <span class="cat-badge">Teor&iacute;a de N&uacute;meros</span></td>
-          <td>MCD, MCM (64-bit), test determinista de primalidad y siguiente n&uacute;mero primo.</td>
-          <td><code>print gcd(48, 18), isprime(97), nextprime(100)</code> &rarr; <code>6 true 101</code></td>
-        </tr>
-        <tr data-cat="math">
-          <td><code>modpow(b, e, m)</code> | <code>totient(n)</code>
+              <span class="cat-badge">Teor&iacute;a de N&uacute;meros</span>
+            </td>
+            <td>MCD, MCM (64-bit), test determinista de primalidad y siguiente n&uacute;mero primo.</td>
+            <td><code>print gcd(48, 18), isprime(97), nextprime(100)</code> &rarr; <code>6 true 101</code></td>
+          </tr>
+          <tr data-cat="math">
+            <td><code>modpow(b, e, m)</code> | <code>totient(n)</code>
               <br />
-              <span class="cat-badge">Teor&iacute;a de N&uacute;meros</span></td>
-          <td>Exponenciaci&oacute;n modular r&aacute;pida <code>(b^e) mod m</code> y funci&oacute;n &phi;(n) de Euler.</td>
-          <td><code>print modpow(3, 200, 13), totient(36)</code> &rarr; <code>9 12</code></td>
-        </tr>
-        <tr data-cat="math">
-          <td><code>deriv(@f, x[,h])</code> | <code>trapz(@f, a, b[,n])</code> | <code>root(@f, a, b)</code>
+              <span class="cat-badge">Teor&iacute;a de N&uacute;meros</span>
+            </td>
+            <td>Exponenciaci&oacute;n modular r&aacute;pida <code>(b^e) mod m</code> y funci&oacute;n &phi;(n) de Euler.</td>
+            <td><code>print modpow(3, 200, 13), totient(36)</code> &rarr; <code>9 12</code></td>
+          </tr>
+          <tr data-cat="math">
+            <td><code>deriv(@f, x[,h])</code> | <code>trapz(@f, a, b[,n])</code> | <code>root(@f, a, b)</code>
               <br />
-              <span class="cat-badge">C&aacute;lculo Num&eacute;rico</span></td>
-          <td>Derivada de 4º orden, integraci&oacute;n por trapecios (funciones o arrays) y b&uacute;squeda de ra&iacute;ces.</td>
-          <td><code>print deriv(@sin, 0), root(@cos, 1, 2)</code> &rarr; <code>1 1.570796...</code></td>
-        </tr>
-        <tr data-cat="math">
-          <td><code>gamma(x)</code> | <code>lgamma(x)</code> | <code>erf(x)</code> | <code>erfc(x)</code>
+              <span class="cat-badge">C&aacute;lculo Num&eacute;rico</span>
+            </td>
+            <td>Derivada de 4º orden, integraci&oacute;n por trapecios (funciones o arrays) y b&uacute;squeda de ra&iacute;ces.</td>
+            <td><code>print deriv(@sin, 0), root(@cos, 1, 2)</code> &rarr; <code>1 1.570796...</code></td>
+          </tr>
+          <tr data-cat="math">
+            <td><code>gamma(x)</code> | <code>lgamma(x)</code> | <code>erf(x)</code> | <code>erfc(x)</code>
               <br />
-              <span class="cat-badge">Especiales</span></td>
-          <td>Funci&oacute;n Gamma de Euler (Lanczos), log-Gamma y funci&oacute;n error de Gauss.</td>
-          <td><code>print gamma(5), erf(1)</code> &rarr; <code>24 0.842701</code></td>
-        </tr>
-        <tr data-cat="math">
-          <td><code>normpdf(x[,m,s])</code> | <code>normcdf(x[,m,s])</code> | <code>norminv(p[,m,s])</code>
+              <span class="cat-badge">Especiales</span>
+            </td>
+            <td>Funci&oacute;n Gamma de Euler (Lanczos), log-Gamma y funci&oacute;n error de Gauss.</td>
+            <td><code>print gamma(5), erf(1)</code> &rarr; <code>24 0.842701</code></td>
+          </tr>
+          <tr data-cat="math">
+            <td><code>normpdf(x[,m,s])</code> | <code>normcdf(x[,m,s])</code> | <code>norminv(p[,m,s])</code>
               <br />
-              <span class="cat-badge">Probabilidad</span></td>
-          <td>Densidad, probabilidad acumulada e inversa (cuantil) de la distribuci&oacute;n normal.</td>
-          <td><code>print normcdf(1.96), norminv(0.975)</code> &rarr; <code>0.975 1.959964</code></td>
-        </tr>
-        <tr data-cat="Matrices (MX*)">
-          <td><code>dot(u,v)</code> | <code>norm(u)</code> | <code>dist(u,v)</code> | <code>angle(u,v)</code> | <code>cross(u,v,w)</code> | <code>normalize(u,w)</code>
+              <span class="cat-badge">Probabilidad</span>
+            </td>
+            <td>Densidad, probabilidad acumulada e inversa (cuantil) de la distribuci&oacute;n normal.</td>
+            <td><code>print normcdf(1.96), norminv(0.975)</code> &rarr; <code>0.975 1.959964</code></td>
+          </tr>
+          <tr data-cat="Matrices (MX*)">
+            <td><code>dot(u,v)</code> | <code>norm(u)</code> | <code>dist(u,v)</code> | <code>angle(u,v)</code> | <code>cross(u,v,w)</code> | <code>normalize(u,w)</code>
               <br />
-              <span class="cat-badge">Vectores</span></td>
-          <td>Producto escalar, norma L2, distancia eucl&iacute;dea, &aacute;ngulo, producto vectorial 3D y normalizaci&oacute;n.</td>
-          <td><code>print dist(u(), v()), angle(u(), v())</code> &rarr; <code>1.414214 1.570796</code></td>
-        </tr>
+              <span class="cat-badge">Vectores</span>
+            </td>
+            <td>Producto escalar, norma L2, distancia eucl&iacute;dea, &aacute;ngulo, producto vectorial 3D y normalizaci&oacute;n.</td>
+            <td><code>print dist(u(), v()), angle(u(), v())</code> &rarr; <code>1.414214 1.570796</code></td>
+          </tr>
           <!-- ==================== 4. CADENAS Y BASES ==================== -->
           <tr data-cat="strings">
             <td>
@@ -849,24 +869,27 @@
               <code>dict d : dset d,"k",1/3r : print dget(d,"k")</code><span class="ex-out">&rarr; 1/3</span>
             </td>
           </tr>
-        <tr>
-          <td><code>dim z(N) as complex | as rational</code><br />
-          <span class="cat-badge">Arrays</span></td>
-          <td>Declara arrays 1D/2D tipados de complejos o racionales exactos (o los infiere con <code>= {1+2i, ...}</code>).</td>
-          <td><code>dim z(1) as complex : z(0) = 3 + 4i : print cabs(z(0))</code> &rarr; <code>5</code></td>
-        </tr>
-        <tr>
-          <td><code>unshift | shift | unique | count</code><br />
-          <span class="cat-badge">Listas</span></td>
-          <td>Cola FIFO por el inicio (<code>unshift</code>/<code>shift</code>), elementos &uacute;nicos conservando orden y conteo de apariciones.</td>
-          <td><code>dim a()={1,2,1} : unique a(), u() : print count(a(),1)</code> &rarr; <code>2</code></td>
-        </tr>
-        <tr>
-          <td><code>dvals d, arr() | dvals$ | dmerge dst, src</code><br />
-          <span class="cat-badge">Diccionarios</span></td>
-          <td>Extrae todos los valores de <code>d</code> en un array 1D o fusiona las entradas de <code>src</code> dentro de <code>dst</code>.</td>
-          <td><code>dict d : dset d,"a",10 : dvals d, v() : print v(0)</code> &rarr; <code>10</code></td>
-        </tr>
+          <tr>
+            <td><code>dim z(N) as complex | as rational</code><br />
+              <span class="cat-badge">Arrays</span>
+            </td>
+            <td>Declara arrays 1D/2D tipados de complejos o racionales exactos (o los infiere con <code>= {1+2i, ...}</code>).</td>
+            <td><code>dim z(1) as complex : z(0) = 3 + 4i : print cabs(z(0))</code> &rarr; <code>5</code></td>
+          </tr>
+          <tr>
+            <td><code>unshift | shift | unique | count</code><br />
+              <span class="cat-badge">Listas</span>
+            </td>
+            <td>Cola FIFO por el inicio (<code>unshift</code>/<code>shift</code>), elementos &uacute;nicos conservando orden y conteo de apariciones.</td>
+            <td><code>dim a()={1,2,1} : unique a(), u() : print count(a(),1)</code> &rarr; <code>2</code></td>
+          </tr>
+          <tr>
+            <td><code>dvals d, arr() | dvals$ | dmerge dst, src</code><br />
+              <span class="cat-badge">Diccionarios</span>
+            </td>
+            <td>Extrae todos los valores de <code>d</code> en un array 1D o fusiona las entradas de <code>src</code> dentro de <code>dst</code>.</td>
+            <td><code>dict d : dset d,"a",10 : dvals d, v() : print v(0)</code> &rarr; <code>10</code></td>
+          </tr>
           <tr data-cat="data">
             <td>
               <code>type Nombre ... end type</code> | <code>dim p as Nombre</code>
@@ -957,18 +980,12 @@
           </tr>
           <tr data-cat="flow-io">
             <td>
-              <code>inkey$</code> | <code>beep</code> | <code>sound hz, ms</code> |
-              <code>playsound</code> | <code>sleep</code> | <code>date$</code> |
+              <code>inkey$</code> | <code>beep</code> | <code>sound hz, ms</code> | <code>play mml$</code> | <code>playsound</code> | <code>sleep</code> | <code>date$</code> |
               <code>time$</code> | <code>timer</code>
               <br />
               <span class="cat-badge">Sistema</span>
-            </td>
-            <td>
-              Lectura no bloqueante de teclado, s&iacute;ntesis de tonos (Web Audio en WASM),
-              pausas y reloj.
-            </td>
-            <td>
-              <code>sound 440, 200 : print date$, time$</code><span class="ex-out">&rarr; tono La4 y fecha/hora</span>
+            <td>Lectura no bloqueante de teclado, tonos, sintetizador MML (<code>play</code>, Web Audio en WASM), audio WAV/MP3 (Win/Linux/macOS/BSD) y pausas.</td>
+            <td><code>play "T140 O4 L8 C D E G4"</code><br /><code>sound 440, 200</code><br /><code>print date$, time$</code><span class="ex-out">&rarr; melod&iacute;a MML, tono La4 y fecha/hora</span></td>
             </td>
           </tr>
           <tr data-cat="flow-io">
@@ -989,55 +1006,74 @@
               <code>open "b.dat" for binary as #1 : put #1, , 42 : close #1</code><span class="ex-out">&rarr; E/S secuencial y binaria</span>
             </td>
           </tr>
-        <!-- ======== 7. PROGRAMACI&oacute;N FUNCIONAL Y OPERADORES BITWISE (v0.9.0) ======= -->
-        <tr data-cat="funcional">
-          <td><code>@func | lambda(p1, p2) -&gt; expr</code><br />
-          <span class="cat-badge">Funcional y Bits</span></td>
-          <td>Obtiene una referencia funcional a cualquier funci&oacute;n o define una funci&oacute;n an&oacute;nima en l&iacute;nea.</td>
-          <td><code>f = @sqr : c = lambda(x) -&gt; x^3 : print callfunc(c, 4)</code> &rarr; <code>64</code></td>
-        </tr>
-        <tr data-cat="funcional">
-          <td><code>callfunc(fn, arg1, arg2, ...)</code><br />
-          <span class="cat-badge">Funcional y Bits</span></td>
-          <td>Invoca din&aacute;micamente una referencia funcional (<code>@func</code>) o expresi&oacute;n <code>lambda</code> con sus argumentos.</td>
-          <td><code>print callfunc(@sin, pi / 2)</code> &rarr; <code>1</code></td>
-        </tr>
-        <tr data-cat="funcional">
-          <td><code>map orig(), fn, dst() | filter orig(), pred, dst()</code><br />
-          <span class="cat-badge">Funcional y Bits</span></td>
-          <td>Aplica <code>fn</code> a cada elemento de <code>orig()</code> o filtra en <code>dst()</code> los elementos donde <code>pred(x)</code> es verdadero.</td>
-          <td><code>dim a()={1,2,3,4} : filter a(), lambda(x)-&gt;x&gt;2, b()</code> &rarr; <code>{3, 4}</code></td>
-        </tr>
-        <tr data-cat="funcional">
-          <td><code>reduce(arr(), fn [, inicial])</code><br />
-          <span class="cat-badge">Funcional y Bits</span></td>
-          <td>Reduce un array 1D a un &uacute;nico valor acumulado aplicando <code>fn(acum, elem)</code> de izquierda a derecha.</td>
-          <td><code>dim a()={1,2,3,4} : print reduce(a(), lambda(a,b)-&gt;a+b, 0)</code> &rarr; <code>10</code></td>
-        </tr>
-        <tr data-cat="funcional">
-          <td><code>shl (&lt;&lt;) | shr (&gt;&gt;) | band | bor | bxor | bnot</code><br />
-          <span class="cat-badge">Funcional y Bits</span></td>
-          <td>Desplazamientos de bits y operaciones l&oacute;gicas bit a bit sobre enteros de 64 bits (<code>LongInt</code>).</td>
-          <td><code>print (12 band 10), (1 &lt;&lt; 4), (64 &gt;&gt; 2)</code> &rarr; <code>8  16  16</code></td>
-        </tr>
-        <tr data-cat="funcional">
-          <td><code>bitget | bitset | bitclear | bittoggle | popcount</code><br />
-          <span class="cat-badge">Funcional y Bits</span></td>
-          <td>Consulta, activa, limpia o invierte bits individuales (<code>0..63</code>) y cuenta bits activos (peso de Hamming).</td>
-          <td><code>x = bitset(0, 3) : print bitget(x, 3), popcount(x)</code> &rarr; <code>1  1</code></td>
-        </tr>
-		<tr data-cat="control">
-			<td><code>argc | argv$(n) | command$ | command$(n)</code><br />
-			<span class="cat-badge">Sistema</span></td>
-			<td>N&uacute;mero y lectura de argumentos de l&iacute;nea de comandos (base <code>1</code>, o cadena completa con <code>command$</code> / <code>n=0</code>). Compatible con scripts y binarios <code>--bind</code>.</td>
-			<td><code>if argc &gt; 0 then print argv$(1)</code> &rarr; <em>primer argumento</em></td>
-		</tr>
-		<tr data-cat="control">
-			<td><code>esbasic --bind script.ebs [salida]</code><br />
-			<span class="cat-badge">Sistema</span></td>
-			<td>Empaqueta <code>script.ebs</code> y todos sus m&oacute;dulos <code>IMPORT</code> dentro de un &uacute;nico ejecutable binario aut&oacute;nomo sin dependencias externas.</td>
-			<td><code>esbasic --bind app.ebs app.exe</code> &rarr; <em>ejecutable standalone</em></td>
-		</tr>
+          <tr data-cat="Control, consola y ficheros">
+            <td><code>shell cmd$</code> | <code>exec$(cmd$)</code> | <code>environ</code> | <code>environ$(k$)</code>
+              <br />
+              <span class="cat-badge">Sistema</span>
+            </td>
+            <td>Ejecuta comandos del sistema operativo, captura su salida est&aacute;ndar (<code>stdout</code>) y lee o define variables de entorno.</td>
+            <td><code>print environ$("PATH")</code><span class="ex-out">&rarr; <em>ruta del sistema</em></span>
+            </td>
+          </tr>
+          <!-- ======== 7. PROGRAMACI&oacute;N FUNCIONAL Y OPERADORES BITWISE (v0.9.0) ======= -->
+          <tr data-cat="funcional">
+            <td><code>@func | lambda(p1, p2) -&gt; expr</code><br />
+              <span class="cat-badge">Funcional y Bits</span>
+            </td>
+            <td>Obtiene una referencia funcional a cualquier funci&oacute;n o define una funci&oacute;n an&oacute;nima en l&iacute;nea.</td>
+            <td><code>f = @sqr : c = lambda(x) -&gt; x^3 : print callfunc(c, 4)</code> &rarr; <code>64</code></td>
+          </tr>
+          <tr data-cat="funcional">
+            <td><code>callfunc(fn, arg1, arg2, ...)</code><br />
+              <span class="cat-badge">Funcional y Bits</span>
+            </td>
+            <td>Invoca din&aacute;micamente una referencia funcional (<code>@func</code>) o expresi&oacute;n <code>lambda</code> con sus argumentos.</td>
+            <td><code>print callfunc(@sin, pi / 2)</code> &rarr; <code>1</code></td>
+          </tr>
+          <tr data-cat="funcional">
+            <td><code>map orig(), fn, dst() | filter orig(), pred, dst()</code><br />
+              <span class="cat-badge">Funcional y Bits</span>
+            </td>
+            <td>Aplica <code>fn</code> a cada elemento de <code>orig()</code> o filtra en <code>dst()</code> los elementos donde <code>pred(x)</code> es verdadero.</td>
+            <td><code>dim a()={1,2,3,4} : filter a(), lambda(x)-&gt;x&gt;2, b()</code> &rarr; <code>{3, 4}</code></td>
+          </tr>
+          <tr data-cat="funcional">
+            <td><code>reduce(arr(), fn [, inicial])</code><br />
+              <span class="cat-badge">Funcional y Bits</span>
+            </td>
+            <td>Reduce un array 1D a un &uacute;nico valor acumulado aplicando <code>fn(acum, elem)</code> de izquierda a derecha.</td>
+            <td><code>dim a()={1,2,3,4} : print reduce(a(), lambda(a,b)-&gt;a+b, 0)</code> &rarr; <code>10</code></td>
+          </tr>
+          <tr data-cat="funcional">
+            <td><code>shl (&lt;&lt;) | shr (&gt;&gt;) | band | bor | bxor | bnot</code><br />
+              <span class="cat-badge">Funcional y Bits</span>
+            </td>
+            <td>Desplazamientos de bits y operaciones l&oacute;gicas bit a bit sobre enteros de 64 bits (<code>LongInt</code>).</td>
+            <td><code>print (12 band 10), (1 &lt;&lt; 4), (64 &gt;&gt; 2)</code> &rarr; <code>8 16 16</code></td>
+          </tr>
+          <tr data-cat="funcional">
+            <td><code>bitget | bitset | bitclear | bittoggle | popcount</code><br />
+              <span class="cat-badge">Funcional y Bits</span>
+            </td>
+            <td>Consulta, activa, limpia o invierte bits individuales (<code>0..63</code>) y cuenta bits activos (peso de Hamming).</td>
+            <td><code>x = bitset(0, 3) : print bitget(x, 3), popcount(x)</code> &rarr; <code>1 1</code></td>
+          </tr>
+          <tr data-cat="control">
+            <td><code>argc | argv$(n) | command$ | command$(n)</code><br />
+              <span class="cat-badge">Sistema</span>
+            </td>
+            <td>N&uacute;mero y lectura de argumentos de l&iacute;nea de comandos (base <code>1</code>, o cadena completa con <code>command$</code> / <code>n=0</code>). Compatible con scripts y binarios <code>--bind</code>.</td>
+            <td><code>if argc &gt; 0 then print argv$(1)</code><span class="ex-out">&rarr; <em>primer argumento</em></span>
+            </td>
+          </tr>
+          <tr data-cat="control">
+            <td><code>esbasic --bind script.ebs [salida]</code><br />
+              <span class="cat-badge">Sistema</span>
+            </td>
+            <td>Empaqueta <code>script.ebs</code> y todos sus m&oacute;dulos <code>IMPORT</code> dentro de un &uacute;nico ejecutable binario aut&oacute;nomo sin dependencias externas.</td>
+            <td><code>esbasic --bind app.ebs app.exe</code><span class="ex-out">&rarr; <em>ejecutable standalone</em></span>
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -1050,12 +1086,14 @@
   </footer>
   <script>
     let currentCat = "all";
+
     function setCategory(cat, btn) {
       currentCat = cat;
       document.querySelectorAll(".pill-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       filterManual();
     }
+
     function filterManual() {
       const input = document.getElementById("manualSearch");
       const clearBtn = document.getElementById("clearSearchBtn");
@@ -1084,6 +1122,7 @@
         `${visible} entrada(s) encontrada(s)` :
         `Mostrando todas las entradas (${rows.length})`;
     }
+
     function clearManualSearch() {
       const input = document.getElementById("manualSearch");
       input.value = "";
@@ -1093,4 +1132,5 @@
     document.addEventListener("DOMContentLoaded", filterManual);
   </script>
 </body>
+
 </html>

@@ -1,0 +1,33 @@
+PackageIdentifier: JJuanHdez.esBASIC
+PackageVersion: 0.9.2
+PackageLocale: es-ES
+Publisher: JJuanHdez
+PublisherUrl: https://github.com/jjuanhdez
+PublisherSupportUrl: https://github.com/jjuanhdez/esbasic/issues
+Author: JJuanHdez
+PackageName: es>BASIC
+PackageUrl: https://github.com/jjuanhdez/esbasic
+License: MIT
+LicenseUrl: https://github.com/jjuanhdez/esbasic/blob/main/LICENSE
+Copyright: Copyright (c) 2026 JJuanHdez
+ShortDescription: IntÃ©rprete de BASIC moderno, educativo y cientÃ­fico con racionales, complejos, matrices y cÃ¡lculo numÃ©rico.
+Description: >-
+  es>BASIC es un intÃ©rprete de BASIC moderno y multiplataforma escrito en FreeBASIC.
+  Combina la sencillez clÃ¡sica de BASIC con nÃºmeros racionales exactos de 64 bits,
+  nÃºmeros complejos, Ã¡lgebra lineal de matrices y vectores, estadÃ­stica descriptiva,
+  combinatoria, teorÃ­a de nÃºmeros, cÃ¡lculo numÃ©rico (deriv, trapz, root),
+  distribuciÃ³n normal, diccionarios, tipos definidos por el usuario, programaciÃ³n
+  funcional de primera clase (lambda, map, filter, reduce), argumentos CLI
+  y empaquetado de ejecutables autÃ³nomos (--bind).
+Tags:
+  - basic
+  - interprete
+  - educacion
+  - ciencia
+  - matematicas
+  - retro
+  - freebasic
+  - cli
+ReleaseNotesUrl: https://github.com/jjuanhdez/esbasic/releases/tag/v0.9.2
+ManifestType: locale
+ManifestVersion: 1.6.0

@@ -1,4 +1,4 @@
-# Manual y Referencia Completa de es>BASIC v0.9.0
+# Manual y Referencia Completa de es>BASIC v0.9.2
 **Educative & Scientific BASIC**
 
 ---
@@ -295,6 +295,8 @@ Todas las funciones matriciales aceptan tanto el identificador directo (`A()`) c
 | `playsound f$ [,"async"\|"loop"]` | Reproduce audio `.wav` o `.mp3` en escritorio (no disponible en WASM). | `playsound "alerta.wav", "async"` |
 | `alert msg$` / `sleep [ms]` | Muestra aviso destacado con sonido (`alert`) o pausa ejecución (`wait` / `pause`). | `sleep 500` |
 | `date$` / `time$` / `timer` | Fecha actual, hora actual y segundos transcurridos con precisión decimal. | `t0 = timer` |
+| `shell cmd$` / `exec$(cmd$)` | Ejecuta un comando del sistema operativo o captura su salida estándar en texto. | `out$ = exec$("ver")` |
+| `environ "K=V"` / `environ$(k$)` | Define o lee variables de entorno del sistema operativo. | `print environ$("PATH")` |
 
 ### 6.3 Gestión de ficheros (Canales `#1` a `#32`)
 

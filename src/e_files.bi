@@ -28,7 +28,10 @@ Private Dim Shared g_fileModes(1 To MAX_FILE_CHANNELS) As Integer ' 0=cerrado, 1
 'Declare Function fileExists_(path As String) As Boolean
 'Declare Function fileKill_(path As String) As Boolean
 'Declare Function fileRename_(oldPath As String, newPath As String) As Boolean
-
+'Declare Function sysShellExec_(Byref rawCmd As String) As Integer
+'Declare Function sysExecCapture_(Byref rawCmd As String) As String
+'Declare Function sysEnvironGet_(Byref varName As String) As String
+'Declare Sub sysEnvironSet_(Byref exprStr As String
 
 ' 1. INICIALIZACIÓN Y BÚSQUEDA DE CANALES (#1..#32)
 
@@ -251,3 +254,110 @@ Function fileRename_(oldPath As String, newPath As String) As Boolean
     End If
     Return True
 End Function
+
+
+' 5. Comandos Shell, Exec$() y Environ
+/' 
+'SHELL (sentencia)
+'	shell "dir" / shell cmd$	Ejecuta el comando del sistema operativo y devuelve el control al terminar (funciona en Windows, Linux, macOS, BSD, Haiku, MS-DOS, AmigaOS y RISC OS).
+'SHELL(...) (función opcional)
+'	codigo = shell("comando")	Ejecuta el comando y devuelve su código de salida numérico (0 si tuvo éxito).
+'EXEC$(cmd$) (función)
+'	salida$ = exec$("ver")	Ejecuta el comando y devuelve toda su salida estándar (stdout) como una cadena String.
+'• Sistemas modernos (POSIX / Win32): Usa Open Pipe cmd For Input.
+'• MS-DOS (__fb_dos__): Redirige internamente cmd > _ebs_tmp.out, lee el archivo y lo borra.
+'• WebAssembly (WASM_WEB): Devuelve "" de forma segura (sin bloquear ni fallar).
+'/
+' --- Ejecutar comando del sistema y devolver código de salida (SHELL) ---
+Function sysShellExec_(Byref rawCmd As String) As Integer
+    Dim cmd As String = Trim(rawCmd)
+    If Len(cmd) = 0 Then Return 0
+#Ifdef WASM_WEB
+    Return -1 ' Sin shell de SO en navegador
+#Else
+    Return Shell(cmd)
+#EndIf
+End Function
+
+' --- Ejecutar comando y capturar su salida estándar en String (EXEC$) ---
+Function sysExecCapture_(Byref rawCmd As String) As String
+    Dim cmd As String = Trim(rawCmd)
+    If Len(cmd) = 0 Then Return ""
+    
+#Ifdef WASM_WEB
+    Return ""
+    
+#Elseif Defined(__FB_DOS__) Or Defined(__FB_AMIGA__) Or Defined(__FB_MORPHOS__) Or Defined(__fb_riscos__)
+'' MS-DOS no soporta tuberías reales (Open Pipe): simular con archivo temporal
+    ' Sistemas sin tuberías anónimas POSIX (MS-DOS, AmigaOS, MorphOS, RISC OS):
+    ' Redirigir salida estándar a fichero temporal y leerlo sin depender de Dir()
+    Dim tmpFile As String = "_ebstmp.out"
+    Dim fNum As Integer = Freefile
+    If Open(tmpFile For Input As #fNum) = 0 Then
+        Close #fNum
+        Kill tmpFile
+    End If
+
+    #If Defined(__FB_AMIGA__) Or Defined(__FB_MORPHOS__)
+        ' En AmigaDOS/MorphOS la redirección >fichero va justo tras el nombre del comando
+        Dim spPos As Integer = Instr(cmd, " ")
+        If spPos > 0 Then
+            Shell Left(cmd, spPos - 1) & " >" & tmpFile & Mid(cmd, spPos)
+        Else
+            Shell cmd & " >" & tmpFile
+        End If
+    #Else
+        Shell cmd & " > " & tmpFile
+    #EndIf
+
+    Dim outStr As String = ""
+    fNum = Freefile
+    If Open(tmpFile For Binary Access Read As #fNum) = 0 Then
+        Dim fLen As LongInt = Lof(fNum)
+        If fLen > 0 Then
+            outStr = Space(fLen)
+            Get #fNum, 1, outStr
+        End If
+        Close #fNum
+        Kill tmpFile
+    End If
+    Return outStr
+    
+#Else
+    ' Windows, Linux, macOS, FreeBSD, Haiku, RISC-V, illumos, QNX, Raspberry Pi (Tubería nativa Open Pipe)
+    Dim fNum As Integer = Freefile
+    Dim outStr As String = ""
+    Dim linea As String = ""
+    If Open Pipe(cmd For Input As #fNum) = 0 Then
+        While Not Eof(fNum)
+            Line Input #fNum, linea
+            If Len(outStr) > 0 Then outStr &= Chr(10)
+            outStr &= linea
+        Wend
+        Close #fNum
+    End If
+    Return outStr
+#EndIf
+End Function
+
+/'
+'ENVIRON$(nombre$) (función)
+'	ruta$ = environ$("PATH") o usuario$ = environ("USER")	Devuelve el valor de la variable de entorno indicada (o "" si no existe). Funciona igual con o sin el sufijo $.
+'ENVIRON "CLAVE=VALOR" (sentencia)
+'	environ "MI_APP=1"	Establece o modifica una variable de entorno del proceso actual (utilizada por subprocesos lanzados con SHELL o EXEC$()).
+'/
+' --- Leer variable de entorno del sistema (ENVIRON$) ---
+Function sysEnvironGet_(Byref varName As String) As String
+    Dim k As String = Trim(varName)
+    If Len(k) = 0 Then Return ""
+    Return Environ(k)
+End Function
+
+' --- Establecer o modificar variable de entorno (ENVIRON "CLAVE=VALOR") ---
+Sub sysEnvironSet_(Byref exprStr As String)
+    Dim s As String = Trim(exprStr)
+    If Len(s) = 0 Then Exit Sub
+#If Not Defined(__FB_MORPHOS__) And Not Defined(__FB_AMIGA__)
+    SetEnviron s
+#EndIf
+End Sub

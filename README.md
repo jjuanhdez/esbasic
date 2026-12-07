@@ -261,10 +261,15 @@ next
 * `color fg [, bg]`: Cambia el color de primer plano y fondo de la consola (acepta códigos numéricos `0`..`15` o nombres como `yellow`, `blue`, `"white"`, `"black"`).
 * `locate fila, col` / `at(fila, col)`: Posiciona el cursor de texto en las coordenadas indicadas (base 1).
 * `inverse` / `normal`: Activa vídeo inverso (texto negro sobre fondo blanco) o restaura el modo normal.
-* `beep` / `bell`: Emite un pitido estándar del sistema.
-* `sound frecuencia_hz, duracion_ms`: Emite un tono de la frecuencia (Hz) y duración (ms) indicadas.
-* `alert expr`: Emite un pitido, muestra un recuadro destacado en vídeo inverso con el mensaje y espera a pulsar una tecla.
 * `nop`: No realiza ninguna operación (*No Operation*); útil como marcador de posición en ramas o bucles vacíos.
+
+### Sonido y música (`BEEP`, `SOUND`, `PLAY`, `PLAYSOUND`, `ALERT`)
+* `beep` / `bell`: Emite un pitido estándar del sistema.
+* `sound frecuencia_hz, duracion_ms`: Emite un tono de la frecuencia (Hz) y duración (ms) indicadas (compatible con escritorio, Web Audio API y altavoz interno en MS-DOS).
+* `play cadena_mml$ [, modo$]`: Sintetizador *Music Macro Language* (notas `A`–`G` con `#`/`+`/`-`, octavas `O0`–`O6`, `>`, `<`, tempo `T32`–`T255`, duración `L1`–`L64`, puntillo `.`, silencios `P`/`R`, notas MIDI `N0`–`N84` y articulación `MN`/`ML`/`MS`). Soporta reproducción no bloqueante en segundo plano con `MB` o `"async"`, y detención con `play ""`.
+* `playsound archivo$ [, modo$]`: Reproduce audio `.wav` o `.mp3` en modo `"sync"`, `"async"` o `"loop"` (`playsound ""` detiene el sonido). 
+  * *Compatibilidad:* Disponible en Windows, Linux, macOS y BSD (en WebAssembly, MS-DOS sin utilidades externas y sistemas retro embebidos se ignora sin error).
+* `alert expr`: Emite un pitido, muestra un recuadro destacado en vídeo inverso con el mensaje y espera a pulsar una tecla.
 
 ```basic
 cls

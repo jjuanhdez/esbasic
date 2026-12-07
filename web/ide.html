@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -22,8 +23,9 @@
   <meta name="twitter:description" content="Prueba es>BASIC (Educative & Scientific BASIC) directamente en tu navegador sin instalación." />
   <meta name="twitter:image" content="https://aquiesta.org/esbasic" />
   <!-- Estilos -->
-  <link rel="stylesheet" href="style.css?v=0.9.1" />
+  <link rel="stylesheet" href="style.css?v=0.9.2" />
 </head>
+
 <body class="ide-page">
   <!-- Cabecera superior -->
   <header class="wasm-topbar">
@@ -55,9 +57,9 @@
           <option value="mandelbrot">Demo 8: Fractal de Mandelbrot ANSI</option>
           <option value="linspace_sym">Demo 9: Mallas (MXLINSPACE) y Simetría (MXSYM)</option>
           <option value="eigen_vander">Demo 10: Vandermonde, Cholesky y autovalores (MXJACOBI)</option>
-		  <option value="functional_bitwise">Demo 11: Funcional (LAMBDA/MAP), arrays complejos y bitwise</option>
-		  <option value="cientifica">Demo 12: Estadistica, regresion, calculo y probabilidad</option>
-        </optgroup>
+          <option value="functional_bitwise">Demo 11: Funcional (LAMBDA/MAP), arrays complejos y bitwise</option>
+          <option value="cientifica">Demo 12: Estadistica, regresion, calculo y probabilidad</option>
+          <option value="music">Demo 13: Sintetizador Music Macro Language (PLAY)</option </optgroup>
       </select>
       <button type="button" id="btnRun" class="run" onclick="runBasic()" disabled>
         ▶ Ejecutar (F5)
@@ -95,14 +97,15 @@
   <div id="docModal" class="modal-backdrop" onclick="if(event.target===this) closeDocModal()">
     <div class="modal-box">
       <div class="modal-header">
-        <strong id="modalTitle">Manual Rápido de es&gt;BASIC v0.9.1</strong>
+        <strong id="modalTitle">Manual Rápido de es&gt;BASIC v0.9.2</strong>
         <button type="button" onclick="closeDocModal()">✕ Cerrar</button>
       </div>
       <div id="modalBody" class="modal-content">
       </div>
     </div>
   </div>
-  <script src="esbasic.js?v=0.9.1"></script>
-  <script src="app.js?v=0.9.1"></script>
+  <script src="esbasic.js?v=0.9.2"></script>
+  <script src="app.js?v=0.9.2"></script>
 </body>
+
 </html>
