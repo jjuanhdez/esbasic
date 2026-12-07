@@ -1,11 +1,11 @@
 @database "esBASIC.guide"
-@$VER: esBASIC.guide 0.9.2 (07.12.2026)
+@$VER: esBASIC.guide 0.9.3 (07.12.2026)
 @author "J.Juan Hdez."
 (c) "2026 The es>BASIC Development Team - Licencia MIT"
 @wordwrap
 
-@node "Main" "es>BASIC v0.9.2 - Manual de Referencia"
-@{b}es>BASIC v0.9.2 - Educative & Scientific BASIC@{ub}
+@node "Main" "es>BASIC v0.9.3 - Manual de Referencia"
+@{b}es>BASIC v0.9.3 - Educative & Scientific BASIC@{ub}
 Copyright (c) 2026 J.Juan Hdez. - Distribuido bajo Licencia MIT
 Web oficial: https://aquiesta.org/esbasic
 

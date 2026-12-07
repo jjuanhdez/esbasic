@@ -30,11 +30,8 @@
 52 : FileOpStmt     53 : SubstrAssignStmt 54 : ReadStmt     55 : RestoreStmt
 56 : NopStmt        57 : DimTypeStmt    58 : CallSubStmt    59 : LocalStmt
 60 : ExitProcStmt   61 : Clear          62 : Cls            63 : PutGetStmt
-64 : PlayStmt
+64 : PlayStmt       65 : ShellStmt      66 : EnvironStmt
 '/
-
-
-'#Include once "vbcompat.bi"
 
 ' 1. TOKENS Y TABLA HASH DE CACHÉ (MapT)
 Enum TokenType
@@ -393,12 +390,12 @@ End Type
 
 Type DimDecl
     nombre As String
-    lowExpr As Any Ptr        ' <> 0 si lleva "inicio TO fin" en 1ª dim
-    sizeExpr As Any Ptr       ' Límite superior 1ª dim (0 si es lista vacía dim a())
-    lowExpr2 As Any Ptr       ' <> 0 si lleva "inicio TO fin" en 2ª dim
-    sizeExpr2 As Any Ptr      ' Límite superior 2ª dim (<> 0 si es 2D)
+    lowExpr As Any Ptr    ' <> 0 si lleva "inicio TO fin" en 1ª dim
+    sizeExpr As Any Ptr   ' Límite superior 1ª dim (0 si es lista vacía dim a())
+    lowExpr2 As Any Ptr   ' <> 0 si lleva "inicio TO fin" en 2ª dim
+    sizeExpr2 As Any Ptr  ' Límite superior 2ª dim (<> 0 si es 2D)
     initExprs(0 To 127) As Any Ptr   ' lista de expresiones iniciales
-    initCnt As Integer        ' contador de esas expresiones iniciales
+    initCnt As Integer    ' contador de esas expresiones iniciales
 End Type
 
 Type DimStmt
@@ -428,13 +425,13 @@ End Type
 Type SwapStmt
     bbase As StmtTyp
     leftName As String
-    leftIdxExpr As Any Ptr    ' <> 0 si es array(i), 0 si es variable o array completo
+    leftIdxExpr As Any Ptr   ' <> 0 si es array(i), 0 si es variable o array completo
     rightName As String
-    rightIdxExpr As Any Ptr   ' <> 0 si es array(j), 0 si es variable o array completo
+    rightIdxExpr As Any Ptr  ' <> 0 si es array(j), 0 si es variable o array completo
 End Type
 
 Type ListOpStmt
-    bbase As StmtTyp      ' typ = 64 (PLAY "CDEFGAB..." MML)
+    bbase As StmtTyp      ' typ = 64 (31=ListOp, 40=Locate, 41=Color, 43=Sound, 47=PlaySound, 64=Play, 65=Shell, 66=Environ)
     opMode As Integer     ' 0=push/append, 1=pop, 2=insert, 3=delete, 4=sort, 5=reverse
     arrName As String
     targetVar As String   ' variable destino opcional en POP (ej. pop lista, x)
@@ -449,8 +446,8 @@ Type IncDecStmt
     varName As String
     idxExpr1 As Any Ptr
     idxExpr2 As Any Ptr
-    stepExpr As Any Ptr       ' Incremento opcional (por defecto 1): inc x, 5
-    isDec As Boolean          ' False = INC, True = DEC
+    stepExpr As Any Ptr   ' Incremento opcional (por defecto 1): inc x, 5
+    isDec As Boolean      ' False = INC, True = DEC
 End Type
 
 Type SplitStmt
@@ -587,32 +584,32 @@ Type ParamDefT
 End Type
 
 Type ProcDefT
-    procName As String      ' En minúsculas
-    origName As String      ' Nombre original (para asignación estilo QBasic: funcName = val)
-    isFunc As Boolean       ' False = SUB, True = FUNCTION
+    procName As String    ' En minúsculas
+    origName As String    ' Nombre original (para asignación estilo QBasic: funcName = val)
+    isFunc As Boolean     ' False = SUB, True = FUNCTION
     params(0 To 15) As ParamDefT
     paramCnt As Integer
-    bodyStmts As Any Ptr    ' StmtListT Ptr con las sentencias internas del SUB/FUNCTION
-    localLbls As MapT Ptr   ' Etiquetas internas propias del procedimiento
+    bodyStmts As Any Ptr  ' StmtListT Ptr con las sentencias internas del SUB/FUNCTION
+    localLbls As MapT Ptr ' Etiquetas internas propias del procedimiento
 End Type
 ' Nodos AST para invocación de SUB (typ = 58), LOCAL (typ = 59) y EXIT SUB/FUNCTION (typ = 60)
 Type CallSubStmt
-    bbase As StmtTyp        ' typ = 58
+    bbase As StmtTyp      ' typ = 58
     procName As String
     argCnt As Integer
     args(0 To 15) As Any Ptr
 End Type
 
 Type LocalStmt
-    bbase As StmtTyp        ' typ = 59
+    bbase As StmtTyp      ' typ = 59
     vars(0 To 31) As String
     varCnt As Integer
 End Type
 
 Type ExitProcStmt
-    bbase As StmtTyp        ' typ = 60
+    bbase As StmtTyp      ' typ = 60
     isFunc As Boolean
-    retExpr As Any Ptr      ' Opcional: soporta RETURN expr dentro de FUNCTION
+    retExpr As Any Ptr    ' Opcional: soporta RETURN expr dentro de FUNCTION
 End Type
 
 Type SavedVarT

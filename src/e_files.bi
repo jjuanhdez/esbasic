@@ -1,13 +1,14 @@
-' e_files.bi - Gestión de Canales y E/S de Ficheros
+' e_files.bi - Gestión de Canales, E/S de Ficheros y Sistema Operativo
 
 /'
-Módulo encargado de la entrada/salida sobre ficheros secuenciales y binarios:
+Módulo encargado de la entrada/salida sobre ficheros y servicios del SO (v0.9.3):
 - Gestiona hasta 32 canales lógicos simultáneos (#1..#32) mapeados a Freefile.
 - Modos soportados en Open: Input, Output, Append, Binary y RANDOM.
 - Consultas de estado: Eof(n), Lof(n), Loc(n)/TELL(n), Freefile y Fileexists(f$).
 - Operaciones de sistema de archivos: Seek #n, Pos, Kill f$ y Name a$ As b$.
+- Ejecución de comandos (SHELL / EXEC$) con tuberías Open Pipe o redirección
+  temporal en sistemas retro (DOS, AmigaOS, MorphOS, RISC OS) y entorno (ENVIRON / ENVIRON$).
 '/
-
 
 Private Const MAX_FILE_CHANNELS = 32
 
@@ -60,10 +61,8 @@ Private Function fileGetHandle_(chan As Integer, needRead As Boolean = False, ne
         Return 0
     End If
     Dim ff As Integer = g_fileHandles(chan)
-    If ff = 0 Then
-        Print "File channel not open: #"; chan
-        Return 0
-    End If
+    If ff = 0 Then Print "File channel not open: #"; chan: Return 0
+
     Dim m As Integer = g_fileModes(chan)
 	' El modo BINARY (4) permite tanto lectura como escritura
     If needRead Andalso (Cbool(m = 2) Orelse Cbool(m = 3)) Then
@@ -81,7 +80,6 @@ End Function
 
 Function fileOpen_(filePath As String, modeStr As String, chan As Integer) As Boolean
     If chan < 1 Or chan > MAX_FILE_CHANNELS Then
-        'Print "Bad file number: #"; chan
 		Print "Invalid file channel (#1..#"; MAX_FILE_CHANNELS; "): "; chan
         Return False
     End If
@@ -89,12 +87,8 @@ Function fileOpen_(filePath As String, modeStr As String, chan As Integer) As Bo
         Print "File channel already open: #"; chan
         Return False
     End If
-    
     Dim ff As Integer = Freefile
-    If ff <= 0 Then
-        Print "Too many open files (no free channel)"
-        Return False
-    End If
+    If ff <= 0 Then Print "Too many open files (no free channel)": Return False
     
     Dim lowMode As String = Lcase(Trim(modeStr))
     Dim modeCode As Integer = 0
@@ -109,11 +103,7 @@ Function fileOpen_(filePath As String, modeStr As String, chan As Integer) As Bo
         Print "Invalid file open mode: "; modeStr
         Return False
     End Select
-    
-    If openErr <> 0 Then
-        Print "Cannot open file: "; filePath
-        Return False
-    End If
+    If openErr <> 0 Then Print "Cannot open file: "; filePath: Return False
     
     g_fileHandles(chan) = ff
     g_fileModes(chan) = modeCode
@@ -257,17 +247,6 @@ End Function
 
 
 ' 5. Comandos Shell, Exec$() y Environ
-/' 
-'SHELL (sentencia)
-'	shell "dir" / shell cmd$	Ejecuta el comando del sistema operativo y devuelve el control al terminar (funciona en Windows, Linux, macOS, BSD, Haiku, MS-DOS, AmigaOS y RISC OS).
-'SHELL(...) (función opcional)
-'	codigo = shell("comando")	Ejecuta el comando y devuelve su código de salida numérico (0 si tuvo éxito).
-'EXEC$(cmd$) (función)
-'	salida$ = exec$("ver")	Ejecuta el comando y devuelve toda su salida estándar (stdout) como una cadena String.
-'• Sistemas modernos (POSIX / Win32): Usa Open Pipe cmd For Input.
-'• MS-DOS (__fb_dos__): Redirige internamente cmd > _ebs_tmp.out, lee el archivo y lo borra.
-'• WebAssembly (WASM_WEB): Devuelve "" de forma segura (sin bloquear ni fallar).
-'/
 ' --- Ejecutar comando del sistema y devolver código de salida (SHELL) ---
 Function sysShellExec_(Byref rawCmd As String) As Integer
     Dim cmd As String = Trim(rawCmd)
@@ -340,12 +319,6 @@ Function sysExecCapture_(Byref rawCmd As String) As String
 #EndIf
 End Function
 
-/'
-'ENVIRON$(nombre$) (función)
-'	ruta$ = environ$("PATH") o usuario$ = environ("USER")	Devuelve el valor de la variable de entorno indicada (o "" si no existe). Funciona igual con o sin el sufijo $.
-'ENVIRON "CLAVE=VALOR" (sentencia)
-'	environ "MI_APP=1"	Establece o modifica una variable de entorno del proceso actual (utilizada por subprocesos lanzados con SHELL o EXEC$()).
-'/
 ' --- Leer variable de entorno del sistema (ENVIRON$) ---
 Function sysEnvironGet_(Byref varName As String) As String
     Dim k As String = Trim(varName)

@@ -3,12 +3,15 @@
 /'
 Módulo responsable de evaluar nodos Expr del AST y devolver un ValueT Ptr:
 - Literales numéricos (Double), cadenas, booleanos, racionales y complejos.
-- Constantes matemáticas e IEEE 754 (pi, tau, euler, epsilon, inf, nan, null).
-- Operadores aritméticos, relacionales, lógicos, de concatenación y especiales
-para racionales exactos y números complejos.
-- Más de 100 funciones integradas (cadenas, matemáticas, trigonometría,
-complejos, racionales, matrices MX*, diccionarios, ficheros y arrays) más
-invocación de Function definidas por el usuario.
+- Constantes matemáticas, físicas e IEEE 754 (pi, tau, euler, phi, sqrt2,
+ln2, ln10, epsilon, c_light, g_earth, inf, nan, null).
+- Operadores aritméticos, relacionales, lógicos, Bit a Bit (64-Bit), de
+concatenación y especiales para racionales exactos y números complejos.
+- Más de 140 funciones integradas (cadenas, matemáticas, trigonometría,
+estadística, combinatoria, polinomios, teoría de números, cálculo numérico,
+probabilidad continua/discreta, complejos, racionales, matrices MX*,
+vectores, diccionarios, ficheros, sistema y arrays) más invocación de Function 
+definidas por el usuario.
 '/
 
 #include once "e_types.bi"
@@ -191,6 +194,8 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         
         Select Case lowName
         ' 1. Constantes matemáticas predefinidas, lógicas y especiales IEEE 754
+        ' (https://es.wikipedia.org/wiki/Anexo:Constantes_matem%C3%A1ticas)
+        ' (https://es.wikipedia.org/wiki/IEEE_754-1985)
         Case "pi"
             result->isNum = True
             result->numVal = 3.1415926535897932  ' 4.0 * Atn(1.0)
@@ -207,12 +212,55 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             result->isNum = True
             result->numVal = 2.220446049250313e-16 ' Épsilon de máquina (Double IEEE 754) -> Exp(1)
             Return result
+        Case "inf"
+            result->isNum = True
+            result->numVal = mathInf_()
+            Return result ' +Infinito IEEE 754
+        Case "nan"
+            result->isNum = True
+            result->numVal = mathNan_()
+            Return result ' "Not a Number" IEEE 754
+        Case "phi"
+            result->isNum = True
+            result->numVal = 1.61803398874989484820 ' Razón áurea: (1 + Sqr(5)) / 2
+            Return result
+        Case "sqrt2"
+            result->isNum = True
+            result->numVal = 1.41421356237309504880 ' Raíz cuadrada de 2: Sqr(2)
+            Return result
+        Case "ln2"
+            result->isNum = True
+            result->numVal = 0.69314718055994530942 ' Logaritmo natural de 2: Log(2)
+            Return result
+        Case "ln10"
+            result->isNum = True
+            result->numVal = 2.30258509299404568402 ' Logaritmo natural de 10: Log(10)
+            Return result
+            
             ' Ahora los gestiona TK_BOOLEAN
             'Case "true"
             '    result->isNum = True : result->numVal = 1 : Return result
             'Case "false"
             '    result->isNum = True : result->numVal = 0 : Return result
-            ' constantes numéricas de solo lectura:
+            
+            ' 2. Constantes de física y química predefinidas
+            ' (https://periodictablex.com/es/constantes-fisicas/)
+            ' (https://es.wikipedia.org/wiki/Constante_f%C3%ADsica)
+        Case "c_light"
+            result->isNum = True
+            result->numVal = 299792458.0  ' Velocidad de la luz en el vacío (m/s)
+            Return result
+        Case "g_earth"
+            result->isNum = True
+            result->numVal = 9.80665      ' Aceleración estándar de la gravedad (m/s^2)
+            Return result
+            ' h_planck (\(6.62607015 \times 10^{-34}\)) ' Constante de Planck
+            ' k_boltz (\(1.3806549\times 10^{-23}\))    ' Constante de Boltzmann
+            ' h_faraday (\(96485.33212\))               ' Constante de Faraday
+            ' n_avog (\(6.02214076 \times 10^{23}\))    ' Constante de Avogadro
+            ' r_gas (\(8.31446261815324\))              ' Constante universal de los gases ideales
+            
+            ' 3. Constantes numéricas de solo lectura:
         Case "black"        : result->isNum = True : result->numVal = 0 : Return result
         Case "blue"         : result->isNum = True : result->numVal = 1 : Return result
         Case "green"        : result->isNum = True : result->numVal = 2 : Return result
@@ -235,16 +283,7 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             result->numVal = 0
             result->strVal = ""
             Return result
-        Case "inf"
-            Dim zeroDbl As Double = 0.0
-            result->isNum = True
-            result->numVal = 1.0 / zeroDbl
-            Return result ' +Infinito IEEE 754
-        Case "nan"
-            Dim zeroDbl As Double = 0.0
-            result->isNum = True
-            result->numVal = 0.0 / zeroDbl
-            Return result 
+            
             ' 2. Funciones de fecha/hora/azar sin paréntesis estilo BASIC
         Case "date$"
             result->isNum = False
@@ -1197,10 +1236,51 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
                 result->numVal = mathNan_()
             End If
         Case "totient"
-            If a0 <> 0 Andalso a0->isNum <> 0 Then
-                result->numVal = mathTotient_(a0->numVal)
+            'If a0 <> 0 Andalso a0->isNum <> 0 Then
+            '    result->numVal = mathTotient_(a0->numVal)
+            'Else
+            '    result->numVal = mathNan_()
+            'End If
+            result->numVal = Iif(a0 <> 0 Andalso a0->isNum <> 0, mathTotient_(a0->numVal), mathNan_())
+        Case "modinv"
+            result->isNum = 1
+            If a0 <> 0 Andalso a1 <> 0 Andalso a0->isNum <> 0 Andalso a1->isNum <> 0 Then
+                result->numVal = mathModInv_(a0->numVal, a1->numVal)
             Else
                 result->numVal = mathNan_()
+            End If
+        Case "fib"
+            result->isNum = 1
+            If a0 <> 0 Andalso a0->isNum <> 0 Then
+                result->numVal = mathFib_(a0->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "primefactors"
+            ' Sintaxis: primefactors(n, res())
+            result->isNum = 1
+            result->numVal = mathNan_()
+            If fe->argCnt = 2 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a0->isNum <> 0 Andalso a1->isNum = 0 Then
+                Dim destN As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                result->numVal = mxPrimeFactors_(a0->numVal, destN)
+            End If
+        Case "polyder"
+            ' Sintaxis: polyder(c(), res())
+            result->isBool = 1
+            result->numVal = 0.0
+            If fe->argCnt = 2 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a0->isNum = 0 Andalso a1->isNum = 0 Then
+                Dim srcN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim dstN As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                result->numVal = Iif(mxPolyDer_(srcN, dstN), -1.0, 0.0)
+            End If
+        Case "polyint"
+            ' Sintaxis: polyint(c(), k, res())
+            result->isBool = 1
+            result->numVal = 0.0
+            If fe->argCnt = 3 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Andalso a0->isNum = 0 Andalso a1->isNum <> 0 Andalso a2->isNum = 0 Then
+                Dim srcN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim dstN As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
+                result->numVal = Iif(mxPolyInt_(srcN, a1->numVal, dstN), -1.0, 0.0)
             End If
             
             ' Cálculo numérico
@@ -1353,6 +1433,99 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
                     Case "norminv" : result->numVal = mathNormInv_(a0->numVal, muVal, sigVal)
                     End Select
                 End If
+            End If
+            
+            ' Probabilidad Discreta y Función Beta
+        Case "beta"
+            result->isNum = 1
+            If a0 <> 0 Andalso a1 <> 0 Andalso a0->isNum <> 0 Andalso a1->isNum <> 0 Then
+                result->numVal = mathBeta_(a0->numVal, a1->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "lbeta"
+            result->isNum = 1
+            If a0 <> 0 Andalso a1 <> 0 Andalso a0->isNum <> 0 Andalso a1->isNum <> 0 Then
+                result->numVal = mathLBeta_(a0->numVal, a1->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "simpson"
+            ' Sintaxis: simpson(@f, a, b [, n_subintervalos_par])
+            result->isNum = 1
+            result->numVal = mathNan_()
+            If fe->argCnt >= 3 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Andalso a0->isNum = 0 Andalso a1->isNum <> 0 Andalso a2->isNum <> 0 Then
+                Dim fnRef As String = a0->strVal
+                Dim limA As Double = a1->numVal
+                Dim limB As Double = a2->numVal
+                Dim nSteps As Integer = 1000
+                If fe->argCnt >= 4 Then
+                    Dim a3 As ValueT Ptr = evaluate(fe->args[3])
+                    If a3 <> 0 Andalso a3->isNum <> 0 Andalso a3->numVal >= 2 Then nSteps = Int(a3->numVal)
+                End If
+                If (nSteps And 1) <> 0 Then nSteps += 1 ' Simpson requiere número par de subintervalos
+                
+                Dim hStep As Double = (limB - limA) / Cdbl(nSteps)
+                Dim fa As Double = evalMathCallback1D_(fnRef, limA)
+                Dim fb As Double = evalMathCallback1D_(fnRef, limB)
+                If mathIsNan_(fa) = 0 Andalso mathIsNan_(fb) = 0 Then
+                    Dim suma As Double = fa + fb
+                    Dim okSimp As Boolean = True
+                    For k As Integer = 1 To nSteps - 1
+                        Dim fVal As Double = evalMathCallback1D_(fnRef, limA + Cdbl(k) * hStep)
+                        If mathIsNan_(fVal) <> 0 Then okSimp = False : Exit For
+                        If (k And 1) <> 0 Then
+                            suma += 4.0 * fVal
+                        Else
+                            suma += 2.0 * fVal
+                        End If
+                    Next
+                    If okSimp Then result->numVal = (hStep / 3.0) * suma
+                End If
+            End If
+        Case "binompdf"
+            result->isNum = 1
+            If fe->argCnt = 3 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Andalso a0->isNum <> 0 Andalso a1->isNum <> 0 Andalso a2->isNum <> 0 Then
+                result->numVal = mathBinomPdf_(a0->numVal, a1->numVal, a2->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "binomcdf"
+            result->isNum = 1
+            If fe->argCnt = 3 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Andalso a0->isNum <> 0 Andalso a1->isNum <> 0 Andalso a2->isNum <> 0 Then
+                result->numVal = mathBinomCdf_(a0->numVal, a1->numVal, a2->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "poisspdf"
+            result->isNum = 1
+            If a0 <> 0 Andalso a1 <> 0 Andalso a0->isNum <> 0 Andalso a1->isNum <> 0 Then
+                result->numVal = mathPoissPdf_(a0->numVal, a1->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "poisscdf"
+            result->isNum = 1
+            If a0 <> 0 Andalso a1 <> 0 Andalso a0->isNum <> 0 Andalso a1->isNum <> 0 Then
+                result->numVal = mathPoissCdf_(a0->numVal, a1->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+            
+            ' Álgebra Vectorial y Proyecciones
+        Case "lerp"
+            result->isNum = 1
+            If fe->argCnt = 3 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Andalso a0->isNum <> 0 Andalso a1->isNum <> 0 Andalso a2->isNum <> 0 Then
+                result->numVal = mathLerp_(a0->numVal, a1->numVal, a2->numVal)
+            Else
+                result->numVal = mathNan_()
+            End If
+        Case "clamp"
+            result->isNum = 1
+            If fe->argCnt = 3 Andalso a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Andalso a0->isNum <> 0 Andalso a1->isNum <> 0 Andalso a2->isNum <> 0 Then
+                result->numVal = mathClamp_(a0->numVal, a1->numVal, a2->numVal)
+            Else
+                result->numVal = mathNan_()
             End If
             
             
@@ -1748,13 +1921,6 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
                 Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
                 result->numVal = mxDot_(n0, n1)
             End If
-        Case "mxcross"
-            If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
-                Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
-                Dim n1 As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
-                Dim n2 As String = Iif(Cast(ExprTyp Ptr, fe->args[2])->typ = 2, Cast(VarExpr Ptr, fe->args[2])->nombre, a2->strVal)
-                result->numVal = mxCross_(n0, n1, n2)
-            End If
         Case "mxrow"
             If a0 <> 0 Andalso a1 <> 0 Andalso a2 <> 0 Then
                 Dim n0 As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
@@ -1991,6 +2157,12 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         Case "ctan"
             result->isComplex = True
             If a0 <> 0 Then cTan_(a0->numVal, a0->imagVal, result->numVal, result->imagVal)
+        Case "deg", "degrees"
+            result->isNum = 1
+            result->numVal = Iif(a0 <> 0 Andalso a0->isNum <> 0, mathDeg_(a0->numVal), mathNan_())
+        Case "rad", "radians"
+            result->isNum = 1
+            result->numVal = Iif(a0 <> 0 Andalso a0->isNum <> 0, mathRad_(a0->numVal), mathNan_())
         Case "csinh"
             result->isComplex = True
             If a0 <> 0 Then cSinh_(a0->numVal, a0->imagVal, result->numVal, result->imagVal)
@@ -2009,11 +2181,23 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         Case "catan"
             result->isComplex = True
             If a0 <> 0 Then cAtan_(a0->numVal, a0->imagVal, result->numVal, result->imagVal)
+        Case "cpolar"
+            ' Sintaxis: cpolar(z [, modo]) -> modo 0 = modulo (defecto), modo 1 = angulo (rad)
+            result->isNum = 1
+            If a0 <> 0 Then
+                Dim modoPol As Integer = 0
+                If fe->argCnt >= 2 Andalso a1 <> 0 Andalso a1->isNum <> 0 Then
+                    modoPol = Int(a1->numVal)
+                End If
+                result->numVal = cPolar_(a0->numVal, a0->imagVal, modoPol)
+            Else
+                result->numVal = mathNan_()
+            End If
             
             '
         Case "callfunc"
             If fe->argCnt >= 1 Andalso a0 <> 0 Then
-                Dim callArgs(0 To 15) As ValueT Ptr
+                Dim callArgs(0 To 63) As ValueT Ptr
                 Dim nCall As Integer = fe->argCnt - 1
                 For k As Integer = 0 To nCall - 1
                     callArgs(k) = evaluate(fe->args[k + 1])
@@ -2124,8 +2308,9 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             Dim userProcIdx As Integer = procFind_(fn)
             If userProcIdx >= 0 Andalso g_procs(userProcIdx).isFunc Then
                 Dim nArgs As Integer = fe->argCnt
+                If nArgs > 64 Then nArgs = 64
                 Dim uArgCopies As ValueT Ptr = Callocate(Iif(nArgs > 0, nArgs, 1) * Sizeof(ValueT))
-                Dim uArgs(0 To 15) As ValueT Ptr
+                Dim uArgs(0 To 63) As ValueT Ptr
                 For ua As Integer = 0 To nArgs - 1
                     Dim tmpV As ValueT Ptr = evaluate(fe->args[ua])
                     If tmpV <> 0 Then

@@ -28,13 +28,38 @@ Módulo de soporte nativo para números complejos z = a + bi (Double + Double*i):
 Private Const CPLX_PI As Double = 3.1415926535897932
 
 ' --- Declaraciones anticipadas internas ---
+'Declare Function cEncode_(re As Double, im As Double) As String
+'Declare Function cDecode_(rawVal As String, Byref outRe As Double, Byref outIm As Double) As Boolean
+'Declare Function cFormat_(re As Double, im As Double) As String
+' --- Operaciones aritméticas básicas ---
+'Declare Sub cAdd_(r1 As Double, i1 As Double, r2 As Double, i2 As Double, Byref outRe As Double, Byref outIm As Double)
+'Declare Sub cSub_(r1 As Double, i1 As Double, r2 As Double, i2 As Double, Byref outRe As Double, Byref outIm As Double)
+'Declare Sub cMul_(r1 As Double, i1 As Double, r2 As Double, i2 As Double, Byref outRe As Double, Byref outIm As Double)
+'Declare Sub cDiv_(r1 As Double, i1 As Double, r2 As Double, i2 As Double, Byref outRe As Double, Byref outIm As Double)
+'Declare Sub cPow_(r1 As Double, i1 As Double, r2 As Double, i2 As Double, Byref outRe As Double, Byref outIm As Double)
+' --- Valor absoluto, exponencial, logaritmos y raíz cuadrada ---
 'Declare Function cAbs_(re As Double, im As Double) As Double
-'Declare Sub cMul_(r1 As Double, i1 As Double, r2 As Double, i2 As Double, Byref outR As Double, Byref outI As Double)
-'Declare Sub cDiv_(r1 As Double, i1 As Double, r2 As Double, i2 As Double, Byref outR As Double, Byref outI As Double)
-Declare Sub cExp_(re As Double, im As Double, Byref outR As Double, Byref outI As Double)
-Declare Sub cLog_(re As Double, im As Double, Byref outR As Double, Byref outI As Double)
-'Declare Sub cSqrt_(re As Double, im As Double, Byref outR As Double, Byref outI As Double)
-
+Declare Sub cExp_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
+Declare Sub cLog_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
+'Declare Sub cLog10_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
+'Declare Sub cSqrt_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
+' --- Trigonometría e hipervólicas (directas e inversas) ---
+'Declare Sub cSin_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
+'Declare Sub cCos_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
+'Declare Sub cTan_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
+' --- Conversión entre radianes y grados: deg(rad), rad(deg) ---
+'Declare Function mathDeg_(radVal As Double) As Double
+'Declare Function mathRad_(degVal As Double) As Double
+' --- Hiperbólicas complejas ---
+'Declare Sub cSinh_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
+'Declare Sub cCosh_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
+'Declare Sub cTanh_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
+' --- Trigonométricas inversas complejas ---
+'Declare Sub cAsin_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
+'Declare Sub cAcos_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
+'Declare Sub cAtan_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
+' --- Coordenadas polares desde complejo ---
+'Declare Function cPolar_(re As Double, im As Double, modo As Integer) As Double
 
 ' 1. SERIALIZACIÓN, DECODIFICACIÓN Y FORMATEO DE NÚMEROS COMPLEJOS
 ' Serializa (re, im) al formato interno de almacenamiento en g_vars ("CPLX:re,im")
@@ -159,8 +184,7 @@ End Sub
 Sub cLog_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
     If re = 0.0 Andalso im = 0.0 Then
         Print "Domain error in CLOG(0)"
-        Dim zZero As Double = 0.0
-        outRe = -1.0 / zZero
+        outRe = -mathInf_()
         outIm = 0.0
         Exit Sub
     End If
@@ -221,6 +245,17 @@ Sub cTan_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Doub
     cDiv_(sRe, sIm, cRe, cIm, outRe, outIm)
 End Sub
 
+' --- Conversión entre radianes y grados: deg(rad), rad(deg) ---
+Function mathDeg_(radVal As Double) As Double
+    If mathIsNan_(radVal) Then Return mathNan_()
+    Return radVal * (180.0 / 3.14159265358979323846)
+End Function
+
+Function mathRad_(degVal As Double) As Double
+    If mathIsNan_(degVal) Then Return mathNan_()
+    Return degVal * (3.14159265358979323846 / 180.0)
+End Function
+
 ' --- Hiperbólicas complejas ---
 ' sinh(a + bi) = sinh(a)*cos(b) + i*cosh(a)*sin(b)
 Sub cSinh_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
@@ -246,7 +281,7 @@ Sub cTanh_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Dou
     cDiv_(shRe, shIm, chRe, chIm, outRe, outIm)
 End Sub
 
-' --- Trigonométricas inversas complejas ---
+' --- Trigonométricas inversas complejas (definidas mediante logaritmos complejos) ---
 ' asin(z) = -i * ln(i*z + sqrt(1 - z^2))
 Sub cAsin_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
     Dim z2Re As Double, z2Im As Double
@@ -283,12 +318,11 @@ Sub cAtan_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Dou
     outIm = 0.5 * lnRe
 End Sub
 
-/' 
-Estándar ISO/IEC 9899 (C99) en funciones inversas (cSqrt_, cLog_, cAsin_, cAcos_, cAtan_)
-
-Nuevas funciones complejas:
-• Hiperbólicas complejas: cSinh_ (\(\sinh z = -i \Sin(iz)\)), cCosh_ (\(\cosh z = \Cos(iz)\)) y cTanh_ (\(\tanh z = \sinh z / \cosh z\)).
-• Inversas trigonométricas complejas: cAsin_, cAcos_ y cAtan_ (definidas mediante logaritmos complejos).
-• Logaritmo en Base 10: cLog10_ (\(\log_{10} z = \ln z / \ln 10\)).
-• Coordenadas polares: cPolar_ (devuelve módulo o ángulo, complementando a rect(r, phi)).
-'/
+' Coordenadas polares desde complejo z = a + bi:
+' modo = 0 -> devuelve módulo r = |z|
+' modo = 1 -> devuelve argumento/ángulo theta = arg(z) en radianes (-pi .. pi]
+Function cPolar_(re As Double, im As Double, modo As Integer) As Double
+    Return Iif(modo = 1, Atan2(im, re), cAbs_(re, im))
+End Function
+' Sobre coordenadas polares, lo esencial está cubierto entre rect(r, phi)
+' (polar -> cartesiano) y cpolar(z, modo)/cabs(z)/carg(z) (cartesiano -> polar)

@@ -1,16 +1,51 @@
-rem ============================================================================
-rem  es>BASIC v0.9.2 - Test de Variables de Entorno (ENVIRON / ENVIRON$)
-rem ============================================================================
+' Rotación de Rodrigues en es>BASIC
 
-print "--- 1. Lectura de variables de entorno del sistema ---"
-path$ = environ$("PATH")
-print "Longitud de PATH: "; len(path$)
+sub v_rot(v(), ax(), theta, res())
+    local mag, d, cosT, sinT, i
+    dim k(2), c(2)
 
-rem --- 2. Escritura y lectura en tiempo de ejecucion ---
-environ "ESBASIC_TEST=v0.9.2_OK"
-val$ = environ$("ESBASIC_TEST")
-print "ESBASIC_TEST = "; val$; " (esperado: v0.9.2_OK)"
+    ' Normalizar el eje ax()
+    mag = sqr(dot(ax(), ax()))
+    for i = 0 to 2
+        k(i) = ax(i) / mag
+    next
 
-rem --- 3. Propagacion a subprocesos SHELL / EXEC$ ---
-out$ = exec$("echo %ESBASIC_TEST%")
-print "Heredada por subproceso: "; trim$(out$)
+    ' Producto vectorial c = k x v
+    c(0) = k(1) * v(2) - k(2) * v(1)
+    c(1) = k(2) * v(0) - k(0) * v(2)
+    c(2) = k(0) * v(1) - k(1) * v(0)
+
+    ' Fórmula de Rodrigues
+    d = dot(k(), v())
+    cosT = cos(theta)
+    sinT = sin(theta)
+
+    for i = 0 to 2
+        res(i) = v(i) * cosT + c(i) * sinT + k(i) * d * (1 - cosT)
+    next
+end sub
+
+' --- Programa principal ---
+dim v() = {2.5, -1.5, 3.0}
+dim ax() = {-1, 2, 1}
+dim sig(2)
+dim tabla(1 to 10, 1 to 4)
+
+paso = pi / 5
+
+for i = 1 to 10
+    v_rot v(), ax(), paso, sig()
+
+    for j = 0 to 2
+        v(j) = sig(j)
+    next
+
+    tabla(i, 1) = i * paso
+    tabla(i, 2) = v(0)
+    tabla(i, 3) = v(1)
+    tabla(i, 4) = v(2)
+next
+
+print "   Angle         x          y          z"
+mat print tabla, "##.####"
+end

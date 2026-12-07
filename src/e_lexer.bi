@@ -1,33 +1,33 @@
-' e_lexer.bi - Lectura de Archivos, Preprocesador, Tokenizador y MapT
+' e_lexer.bi - Analizador Léxico / Tokenizador
 
 /'
-Módulo responsable del análisis léxico y almacenamiento asociativo:
-- Lectura de archivos fuente (readFile_) y resolución recursiva de Import
-evitando inclusiones circulares (preprocessIncludes_).
-- Análisis léxico en una pasada (tokenize_) con soporte para:
-* Comentarios de línea (') y de bloque (/' ... '/).
-* Cadenas con secuencias de Escape (\n, \r, \t, \", \\, \0, \xHH).
-* Números decimales, notación científica, racionales (1/3r) y complejos (3i).
-* Operadores compuestos (+=, -=, *=, /=, \=, ^=, &=) y unarios (++, --).
-* Etiquetas al inicio de línea (etiqueta:).
-- Tabla hash con direccionamiento abierto y sondeo lineal (MapT).
+Módulo responsable de convertir el código fuente de es>BASIC en un flujo
+lineal de tokens (TokenListT):
+- Reconocimiento de palabras clave, identificadores con sufijos de tipo
+($, %, &, !, #), literales numéricos (decimal, hexadecimal &H, binario &B,
+octal &O), racionales (1/3r) e imaginarios (3+4i).
+- Procesamiento de cadenas con secuencias de Escape (\n, \t, \r, \", \\).
+- Soporte de comentarios clásicos (REM, '), etiquetas y números de línea.
 '/
 
 #include once "e_types.bi"
 
 ' --- DECLARACIONES ANTICIPADAS OBLIGATORIAS ---
-Declare Function isAlpha_(ch As String) As Boolean
-Declare Function isDigit_(ch As String) As Boolean
-Declare Function mapNew_() As MapT Ptr
-Declare Sub mapPut_(m As MapT Ptr, key As String, valor As String)
-Declare Function mapGet_(m As MapT Ptr, key As String) As String
-Declare Sub mapDelete_(m As MapT Ptr)
 'Declare Function getDirPath_(filePath As String) As String
-'Declare Sub addToken_(tl As TokenListT Ptr, typ As TokenType, txt As String)
-'Declare Function tokenize_(source As String) As TokenListT Ptr
-'Declare Sub freeTokenList_(tl As TokenListT Ptr)
 'Declare Function readFile_(path As String) As String
 'Function preprocessIncludes_(src As String, baseDir As String, includedFiles() As String, Byref incCount As Integer) As String
+'Declare Sub addToken_(tl As TokenListT Ptr, typ As TokenType, txt As String)
+'Declare Sub freeTokenList_(tl As TokenListT Ptr)
+Declare Function isAlpha_(ch As String) As Boolean
+Declare Function isDigit_(ch As String) As Boolean
+'Declare Function tokenize_(source As String) As TokenListT Ptr
+'Declare Function hashKey_(k As String, cap As Integer) As Integer
+Declare Function mapNew_() As MapT Ptr
+'Declare Sub mapResize_(m As MapT Ptr)
+Declare Sub mapPut_(m As MapT Ptr, key As String, valor As String)
+Declare Function mapGet_(m As MapT Ptr, key As String) As String
+'Declare Function mapHasKey_(m As MapT Ptr, key As String) As Boolean
+Declare Sub mapDelete_(m As MapT Ptr)
 
 
 ' 1. UTILIDADES DE RUTAS, LECTURA DE FICHEROS Y PREPROCESADOR IMPORT
@@ -42,6 +42,7 @@ Function getDirPath_(filePath As String) As String
         End If
     Next
     If lastSlash > 0 Then Return Left(filePath, lastSlash)
+    
     Return ""
 End Function
 
@@ -49,11 +50,14 @@ End Function
 Function readFile_(filePath As String) As String
     Dim ff As Integer = Freefile
     If Open(filePath For Binary Access Read As #ff) <> 0 Then Return ""
+    
     Dim fSize As Longint = Lof(ff)
     If fSize <= 0 Then Close #ff: Return ""
+    
     Dim buf As String = Space(fSize)
     Get #ff, , buf
     Close #ff
+    
     Return buf
 End Function
 
@@ -147,22 +151,17 @@ End Sub
 Private Function isAlpha_(ch As String) As Boolean
     If Len(ch) = 0 Then Return False
     Dim c As Integer = Asc(ch)
-    'Return (c >= 65 And c <= 90) Or (c >= 97 And c <= 122) Or (c = 95)
     Return Cbool((c >= 65 And c <= 90) Or (c >= 97 And c <= 122) Or (c = 95))
 End Function
 
 Private Function isDigit_(ch As String) As Boolean
     If Len(ch) = 0 Then Return False
     Dim c As Integer = Asc(ch)
-    'Return (c >= 48 And c <= 57)
     Return Cbool(c >= 48 And c <= 57)
 End Function
 
 Function tokenize_(src As String) As TokenListT Ptr
     Dim tl As TokenListT Ptr = Callocate(Sizeof(TokenListT))
-    'tl->cnt = 0
-    'tl->capacity = 256
-    'tl->tokens = Callocate(Sizeof(TokenT) * tl->capacity)
     Dim state As TokenizeSt = ST_NORMAL
     Dim i As Integer = 1
     Dim n As Integer = Len(src)
@@ -255,7 +254,6 @@ Function tokenize_(src As String) As TokenListT Ptr
                 i += 1
                 
                 ' Números: enteros, decimales, científicos, racionales (1/3r) y complejos (3i)
-                'Elseif isDigit_(ch) Or (ch = "." And isDigit_(nxt)) Then
             Elseif isDigit_(ch) Orelse (Cbool(ch = ".") Andalso isDigit_(nxt)) Then
                 Dim numStr As String = ""
                 Dim hasDot As Boolean = False

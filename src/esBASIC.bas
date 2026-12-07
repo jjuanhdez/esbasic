@@ -22,7 +22,7 @@ esbasic/
 +-- e_sound.bi   <-- 
 '/
 
-Const APP_VERSION = "0.9.2"
+Const APP_VERSION = "0.9.3"
 
 ' - Perfiles de Compilación Multiplataforma y Retro
 ' Definir modo consola pura (sin fbgfx) para WebAssembly, MS-DOS y AmigaOS
@@ -2294,49 +2294,44 @@ Tips:
 fk>
 '/
 
-' actualicemos la documentación de index.html, README.md y app.js
-' referencia.html, BASIC_MANUAL.TXT y changelog.log
+' Prepara toda la documentación actualizada de v0.9.3 (changelog.log, README.md, docs/BASIC_MANUAL.TXT, docs/MANUAL_COMPLETO.md, m64k_ppc/esBASIC.guide, esBASIC.readme y HTMLs).
+' Actualiza la documentación de index.html, referencia.html, ide.html y app.js
 
 ' añadir compilación cruzada para Windows/macOS en el mismo workflow de GitHub Actions
 
 /' Hoja de ruta para es>BASIC v0.10.0
 '1. Modo Interactivo (REPL) (~60 líneas | Dificultad: Muy Baja)
 '	• Qué hace: Al ejecutar esBASIC sin archivo de entrada, abre un prompt interactivo (es> ) que evalúa expresiones directamente (? 2 + 2 o sin(pi/2)), ejecuta sentencias inmediatas, mantiene el estado de variables/arrays entre líneas e incluye comandos rápidos (LIST, RUN, CLEAR, EXIT).
-'	• Por qué primero: Te servirá inmediatamente para probar de forma ágil todas las nuevas características de la v0.10.0 sin crear archivos .ebs temporales.
-'2. Serialización Nativa JSON (JSONPARSE / JSONSTR$) (~140 líneas | Dificultad: Baja)
+'	• Agiliza pruebas inmediatas de toda la v0.10.0 sin crear archivos .ebs.
+'2.	Programación por Contratos / Aserciones (ASSERT)	Muy Baja
+'	• Valida precondiciones e invariantes (ASSERT cond [, msg$]) y simplifica la batería de tests.
+'3. Serialización Nativa JSON (JSONPARSE / JSONSTR$) (~140 líneas | Dificultad: Baja)
 '	• Qué hace: Convierte cadenas JSON en diccionarios (DICT) mediante un parser recursivo ligero y serializa diccionarios o arrays de vuelta a texto JSON formateado o compacto.
-'3. Ampliación de Estructuras de Datos (SET, Colas QUEUE / Pilas STACK) (~150 líneas | Dificultad: Baja)
+'4. Ampliación de Estructuras de Datos (SET, Colas QUEUE / Pilas STACK) (~150 líneas | Dificultad: Baja)
 '	• Qué hace: Añade conjuntos matemáticos sin duplicados (SETADD, SETHAS, SETDEL, SETUNION, SETINTER, SETDIFF) y colas FIFO (QPUSH, QPOP, QPEEK, QLEN), reutilizando tus mapas MapT y arrays dinámicos.
 ''' Esas 3 funcionan idénticas en todas las arquitecturas.
 
-'4. Manejo Estructurado de Errores (TRY / CATCH / THROW / ERR$) (~200 líneas | Dificultad: Media)
-'5. Expresiones Regulares (REGEXMATCH, REGEXFIND$, REGEXREPLACE$) (~300 líneas | Dificultad: Media)
+'5. Manejo Estructurado de Errores (TRY / CATCH / THROW / ERR$) (~200 líneas | Dificultad: Media)
+'6. POO ligera (TYPE con métodos / SELF o THIS)	Media
+'	• Extiende tus TYPE actuales vinculando SUB/FUNCTION internas y llamadas obj.metodo().
+'7. Expresiones Regulares (REGEXMATCH, REGEXFIND$, REGEXREPLACE$) (~300 líneas | Dificultad: Media)
 
-'6. Gráficos 2D Básicos (SCREEN, PSET, LINE, CIRCLE, RECT, SAVEBMP) (~250 líneas | Dificultad: Media)
-'	• Qué hace: Primitivas gráficas 2D con algoritmos clásicos (Bresenham para líneas y círculos, relleno sólido, paleta RGB) sobre un lienzo en memoria volcándolo a ventana (fbgfx en escritorio), <canvas> en WebAssembly o archivo .bmp en entornos sin entorno gráfico.
-'7. Gráficos de Tortuga (TURTLE, FORWARD, BACK, LEFT, RIGHT, PENUP, PENDOWN) (~100 líneas | Dificultad: Baja sobre el motor 2D)
-'	• Qué hace: Módulo educativo estilo Logo montado directamente sobre el lienzo 2D anterior.
+'8. Gráficos 2D Básicos (SCREEN, PSET, LINE, CIRCLE, RECT, SAVEBMP) (~250 líneas | Dificultad: Media)
+'	• Primitivas gráficas 2D con algoritmos clásicos (Bresenham para líneas y círculos, relleno sólido, paleta RGB) sobre un lienzo en memoria volcándolo a ventana (fbgfx en escritorio), <canvas> en WebAssembly o archivo .bmp en entornos sin entorno gráfico.
+'9. Gráficos de Tortuga (TURTLE, FORWARD, BACK, LEFT, RIGHT, PENUP, PENDOWN) (~100 líneas | Dificultad: Baja sobre el motor 2D)
+'	• Módulo educativo estilo Logo montado directamente sobre el lienzo 2D anterior.
 '     Una vez tienes Line, implementar gráficos de tortuga (FD, BK, LT, RT, PENUP, PENDOWN) se reduce a mantener tres variables de estado (x, y, angulo) y usar trigonometría básica (Sin/Cos).
 
 ''' Requieren abstracciones específicas por sistema operativo (#Ifdef) para no romper los builds cruzados retro.
-'8. Comunicaciones de Red (TCPOPEN, TCPSEND, TCPRECV$, UDPOPEN, HTTPGET$) (~300 líneas | Dificultad: Media-Alta)
-'	• Qué hace: Sockets TCP/UDP sobre Winsock2 (ws2_32) en Windows y BSD Sockets (sys/socket.h) en Linux/macOS/BSD/Haiku/RPi (con stubs seguros en DOS/WASM/Amiga).
-'9. Acceso a Bases de Datos SQL (SQLOPEN, SQLEXEC, SQLQUERY) (~250 líneas | Dificultad: Media-Alta)
+'10. Comunicaciones de Red (TCPOPEN, TCPSEND, TCPRECV$, UDPOPEN, HTTPGET$) (~300 líneas | Dificultad: Media-Alta)
+'	• Sockets TCP/UDP sobre Winsock2 (ws2_32) en Windows y BSD Sockets (sys/socket.h) en Linux/macOS/BSD/Haiku/RPi (con stubs seguros en DOS/WASM/Amiga).
+'11. Acceso a Bases de Datos SQL (SQLOPEN, SQLEXEC, SQLQUERY) (~250 líneas | Dificultad: Media-Alta)
 '	• Qué hace: Integración con SQLite3 (cargada dinámicamente o enlazada en plataformas soportadas) devolviendo filas directamente como arrays de diccionarios (DICT).
-'10. Interoperabilidad FFI (DLLOPEN, DLLCALL, DLLCLOSE) (~250 líneas | Dificultad: Alta)
-'	• Qué hace: Carga dinámica de librerías compartidas (LoadLibrary en Win32, dlopen/dlsym en POSIX) para invocar funciones C externas en tiempo de ejecución.
-'11. Acceso a Hardware / GPIO y Puertos Serie (SERIALOPEN, GPIOMODE, GPIOWRITE, GPIOREAD) (~200 líneas | Dificultad: Alta / Específica de plataforma)
-'	• Qué hace: Control de pines GPIO en Raspberry Pi (/dev/gpiomem o /sys/class/gpio), acceso directo a puertos I/O (Inp/Out) en MS-DOS y comunicación serie (COMx / /dev/ttyUSBx).
-'/
-
-/' 
-¿Hay más funciones de Combinatoria, polinomios y teoría de números, Estadística descriptiva, cuantiles y regresión lineal o Cálculo numérico y funciones especiales / probabilidad, Álgebra vectorial, constantes predefinidas que sea interesante añadir?
-
-Mi recomendación para la siguiente iteración (v0.9.3)
-Si quieres mantener el máximo impacto científico con el mínimo tamaño de código (y 100% compatible con retro/WASM):
-1. Bloque A (Probabilidad discreta y Beta): beta, lbeta, binompdf, binomcdf, poisspdf, poisscdf (reutilizan lgamma y comb que ya tienes).
-2. Bloque B (Cálculo y Polinomios): simpson, polyder, polyint, lerp, clamp.
-3. Bloque C (Teoría de Números y Constantes): modinv, fib, primefactors y las constantes matemáticas/físicas (tau, phi, inf, nan, c_light, g_earth).
+'12. Interoperabilidad FFI (DLLOPEN, DLLCALL, DLLCLOSE) (~250 líneas | Dificultad: Alta)
+'	• Carga dinámica de librerías compartidas (LoadLibrary en Win32, dlopen/dlsym en POSIX) para invocar funciones C externas en tiempo de ejecución.
+'13. Acceso a Hardware / GPIO y Puertos Serie (SERIALOPEN, GPIOMODE, GPIOWRITE, GPIOREAD) (~200 líneas | Dificultad: Alta / Específica de plataforma)
+'	• Control de pines GPIO en Raspberry Pi (/dev/gpiomem o /sys/class/gpio), acceso directo a puertos I/O (Inp/Out) en MS-DOS y comunicación serie (COMx / /dev/ttyUSBx).
 '/
 
 ' Arrancamos v0.10.0 con el Punto 1: Modo Interactivo (REPL) para que al ejecutar esBASIC sin argumentos tengas consola interactiva inmediata con evaluación directa (? expr), historial de variables y comandos LIST / RUN / CLEAR
+' Seguimos con la Programación por Contratos / Aserciones (ASSERT) para validar precondiciones e invariantes (ASSERT cond [, msg$]).

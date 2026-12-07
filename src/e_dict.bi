@@ -1,13 +1,12 @@
 ' e_dict.bi - Diccionarios Asociativos Clave-Valor
 
 /'
-Módulo encargado de gestionar diccionarios dinámicos clave-valor sobre MapT:
-- Creación y reinicio: DICT d, DCLEAR d.
-- Lectura y escritura: DSET d, clave$, valor / DGET(d, clave$) / DGET$(d, clave$).
-- Consultas y borrado: DLEN(d), DHAS(d, clave$) / KEYEXISTS, DDEL d, clave$.
-- Exportación de claves: DKEYS d, arr$() (copia todas las claves activas a 1D).
-- Implementa borrado con re-hash de clúster contiguo (tombstone-free) para no
-romper las cadenas de sondeo lineal de MapT.
+Módulo de tablas hash dinámicas (MapT) para pares clave-valor:
+- Inserción, consulta, comprobación y borrado O(1) amortizado con sondaje
+  lineal y re-hash contiguo sin tombstones (dset, dget, dget$, keyexists,
+  dhas, ddel, keyremove, dclear, dlen).
+- Extracción de claves/valores a arrays y fusión de diccionarios (dkeys,
+  dvals, dvals$, dmerge).
 '/
 
 #include once "e_lexer.bi"

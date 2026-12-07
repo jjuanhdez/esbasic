@@ -4,9 +4,9 @@
 Módulo encargado de transformar el flujo de tokens (TokenListT) en un Árbol
 de Sintaxis Abstracta (AST) ejecutable:
 - Gestión de tablas en tiempo de compilación: Data (g_dataExprs), Type (g_typeDefs)
-y procedimientos Sub/Function (g_procs).
+y procedimientos Sub/Function (g_procs) con bloqueo de ámbito (Goto/Gosub/etiquetas).
 - Evaluador de expresiones con jerarquía completa de precedencia de operadores.
-- Parser de sentencias estructuradas y clásicas (parseSingleStmt).
+- Parser de sentencias estructuradas, clásicas, audio MML (PLAY) y sistema (Shell/Environ).
 - Emparejamiento de bloques de control en una pasada (resolveBlocks_).
 - Liberación recursiva de memoria de nodos Expr y Stmt (freeExpr_ / freeStmt_).
 '/
@@ -198,6 +198,7 @@ End Sub
 Private Function isReservedWord(w As String) As Boolean
     Select Case Lcase(Trim(w))
     Case "pi", "tau", "euler", "epsilon", "null", "inf", "nan", "true", "false", _
+        "phi", "sqrt2", "ln2", "ln10", "c_light", "g_earth", _
         "and", "or", "xor", "not", "mod", "div", "to", "step", "then", "else", _
         "elseif", "endif", "end", "if", "for", "next", "while", "wend", "do", _
         "loop", "until", "goto", "gosub", "return", "print", "input", "line", _
@@ -704,8 +705,6 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             End If
             consume(p, TK_RPAREN)
         End If
-        If isFn Andalso matchWord(p, "as") Then p->posic += 1
-        
         If isFn Andalso matchWord(p, "as") Then p->posic += 1
         
         Dim bodySl As StmtListT Ptr = Callocate(Sizeof(StmtListT))
@@ -2208,7 +2207,7 @@ Sub freeStmt_(stmt As Any Ptr)
         freeExpr_(rs->sizeExpr1)
         freeExpr_(rs->sizeExpr2)
         'Case 31 To 35, 40, 41, 43, 47 ' ListOpStmt (PUSH, POP, INSERT, DELETE, SORT, REVERSE, LOCATE, COLOR, SOUND, PLAYSOUND)
-    Case 31, 40, 41, 43, 47 ' ListOpStmt / Locate / Color / Sound / PlaySound
+    Case 31, 40, 41, 43, 47, 64, 65, 66 ' ListOpStmt / Locate / Color / Sound / PlaySound / Play / Shell / Environ
         Dim ls As ListOpStmt Ptr = Cast(ListOpStmt Ptr, stmt)
         ls->arrName = ""
         ls->targetVar = ""
@@ -2321,150 +2320,3 @@ Sub freeStmtList_(sl As StmtListT Ptr)
     End If
     Deallocate(sl)
 End Sub
-
-
-
-
-
-
-/'
-• If X = 1 Then FIN (salto clásico a etiqueta).
-• If X = 1 Then Print "OK" y If X = 1 Then A = 10 Else A = 20 (en una línea).
-• Bloques If ... Then / Elseif ... Then / Else / End If (o ENDIF).
-'/
-' Función auxiliar: lee una sentencia directa o varias encadenadas con : 
-' en una misma línea hasta encontrar salto de línea, fin de archivo o else
-/'
-Function parseInlineBranch(p As ParserT Ptr) As Any Ptr
-    Dim firstStmt As Any Ptr = parseSingleStmt(p)
-    If firstStmt = 0 Then Return 0
-    
-    If getToken(p, 0)->typ = TK_COLON Then
-        Dim mStmt As MultiStmt Ptr = Callocate(Sizeof(MultiStmt))
-        mStmt->bbase.typ = 25
-        mStmt->stmts(0) = firstStmt
-        mStmt->stmtCnt = 1
-        
-        While match(p, TK_COLON)
-            Dim tok As TokenT Ptr = getToken(p, 0)
-            If tok->typ = TK_LINE Or tok->typ = TK_EOF Then Exit While
-            If tok->typ = TK_WORD And Lcase(Trim(tok->txt)) = "else" Then Exit While
-            
-            Dim nextIn As Any Ptr = parseSingleStmt(p)
-            If nextIn <> 0 And mStmt->stmtCnt < 32 Then
-                mStmt->stmts(mStmt->stmtCnt) = nextIn
-                mStmt->stmtCnt += 1
-            End If
-        Wend
-        Return mStmt
-    End If
-    
-    Return firstStmt
-End Function
-
-' Nivel 5: División entera () y módulo (MOD)
-Function intDivModExpr(p As ParserT Ptr) As Any Ptr
-    Dim expr As Any Ptr = multiplicativeExpr(p)
-    Do
-        Dim tok As TokenT Ptr = getToken(p, 0)
-        Dim op As String = Lcase(Trim(tok->txt))
-        Dim isDivMod As Boolean = ((tok->typ = TK_OPERATOR) Andalso (op = "\" Or op = "%")) Orelse _
-        ((tok->typ = TK_WORD) Andalso (op = "div" Or op = "mod"))
-        If Not isDivMod Then Exit Do
-        p->posic += 1
-        Dim rightExpr As Any Ptr = multiplicativeExpr(p)
-        Dim node As OpExpr Ptr = Callocate(Sizeof(OpExpr))
-        node->bbase.typ = 3
-        node->izda = expr
-        node->oper = Iif(op = "div", "\", Iif(op = "%", "mod", op))
-        node->dcha = rightExpr
-        expr = node
-    Loop
-    Return expr
-End Function
-
-' Nivel 6: Suma, resta y concatenación
-Function additiveExpr(p As ParserT Ptr) As Any Ptr
-    Dim expr As Any Ptr = intDivModExpr(p)
-    Do
-        Dim tok As TokenT Ptr = getToken(p, 0)
-        If tok->typ <> TK_OPERATOR Then Exit Do
-        Dim op As String = Trim(tok->txt)
-        If op <> "+" And op <> "-" And op <> "&" Then Exit Do
-        p->posic += 1
-        Dim rightExpr As Any Ptr = intDivModExpr(p)
-        Dim node As OpExpr Ptr = Callocate(Sizeof(OpExpr))
-        node->bbase.typ = 3
-        node->izda = expr
-        node->oper = op
-        node->dcha = rightExpr
-        expr = node
-    Loop
-    Return expr
-End Function
-
-' Nivel 7: Comparaciones (=, <, >, <=, >=, <>)
-Function comparisonExpr(p As ParserT Ptr) As Any Ptr
-    Dim expr As Any Ptr = additiveExpr(p)
-    Do
-        Dim tok As TokenT Ptr = getToken(p, 0)
-        If tok->typ <> TK_OPERATOR And tok->typ <> TK_EQUALS Then Exit Do
-        Dim op As String = Trim(tok->txt)
-        If op <> "=" And op <> "<" And op <> ">" And op <> "<=" And op <> ">=" And op <> "<>" Then Exit Do
-        p->posic += 1
-        Dim rightExpr As Any Ptr = additiveExpr(p)
-        Dim node As OpExpr Ptr = Callocate(Sizeof(OpExpr))
-        node->bbase.typ = 3
-        node->izda = expr
-        node->oper = op
-        node->dcha = rightExpr
-        expr = node
-    Loop
-    Return expr
-End Function
-
-
-' Nivel 4: Multiplicación y división en coma flotante 
-Function multiplicativeExpr(p As ParserT Ptr) As Any Ptr
-    Dim expr As Any Ptr = powerExpr(p)
-    Do
-        Dim tok As TokenT Ptr = getToken(p, 0)
-        If tok->typ <> TK_OPERATOR Then Exit Do
-        Dim op As String = Trim(tok->txt)
-        If op <> "*" And op <> "/" Then Exit Do
-        p->posic += 1
-        Dim rightExpr As Any Ptr = powerExpr(p)
-        Dim node As OpExpr Ptr = Callocate(Sizeof(OpExpr))
-        node->bbase.typ = 3
-        node->izda = expr
-        node->oper = op
-        node->dcha = rightExpr
-        expr = node
-    Loop
-    Return expr
-End Function
-
-
-
-
-' --- GESTIÓN DE LISTAS DE SENTENCIAS ---
-Function newStmtList_() As StmtListT Ptr
-    Dim sl As StmtListT Ptr = Callocate(Sizeof(StmtListT))
-    sl->cnt = 0
-    sl->capacity = 64
-    sl->stmts = Callocate(Sizeof(Any Ptr) * sl->capacity)
-    Return sl
-End Function
-
-Sub addStmt(sl As StmtListT Ptr, stmt As Any Ptr)
-    If sl->capacity <= 0 Then
-        sl->capacity = 64
-        sl->stmts = Callocate(Sizeof(Any Ptr) * sl->capacity)
-    Elseif sl->cnt >= sl->capacity Then
-        sl->capacity *= 2
-        sl->stmts = Reallocate(sl->stmts, Sizeof(Any Ptr) * sl->capacity)
-    End If
-    (sl->stmts)[sl->cnt] = stmt
-    sl->cnt += 1
-End Sub
-'/

@@ -1,19 +1,28 @@
-' e_math.bi - Biblioteca Matemática, Trigonométrica e IEEE 754
-' Estadística, Combinatoria y Polinomios
+' e_math.bi - Biblioteca Matemática, Científica, Estadística y Probabilística
 
 /'
-Módulo de funciones matemáticas escalares para es>BASIC:
-- Aritmética y redondeo: Abs, Sgn, Sqr/SQRT, Int/FLOOR, CEIL, Fix, Frac,
-REMAINDER, ROUND, MIN y MAX.
+Módulo de funciones matemáticas escalares para es>BASIC v0.9.3:
+- Aritmética, redondeo e interpolación: Abs, Sgn, Sqr/SQRT, Int/FLOOR, CEIL,
+Fix, Frac, REMAINDER, ROUND, MIN, MAX, LERP y CLAMP.
 - Trigonometría directa e inversa: Sin, Cos, Tan, Asin, Acos, Atn/ATAN, ATAN2.
 - Exponenciales, logaritmos e hiperbólicas: Exp, Log/LN (Base e o arbitraria),
 LOG10 y TANH.
-- Inspección de punto flotante IEEE 754: ISNAN e ISINF (portable en C/WASM).
+- Inspección IEEE 754 portable: ISNAN e ISINF (máscara de bits de 64 bits).
+- Estadística descriptiva, cuantiles y regresión: MEAN, MEDIAN, STDEV, Var,
+MODE, PERCENTILE, QUARTILE, IQR, LINREG_M, LINREG_B, LINREG_R y LINREG_Y.
+- Combinatoria y polinomios: FACT, PERM, COMB y POLYVAL (Horner).
+- Teoría de números (64-Bit): GCD, LCM, ISPRIME, NEXTPRIME, MODPOW, TOTIENT,
+MODINV, FIB y PRIMEFACTORS.
+- Cálculo numérico, especiales y probabilidad: TRAPZ, GAMMA, LGAMMA, BETA,
+LBETA, ERF, ERFC, NORMPDF, NORMCDF, NORMINV, BINOMPDF, BINOMCDF, POISSPDF
+y POISSCDF.
 '/
 
 '#include once "e_types.bi"
 
 ' --- DECLARACIONES ANTICIPADAS OBLIGATORIAS ---
+'Declare Function mathInf_() As Double
+'Declare Function mathNan_() As Double
 'Declare Function mathAbs_(x As Double) As Double
 'Declare Function mathSgn_(x As Double) As Double
 'Declare Function mathSqrt_(x As Double) As Double
@@ -77,6 +86,11 @@ LOG10 y TANH.
 
 
 ' 1. FUNCIONES ARITMÉTICAS, REDONDEO Y EXTREMOS (MIN / MAX)
+Function mathInf_() As Double
+    Dim bits As Ulongint = &H7FF0000000000000ULL
+    Return *Cast(Double Ptr, @bits)
+End Function
+
 'Function mathNan_() As Double
 '    Dim z As Double = 0.0
 '    Return 0.0 / z
@@ -291,7 +305,7 @@ Private Sub mathSortPtr_(arr As Double Ptr, cnt As Integer)
     Wend
 End Sub
 
-' Media aritmética: MEAN(x1, x2, ...) o sobre array
+' --- Media aritmética: MEAN(x1, x2, ...) o sobre array ---
 Function mathMean_(vals As Double Ptr, cnt As Integer) As Double
     If cnt <= 0 Then
         'Print "Domain error in MEAN (empty dataset)"
@@ -304,7 +318,7 @@ Function mathMean_(vals As Double Ptr, cnt As Integer) As Double
     Return suma / Cdbl(cnt)
 End Function
 
-' Mediana: median(x1, x2, ...) o median(array) (trabaja sobre copia temporal)
+' --- Mediana: median(x1, x2, ...) o median(array) (trabaja sobre copia temporal) ---
 Function mathMedian_(vals As Double Ptr, cnt As Integer) As Double
     If vals = 0 Or cnt <= 0 Then
         'Print "Domain error in MEDIAN (empty dataset)"
@@ -332,8 +346,7 @@ Function mathMedian_(vals As Double Ptr, cnt As Integer) As Double
     Return res
 End Function
 
-
-' Desviación estándar muestral (n - 1): STDEV(x1, x2, ...)
+' --- Desviación estándar muestral (n - 1): STDEV(x1, x2, ...) ---
 Function mathStdev_(vals As Double Ptr, cnt As Integer) As Double
     If cnt <= 1 Then
         'Print "Domain error in STDEV (requires at least 2 values)"
@@ -349,7 +362,7 @@ Function mathStdev_(vals As Double Ptr, cnt As Integer) As Double
     Return Sqr(sumaCuad / Cdbl(cnt - 1))
 End Function
 
-' Factorial iterativo: FACT(n) (soporta hasta n = 170 sin overflow IEEE 754)
+' --- Factorial iterativo: FACT(n) (soporta hasta n = 170 sin overflow IEEE 754) ---
 Function mathFact_(nVal As Double) As Double
     Dim n As Integer = Int(nVal)
     If n < 0 Or n <> nVal Then
@@ -366,7 +379,7 @@ Function mathFact_(nVal As Double) As Double
     Return res
 End Function
 
-' Permutaciones nPr: PERM(n, r)
+' --- Permutaciones nPr: PERM(n, r) ---
 Function mathPerm_(nVal As Double, rVal As Double) As Double
     Dim n As Integer = Int(nVal)
     Dim r As Integer = Int(rVal)
@@ -383,7 +396,7 @@ Function mathPerm_(nVal As Double, rVal As Double) As Double
     Return res
 End Function
 
-' Combinaciones nCr: COMB(n, r) (algoritmo multiplicativo sin desbordamiento intermedio)
+' --- Combinaciones nCr: COMB(n, r) (algoritmo multiplicativo sin desbordamiento intermedio) ---
 Function mathComb_(nVal As Double, rVal As Double) As Double
     Dim n As Integer = Int(nVal)
     Dim r As Integer = Int(rVal)
@@ -401,7 +414,7 @@ Function mathComb_(nVal As Double, rVal As Double) As Double
     Return res
 End Function
 
-' Evaluación de polinomio por Método de Horner: POLYVAL(x, c0, c1, ..., cn)
+' --- Evaluación de polinomio por Método de Horner: POLYVAL(x, c0, c1, ..., cn) ---
 ' c(0) es el coeficiente de mayor grado: c0*x^n + c1*x^(n-1) + ... + cn
 Function mathPolyval_(x As Double, coefs As Double Ptr, cnt As Integer) As Double
     If cnt <= 0 Then Return 0.0
@@ -412,7 +425,7 @@ Function mathPolyval_(x As Double, coefs As Double Ptr, cnt As Integer) As Doubl
     Return res
 End Function
 
-' Varianza muestral (n - 1): var(x1, x2, ...) o var(array)
+' --- Varianza muestral (n - 1): var(x1, x2, ...) o var(array) ---
 Function mathVar_(vals As Double Ptr, cnt As Integer) As Double
     If vals = 0 Or cnt <= 1 Then
         'Print "Domain error in VAR (requires at least 2 values)"
@@ -428,7 +441,7 @@ Function mathVar_(vals As Double Ptr, cnt As Integer) As Double
     Return sumaCuad / Cdbl(cnt - 1)
 End Function
 
-' Moda estadística: mode(x1, x2, ...) o mode(array)
+' --- Moda estadística: mode(x1, x2, ...) o mode(array) ---
 ' Ordena una copia temporal en O(n log n) para contar frecuencias sin usar memoria extra
 Function mathMode_(vals As Double Ptr, cnt As Integer) As Double
     If vals = 0 Or cnt <= 0 Then
@@ -473,7 +486,7 @@ End Function
 
 ' 6. PERCENTILES, CUARTILES Y REGRESIÓN LINEAL
 
-' Percentil p (0 <= p <= 100) mediante interpolación lineal estándar (R-7 / NumPy)
+' --- Percentil p (0 <= p <= 100) mediante interpolación lineal estándar (R-7 / NumPy) ---
 Function mathPercentile_(p As Double, vals As Double Ptr, cnt As Integer) As Double
     If vals = 0 Or cnt <= 0 Or mathIsNan_(p) <> 0 Then Return mathNan_()
     If p < 0.0 Or p > 100.0 Then Return mathNan_()
@@ -503,14 +516,14 @@ Function mathPercentile_(p As Double, vals As Double Ptr, cnt As Integer) As Dou
     Return res
 End Function
 
-' Cuartil q (0 = Min, 1 = Q1, 2 = Mediana, 3 = Q3, 4 = Max)
+' --- Cuartil q (0 = Min, 1 = Q1, 2 = Mediana, 3 = Q3, 4 = Max) ---
 Function mathQuartile_(qVal As Double, vals As Double Ptr, cnt As Integer) As Double
     Dim q As Integer = Int(qVal)
     If q < 0 Or q > 4 Or q <> qVal Then Return mathNan_()
     Return mathPercentile_(Cdbl(q) * 25.0, vals, cnt)
 End Function
 
-' Rango Intercuartílico: IQR = Q3 - Q1
+' --- Rango Intercuartílico: IQR = Q3 - Q1 ---
 Function mathIqr_(vals As Double Ptr, cnt As Integer) As Double
     If vals = 0 Or cnt <= 0 Then Return mathNan_()
     Dim q1 As Double = mathPercentile_(25.0, vals, cnt)
@@ -519,7 +532,7 @@ Function mathIqr_(vals As Double Ptr, cnt As Integer) As Double
     Return q3 - q1
 End Function
 
-' Núcleo de Regresión Lineal Simple (una sola pasada estable para m, b y r)
+' --- Núcleo de Regresión Lineal Simple (una sola pasada estable para m, b y r) ---
 Private Sub mathLinRegCore_(xs As Double Ptr, ys As Double Ptr, cnt As Integer, _
     Byref mOut As Double, Byref bOut As Double, Byref rOut As Double)
     mOut = mathNan_()
@@ -590,7 +603,7 @@ End Function
 
 ' 7. TEORÍA DE NÚMEROS
 
-' Máximo Común Divisor de dos enteros (Algoritmo de Euclides iterativo)
+' --- Máximo Común Divisor de dos enteros (Algoritmo de Euclides iterativo) ---
 Private Function mathGcd2_(valA As Longint, valB As Longint) As Longint
     Dim a As Longint = Abs(valA)
     Dim b As Longint = Abs(valB)
@@ -603,7 +616,7 @@ Private Function mathGcd2_(valA As Longint, valB As Longint) As Longint
     Return a
 End Function
 
-' Mínimo Común Múltiplo de dos enteros (divide antes de multiplicar para evitar overflow)
+' --- Mínimo Común Múltiplo de dos enteros (divide antes de multiplicar para evitar overflow) ---
 Private Function mathLcm2_(valA As Longint, valB As Longint) As Longint
     Dim a As Longint = Abs(valA)
     Dim b As Longint = Abs(valB)
@@ -611,7 +624,7 @@ Private Function mathLcm2_(valA As Longint, valB As Longint) As Longint
     Return (a \ mathGcd2_(a, b)) * b
 End Function
 
-' GCD sobre lista o array: gcd(a, b, ...) o gcd(arr())
+' --- GCD sobre lista o array: gcd(a, b, ...) o gcd(arr()) ---
 Function mathGcd_(vals As Double Ptr, cnt As Integer) As Double
     If vals = 0 Or cnt < 2 Then Return mathNan_()
     For i As Integer = 0 To cnt - 1
@@ -626,7 +639,7 @@ Function mathGcd_(vals As Double Ptr, cnt As Integer) As Double
     Return Cdbl(acc)
 End Function
 
-' LCM sobre lista o array: lcm(a, b, ...) o lcm(arr())
+' --- LCM sobre lista o array: lcm(a, b, ...) o lcm(arr()) ---
 Function mathLcm_(vals As Double Ptr, cnt As Integer) As Double
     If vals = 0 Or cnt < 2 Then Return mathNan_()
     For i As Integer = 0 To cnt - 1
@@ -641,7 +654,7 @@ Function mathLcm_(vals As Double Ptr, cnt As Integer) As Double
     Return Cdbl(acc)
 End Function
 
-' Test de primalidad determinista mediante rueda 6k +/- 1
+' --- Test de primalidad determinista mediante rueda 6k +/- 1 ---
 Function mathIsPrime_(nVal As Double) As Boolean
     If mathIsNan_(nVal) Or nVal <> Int(nVal) Then Return False
     If nVal < 2.0 Then Return False
@@ -658,7 +671,7 @@ Function mathIsPrime_(nVal As Double) As Boolean
     Return True
 End Function
 
-' Siguiente primo mayor que n: nextprime(n)
+' --- Siguiente primo mayor que n: nextprime(n) ---
 Function mathNextPrime_(nVal As Double) As Double
     If mathIsNan_(nVal) <> 0 Or nVal <> Int(nVal) Then Return mathNan_()
     If nVal < 2.0 Then Return 2.0
@@ -672,7 +685,7 @@ Function mathNextPrime_(nVal As Double) As Double
     Return Cdbl(cand)
 End Function
 
-' Exponenciación modular rápida: (base ^ exp) mod m
+' --- Exponenciación modular rápida: (base ^ exp) mod m ---
 Function mathModPow_(baseVal As Double, expVal As Double, modVal As Double) As Double
     If mathIsNan_(baseVal) <> 0 Or mathIsNan_(expVal) <> 0 Or mathIsNan_(modVal) <> 0 Then Return mathNan_()
     If baseVal <> Int(baseVal) Or expVal <> Int(expVal) Or modVal <> Int(modVal) Then Return mathNan_()
@@ -687,16 +700,14 @@ Function mathModPow_(baseVal As Double, expVal As Double, modVal As Double) As D
     
     Dim res As Longint = 1
     While e > 0
-        If (e And 1) = 1 Then
-            res = (res * b) Mod m
-        End If
+        If (e And 1) = 1 Then res = (res * b) Mod m
         e Shr= 1
         b = (b * b) Mod m
     Wend
     Return Cdbl(res)
 End Function
 
-' Función Totiente de Euler phi(n): cantidad de coprimos con n en [1, n]
+' --- Función Totiente de Euler phi(n): cantidad de coprimos con n en [1, n] ---
 Function mathTotient_(nVal As Double) As Double
     If mathIsNan_(nVal) <> 0 Or nVal <> Int(nVal) Or nVal < 1.0 Then Return mathNan_()
     Dim n As Longint = Clngint(nVal)
@@ -715,10 +726,92 @@ Function mathTotient_(nVal As Double) As Double
         End If
         p += Iif(p = 2, 1, 2)
     Wend
-    If temp > 1 Then
-        res -= res \ temp
-    End If
+    If temp > 1 Then res -= res \ temp
     Return Cdbl(res)
+End Function
+
+' --- Inverso modular: a^(-1) mod m (Algoritmo Extendido de Euclides) ---
+Function mathModInv_(aDbl As Double, mDbl As Double) As Double
+    If mathIsNan_(aDbl) Or mathIsNan_(mDbl) Or mathIsInf_(aDbl) <> 0 Or mathIsInf_(mDbl) <> 0 Then Return mathNan_()
+    Dim m As Longint = Clngint(Int(mDbl))
+    If m <= 1 Then Return mathNan_()
+    
+    Dim a As Longint = Clngint(Int(aDbl)) Mod m
+    If a < 0 Then a += m
+    If a = 0 Then Return mathNan_()
+    
+    Dim As Longint t = 0, newT = 1
+    Dim As Longint r = m, newR = a
+    While newR <> 0
+        Dim q As Longint = r \ newR
+        Dim tmpT As Longint = t - q * newT
+        t = newT : newT = tmpT
+        Dim tmpR As Longint = r - q * newR
+        r = newR : newR = tmpR
+    Wend
+    
+    If r > 1 Then Return mathNan_() ' No son coprimos (no existe inverso)
+    If t < 0 Then t += m
+    Return Cdbl(t)
+End Function
+
+' --- Enésimo número de Fibonacci iterativo: fib(n) ---
+Function mathFib_(nDbl As Double) As Double
+    If mathIsNan_(nDbl) Or mathIsInf_(nDbl) <> 0 Then Return mathNan_()
+    Dim n As Longint = Clngint(Int(nDbl))
+    If n < 0 Or n > 1476 Then Return mathNan_()
+    If n = 0 Then Return 0.0
+    If n = 1 Then Return 1.0
+    
+    ' Exacto en LongInt de 64 bits hasta n = 92
+    If n <= 92 Then
+        Dim As Longint a = 0, b = 1, c
+        For i As Integer = 2 To Cint(n)
+            c = a + b
+            a = b
+            b = c
+        Next
+        Return Cdbl(b)
+    End If
+    
+    Dim As Double da = 0.0, db = 1.0, dc
+    For i As Integer = 2 To Cint(n)
+        dc = da + db
+        da = db
+        db = dc
+    Next
+    Return db
+End Function
+
+' --- Descomposición en factores primos: devuelve cantidad de factores y los guarda en outFactors() ---
+Function mathPrimeFactorsRaw_(nDbl As Double, outFactors() As Double) As Integer
+    If mathIsNan_(nDbl) Or mathIsInf_(nDbl) <> 0 Then Return -1
+    Dim n As Longint = Clngint(Int(nDbl))
+    If n < 2 Then Return -1
+    
+    Dim cnt As Integer = 0
+    While (n And 1) = 0
+        Redim Preserve outFactors(0 To cnt)
+        outFactors(cnt) = 2.0 : cnt += 1
+        n \= 2
+    Wend
+    
+    Dim d As Longint = 3
+    While d * d <= n
+        While (n Mod d) = 0
+            Redim Preserve outFactors(0 To cnt)
+            outFactors(cnt) = Cdbl(d) : cnt += 1
+            n \= d
+        Wend
+        d += 2
+    Wend
+    
+    If n > 1 Then
+        Redim Preserve outFactors(0 To cnt)
+        outFactors(cnt) = Cdbl(n) : cnt += 1
+    End If
+    
+    Return cnt
 End Function
 
 
@@ -908,3 +1001,122 @@ Function mathNormInv_(p As Double, mu As Double = 0.0, sigma As Double = 1.0) As
     Return mu + sigma * z
 End Function
 
+' --- Probabilidad Discreta y Función Beta ---
+' --- Función Log-Beta y Beta de Euler: lbeta(x, y), beta(x, y) ---
+Function mathLBeta_(x As Double, y As Double) As Double
+    If mathIsNan_(x) Or mathIsNan_(y) Or x <= 0.0 Or y <= 0.0 Then Return mathNan_()
+    If mathIsInf_(x) <> 0 Or mathIsInf_(y) <> 0 Then Return mathNan_()
+    Return mathLGamma_(x) + mathLGamma_(y) - mathLGamma_(x + y)
+End Function
+
+Function mathBeta_(x As Double, y As Double) As Double
+    Dim lb As Double = mathLBeta_(x, y)
+    If mathIsNan_(lb) Then Return mathNan_()
+    Return Exp(lb)
+End Function
+
+' --- Distribución Binomial: binompdf(k, n, p), binomcdf(k, n, p) ---
+Function mathBinomPdf_(kDbl As Double, nDbl As Double, p As Double) As Double
+    If mathIsNan_(kDbl) Or mathIsNan_(nDbl) Or mathIsNan_(p) Then Return mathNan_()
+    If p < 0.0 Or p > 1.0 Then Return mathNan_()
+    Dim n As Longint = Clngint(Int(nDbl))
+    Dim k As Longint = Clngint(Int(kDbl))
+    If n < 0 Or k < 0 Or k > n Then Return mathNan_()
+    
+    If p = 0.0 Then Return Iif(k = 0, 1.0, 0.0)
+    If p = 1.0 Then Return Iif(k = n, 1.0, 0.0)
+    If k = 0 Then Return (1.0 - p) ^ Cdbl(n)
+    If k = n Then Return p ^ Cdbl(n)
+    
+    ' Cálculo en escala logarítmica mediante lgamma para evitar overflow en n grandes
+    Dim logComb As Double = mathLGamma_(Cdbl(n + 1)) - mathLGamma_(Cdbl(k + 1)) - mathLGamma_(Cdbl(n - k + 1))
+    Dim logProb As Double = logComb + Cdbl(k) * Log(p) + Cdbl(n - k) * Log(1.0 - p)
+    Return Exp(logProb)
+End Function
+
+Function mathBinomCdf_(kDbl As Double, nDbl As Double, p As Double) As Double
+    If mathIsNan_(kDbl) Or mathIsNan_(nDbl) Or mathIsNan_(p) Then Return mathNan_()
+    If p < 0.0 Or p > 1.0 Then Return mathNan_()
+    Dim n As Longint = Clngint(Int(nDbl))
+    Dim k As Longint = Clngint(Int(kDbl))
+    If n < 0 Then Return mathNan_()
+    If k < 0 Then Return 0.0
+    If k >= n Then Return 1.0
+    
+    Dim acc As Double = 0.0
+    For i As Longint = 0 To k
+        acc += mathBinomPdf_(Cdbl(i), Cdbl(n), p)
+    Next
+    If acc > 1.0 Then acc = 1.0
+    Return acc
+End Function
+
+' --- Distribución de Poisson: poisspdf(k, lambda), poisscdf(k, lambda) ---
+Function mathPoissPdf_(kDbl As Double, lam As Double) As Double
+    If mathIsNan_(kDbl) Or mathIsNan_(lam) Or lam < 0.0 Or mathIsInf_(lam) <> 0 Then Return mathNan_()
+    Dim k As Longint = Clngint(Int(kDbl))
+    If k < 0 Then Return mathNan_()
+    
+    If lam = 0.0 Then Return Iif(k = 0, 1.0, 0.0)
+    If k = 0 Then Return Exp(-lam)
+    
+    ' P(X = k) = exp(k * ln(lambda) - lambda - lgamma(k + 1))
+    Dim logProb As Double = Cdbl(k) * Log(lam) - lam - mathLGamma_(Cdbl(k + 1))
+    Return Exp(logProb)
+End Function
+
+Function mathPoissCdf_(kDbl As Double, lam As Double) As Double
+    If mathIsNan_(kDbl) Or mathIsNan_(lam) Or lam < 0.0 Or mathIsInf_(lam) <> 0 Then Return mathNan_()
+    Dim k As Longint = Clngint(Int(kDbl))
+    If k < 0 Then Return 0.0
+    
+    Dim acc As Double = 0.0
+    For i As Longint = 0 To k
+        acc += mathPoissPdf_(Cdbl(i), lam)
+    Next
+    If acc > 1.0 Then acc = 1.0
+    Return acc
+End Function
+
+' --- Álgebra Vectorial y Proyecciones ---
+' --- Interpolación lineal: lerp(a, b, t) ---
+Function mathLerp_(a As Double, b As Double, t As Double) As Double
+    If mathIsNan_(a) Or mathIsNan_(b) Or mathIsNan_(t) Then Return mathNan_()
+    Return a + t * (b - a)
+End Function
+
+' --- Acotación de rango: clamp(x, minVal, maxVal) ---
+Function mathClamp_(x As Double, minVal As Double, maxVal As Double) As Double
+    If mathIsNan_(x) Or mathIsNan_(minVal) Or mathIsNan_(maxVal) Then Return mathNan_()
+    If minVal > maxVal Then Return mathNan_()
+    If x < minVal Then Return minVal
+    If x > maxVal Then Return maxVal
+    Return x
+End Function
+
+/'
+2. Combinatoria, Polinomios y Teoría de Números
+• polyroots2(a, b, c, res()): Raíces reales de ecuaciones cuadráticas (o generalización con el método de Durand-Kerner para polinomios de grado \(N\)).
+• lucas(n): Enésimo número de Lucas (iterativos en 64 bits hasta \(n = 92\), muy usado en docencia y combinatoria).
+'''• primefactors(n, res()): Descomposición en factores primos devolviendo los factores en un array res().
+''''• modinv(a, m): Inverso modular \(a^{-1} \bmod m\) mediante el algoritmo extendido de Euclides (el compañero natural de modpow para aritmética modular y RSA educativo).
+• catalan(n): Números de Catalán \(C_n = \Frac{1}{n+1}\binom{2n}{n}\), fundamentales en combinatoria discreta.
+
+3. Estadística, Correlación y Regresión
+• cov(xs(), ys()) y corr(xs(), ys()): Covarianza muestral y correlación de Pearson directas (complemento natural a Var y linreg_r).
+• skew(arr()) y kurt(arr()): Asimetría (skewness) y curtosis (kurtosis) de una muestra para analizar la forma de distribuciones.
+• zscore(x, mu, sigma) y zscores(arr(), res()): Tipificación estadística \(z = \Frac{x - \mu}{\sigma}\) sobre un valor o sobre todo un vector de datos.
+• polyreg(deg, xs(), ys(), coefs()): Regresión polinómica de grado \(d\) (ajustando un polinomio mediante mínimos cuadrados usando tu propio solver matricial mxsolve de e_matrix.bi).
+
+4. Cálculo Numérico y Funciones Especiales / Probabilidad
+'''• simpson(@f, a, b [, n]): Integración numérica por regla de Simpson compuesta (error \(O(h^4)\) frente a \(O(h^2)\) de trapz, dando 10 veces más precisión con menos evaluaciones en equipos lentos como Amiga o DOS).
+• grad(@f, pt(), res() [, h]): Gradiente numérico \(\nabla f(\mathbf{x})\) de una función multivariable sobre un vector de coordenadas.
+'''• beta(x, y) y lbeta(x, y): Función Beta de Euler \(B(x, y) = \frac{\Gamma(x)\Gamma(y)}{\Gamma(x+y)}\) (se implementa en 3 líneas reutilizando tu lgamma).
+• besselj0(x) y besselj1(x): Funciones de Bessel de primera especie de orden 0 y 1 (mediante aproximaciones polinómicas puras de Abramowitz & Stegun, esenciales en física de ondas y difracción).
+
+5. Álgebra Vectorial y Proyecciones
+'''• lerp(a, b, t) y clamp(x, minVal, maxVal): Interpolación lineal escalar y acotación de rango (imprescindibles en simulación física, gráficos y control numérico).
+• vlerp(u(), v(), t, res()): Interpolación lineal entre dos vectores \(N\)-dimensionales.
+• proj(u(), v(), res()): Proyección ortogonal del vector \(u\) sobre el vector \(v\): \(\text{proj}_v(u) = \Frac{u \cdot v}{v \cdot v} v\).
+• reflect(u(), n(), res()): Vector reflejado respecto a una normal unitaria \(\^{n}\): \(r = u - 2(u \cdot \hat{n})\hat{n}\) (muy útil en óptica geométrica y simulaciones 2D/3D).
+'/

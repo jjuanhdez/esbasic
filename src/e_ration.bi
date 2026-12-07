@@ -1,14 +1,11 @@
-' e_ration.bi - Aritmética Racional Exacta (Longint / Longint)
+' e_ration.bi - Aritmética de Números Racionales Exactos de 64 bits
 
 /'
-Módulo de soporte nativo para números racionales exactos p/q (sufijo 'r'):
-- Representación canónica irreducible sobre enteros de 64 bits (Longint):
-* Denominador siempre positivo (q > 0) y mcd(|p|, q) = 1.
-* El cero se normaliza siempre como 0/1.
-- Serialización interna en g_vars ("RAT:num/den") y formateo legible ("p/q" o "p").
-- Operaciones exactas (+, -, *, /, ^) con reducción cruzada previa por MCD para
-prevenir desbordamientos intermedios en Longint.
-- Conversión de Double a racional mediante fracciones continuas (rFromDouble_).
+Módulo de cálculo exacto sobre fracciones p/q (RatT) sin pérdida de precisión:
+- Construcción y simplificación automática por MCD (rat, num, den).
+- Operaciones aritméticas exactas (+, -, *, /, ^) y comparaciones sin error
+  de redondeo en punto flotante.
+- Conversión bidireccional entre racionales, decimales Double y cadenas.
 '/
 
 '' Los lenguajes más influyentes en cálculo racional son Julia, Ruby, Raku, Haskell,

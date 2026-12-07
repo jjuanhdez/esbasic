@@ -1,12 +1,15 @@
-' e_matrix.bi - Álgebra Lineal y Operaciones Matriciales
+' e_matrix.bi - Álgebra Lineal, Operaciones Matriciales, Vectores y Polinomios
 
 /'
-Módulo de cálculo matricial sobre arrays numéricos 1D (vectores) y 2D (matrices).
-Características principales:
-- Compatible con límites inferiores arbitrarios (lowerBound / lowerBound2).
-- Creación automática del array destino mediante mxEnsure2D_ / mxEnsure1D_.
-- Pivoteo parcial en eliminación gaussiana (LU, inversa, determinante, sistemas).
-- Ortogonalización QR modificada de Gram-Schmidt para estabilidad numérica.
+Módulo de cálculo matricial y vectorial sobre arrays numéricos 1D y 2D:
+- Constructores y propiedades: mxId, mxOnes, mxZeros, mxRnd, mxDiag, mxLinspace,
+mxVander, mxCopy, mxReshape, mxRows, mxCols, mxTrace, mxNorm, mxSum, mxMean,
+mxMin, mxMax, mxEqual, mxSym, mxPrint.
+- Álgebra lineal avanzada: mxAdd, mxSub, mxScale, mxTrans, mxProd, mxOuter,
+mxHadamard, mxDivEl, mxPowEl, mxPow, mxDet, mxInv, mxSolve, mxLU, mxQR,
+mxCholesky, mxJacobi, mxRank.
+- Álgebra vectorial 1D: dot, norm, dist, angle, cross, normalize.
+- Polinomios y teoría de números sobre arrays: polyder, polyint, primefactors.
 '/
 
 '' Los lenguajes más influyentes en cálculo matricial son Dartmouth BASIC (MAT),
@@ -125,13 +128,14 @@ Function mxOuter_(uName As String, vName As String, destName As String) As Doubl
     
     Dim tmpU(0 To m - 1) As Double
     Dim tmpV(0 To n - 1) As Double
-    For i As Integer = 0 To m - 1: tmpU(i) = u->numData[i]: Next
-    For j As Integer = 0 To n - 1: tmpV(j) = v->numData[j]: Next
+    Dim i As Integer, j As Integer
+    For i = 0 To m - 1: tmpU(i) = u->numData[i]: Next
+    For j = 0 To n - 1: tmpV(j) = v->numData[j]: Next
     
     Dim dst As ArrayItemT Ptr = mxEnsure2D_(destName, m, n)
     If dst = 0 Then Return 0
-    For i As Integer = 0 To m - 1
-        For j As Integer = 0 To n - 1
+    For i = 0 To m - 1
+        For j = 0 To n - 1
             dst->numData[i * n + j] = tmpU(i) * tmpV(j)
         Next
     Next
@@ -239,11 +243,11 @@ Function mxNorm_(arrName As String) As Double
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrName)
     If Not mxValidNum_(arr) Then Print "Invalid numeric vector/matrix": Return 0
     
-    Dim r As Integer, c As Integer
+    Dim r As Integer, c As Integer, v As Double
     mxShape_(arr, r, c)
     Dim sumSq As Double = 0
     For i As Integer = 0 To r * c - 1
-        Dim v As Double = arr->numData[i]
+        v = arr->numData[i]
         sumSq += v * v
     Next
     Return Sqr(sumSq)
@@ -472,8 +476,8 @@ Private Function mxElemOp_(aName As String, bName As String, destName As String,
     Return 1
 End Function
 
-REM En la versión optimizada de e_matrix.bi, unificamos mxHadamard_ y mxDivEl_ dentro de mxElemOp_(a, b, dest, isDiv)
 Function mxHadamard_(aName As String, bName As String, destName As String) As Double
+    REM En la versión optimizada de e_matrix.bi, unificamos mxHadamard_ y mxDivEl_ dentro de mxElemOp_(a, b, dest, isDiv)
     Return mxElemOp_(aName, bName, destName, False)
 End Function
 
@@ -537,7 +541,6 @@ Function mxDot_(aName As String, bName As String) As Double
     Return acc
 End Function
 
-' Producto vectorial en R^3: c = a x b
 ' Producto vectorial 3D: cross(u(), v(), res())
 Function mxCross_(aName As String, bName As String, destName As String) As Boolean
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
@@ -947,9 +950,11 @@ End Function
 Sub mxPrint_(arrName As String, fmtStr As String)
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrName)
     If arr = 0 Then Print "Array not dimensioned: "; arrName: Exit Sub
+    
+    Dim n As Integer, i As Integer
     If arr->dims = 1 Then
-        Dim n As Integer = arr->upperBound - arr->lowerBound + 1
-        For i As Integer = 0 To n - 1
+        n = arr->upperBound - arr->lowerBound + 1
+        For i = 0 To n - 1
             If arr->isStr Then
                 Print arr->strData[i]; " ";
             Elseif Len(fmtStr) > 0 Then
@@ -960,11 +965,11 @@ Sub mxPrint_(arrName As String, fmtStr As String)
         Next
         Print
     Else
-        Dim r As Integer, c As Integer
+        Dim r As Integer, c As Integer, j As Integer, idx As Integer
         mxShape_(arr, r, c)
-        For i As Integer = 0 To r - 1
-            For j As Integer = 0 To c - 1
-                Dim idx As Integer = i * c + j
+        For i = 0 To r - 1
+            For j = 0 To c - 1
+                idx = i * c + j
                 If arr->isStr Then
                     Print arr->strData[idx]; Chr(9);
                 Elseif Len(fmtStr) > 0 Then
@@ -1092,6 +1097,75 @@ Function mxNormalize_(aName As String, destName As String) As Boolean
     
     For i As Integer = 0 To n - 1
         resArr->numData[i] = a->numData[i] / nrm
+    Next
+    Return True
+End Function
+
+Function mxPrimeFactors_(nDbl As Double, Byref destName As String) As Double
+    Dim fArr() As Double
+    Dim fCnt As Integer = mathPrimeFactorsRaw_(nDbl, fArr())
+    If fCnt <= 0 Then Return mathNan_()
+    
+    Dim resArr As ArrayItemT Ptr = mxEnsure1D_(destName, fCnt)
+    If resArr = 0 Then Return mathNan_()
+    
+    For i As Integer = 0 To fCnt - 1
+        resArr->numData[i] = fArr(i)
+    Next
+    Return Cdbl(fCnt)
+End Function
+
+' --- Derivada analítica de polinomio (orden descendente como polyval): polyder(c(), res()) ---
+Function mxPolyDer_(cName As String, destName As String) As Boolean
+    Dim cArr As ArrayItemT Ptr = arrayFind_(g_arrays, cName)
+    If Not mxValidNum_(cArr, 1) Then Return False
+    Dim n As Integer = cArr->upperBound - cArr->lowerBound + 1
+    If n <= 0 Then Return False
+    
+    ' Si es polinomio constante (grado 0), su derivada es [0]
+    If n = 1 Then
+        Dim resArr As ArrayItemT Ptr = mxEnsure1D_(destName, 1)
+        If resArr = 0 Then Return False
+        resArr->numData[0] = 0.0
+        Return True
+    End If
+    
+    ' P(x) = c[0]*x^(n-1) + c[1]*x^(n-2) + ... + c[n-1]
+    Dim deg As Integer = n - 1
+    ' Copiar a buffer temporal para soportar aliasing: polyder(c(), c())
+    Dim tmp(0 To n - 2) As Double
+    For i As Integer = 0 To n - 2
+        tmp(i) = cArr->numData[i] * Cdbl(deg - i)
+    Next
+    
+    Dim resArr As ArrayItemT Ptr = mxEnsure1D_(destName, n - 1)
+    If resArr = 0 Then Return False
+    For i As Integer = 0 To n - 2
+        resArr->numData[i] = tmp(i)
+    Next
+    Return True
+End Function
+
+' --- Integral analítica de polinomio con constante k (orden descendente): polyint(c(), k, res()) ---
+Function mxPolyInt_(cName As String, kConst As Double, destName As String) As Boolean
+    If mathIsNan_(kConst) Then Return False
+    Dim cArr As ArrayItemT Ptr = arrayFind_(g_arrays, cName)
+    If Not mxValidNum_(cArr, 1) Then Return False
+    Dim n As Integer = cArr->upperBound - cArr->lowerBound + 1
+    If n <= 0 Then Return False
+    
+    ' P(x) = c[0]*x^(n-1) + ... + c[n-1] -> Int = c[0]/n * x^n + ... + c[n-1]*x + k
+    ' Copiar a buffer temporal para soportar aliasing: polyint(c(), k, c())
+    Dim tmp(0 To n) As Double
+    For i As Integer = 0 To n - 1
+        tmp(i) = cArr->numData[i] / Cdbl(n - i)
+    Next
+    tmp(n) = kConst
+    
+    Dim resArr As ArrayItemT Ptr = mxEnsure1D_(destName, n + 1)
+    If resArr = 0 Then Return False
+    For i As Integer = 0 To n
+        resArr->numData[i] = tmp(i)
     Next
     Return True
 End Function

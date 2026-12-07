@@ -1,0 +1,33 @@
+PackageIdentifier: JJuanHdez.esBASIC
+PackageVersion: 0.9.3
+PackageLocale: en-US
+Publisher: JJuanHdez
+PublisherUrl: https://github.com/jjuanhdez
+PublisherSupportUrl: https://github.com/jjuanhdez/esbasic/issues
+Author: JJuanHdez
+PackageName: es>BASIC
+PackageUrl: https://github.com/jjuanhdez/esbasic
+License: MIT
+LicenseUrl: https://github.com/jjuanhdez/esbasic/blob/main/LICENSE
+Copyright: Copyright (c) 2026 JJuanHdez
+ShortDescription: Modern, cross-platform Educative & Scientific BASIC interpreter
+Description: >-
+  es>BASIC is a modern, portable BASIC interpreter written in FreeBASIC.
+  It combines classic BASIC simplicity with native 64-bit exact rationals,
+  complex numbers, linear algebra matrices and vectors, descriptive statistics,
+  combinatorics, number theory, numerical calculus (deriv, trapz, root),
+  normal probability distributions, dictionaries, user-defined types,
+  first-class functional programming (lambda, map, filter, reduce), CLI
+  arguments, and standalone executable bundling (--bind).
+Moniker: esbasic
+Tags:
+  - basic
+  - interpreter
+  - freebasic
+  - scientific
+  - math
+  - programming-language
+  - cli
+ReleaseNotesUrl: https://github.com/jjuanhdez/esbasic/releases/tag/v0.9.3
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

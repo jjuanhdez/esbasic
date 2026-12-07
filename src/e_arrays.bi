@@ -1,12 +1,15 @@
-' e_arrays.bi - Gestión de Arrays Dinámicos 1D/2D y Listas
+' e_arrays.bi - Gestión Dinámica de Arrays y Listas 1D/2D 
 
 /'
-Módulo encargado de crear, redimensionar, buscar y manipular arrays dinámicos:
-- Soporta arrays 1D y 2D numéricos (Double) y de cadenas (String, sufijo '$').
-- Soporta límites inferiores personalizados (ej. Dim a(-3 To 3)).
-- Soporta listas dinámicas 1D vacías (Dim lista() -> lowerBound=0, upperBound=-1)
-y operaciones de lista: PUSH/Append, POP, INSERT, Delete y Redim PRESERVE.
-- Garantiza liberación limpia de descriptores String en escritorio y WebAssembly.
+Módulo responsable de la creación, indexación y manipulación de arrays y listas
+en tiempo de ejecución:
+- Soporte para arrays 1D y 2D con límites inferiores y superiores arbitrarios
+  (ej. DIM A(-5 TO 5) o matrices DIM M(1 TO 3, 1 TO 4)).
+- Redimensionamiento dinámico con preservación de datos (REDIM PRESERVE) y
+  liberación segura de cadenas y estructuras anidadas (arrayFreeData_).
+- Primitivas de lista sobre arrays 1D: push/append, pop, unshift, shift,
+  insert, delete, sort, reverse y unique.
+- Puente de memoria directa para álgebra lineal, vectores y polinomios (e_matrix.bi).
 '/
 
 #include once "e_types.bi"

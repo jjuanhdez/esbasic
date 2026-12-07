@@ -1,16 +1,17 @@
-' e_string.bi - Procesamiento Avanzado de Cadenas y Formateo
+' e_string.bi - Procesamiento Avanzado de Cadenas y Formato
 
 /'
-Módulo de manipulación de cadenas de texto para es>BASIC:
-- Extracción segura: Left$, Right$, Mid$, SLICE$ (con índices negativos).
-- Búsqueda y reemplazo: RINSTR (búsqueda inversa), REPLACE$ (sustitución global).
-- Tokenización y colecciones: WORD$ / TOKEN$, SPLIT (cadena -> array$), JOIN$.
-- Repetición, conversión de bases numéricas (2..36) y formateo numérico (Format$).
+Módulo de manipulación y formateo de texto en tiempo de ejecución:
+- Extracción, búsqueda y transformación: left$, right$, mid$, instr, rinstr,
+  trim$, ltrim$, rtrim$, ucase$, lcase$, replace$, reverse$, repeat$.
+- Tokenización y unión: split, join$, word$, wordcount.
+- Conversión y formato: str$, val, chr$, asc, bin$, hex$, oct$, format$ y
+  motor completo de plantillas PRINT USING.
 '/
 
 #include once "e_types.bi"
 #include once "e_arrays.bi"
-#include once "string.bi"
+#include once "string.bi"      ' para Format
 
 ' --- DECLARACIONES ANTICIPADAS OBLIGATORIAS ---
 'Declare Function strLeft_(s As String, n As Integer) As String 
