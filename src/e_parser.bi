@@ -692,12 +692,19 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
                     End If
                     Dim parName As String = Trim(getToken(p, 0)->txt)
                     p->posic += 1
+                    ' Aceptar param() en la declaración de SUB y FUNCTION
+                    Dim isArrParam As Boolean = False
+                    If match(p, TK_LPAREN) Then
+                        consume(p, TK_RPAREN)
+                        isArrParam = True
+                    End If
                     If matchWord(p, "as") Then p->posic += 1
                     
                     If g_procs(pIdx).paramCnt < 16 Then
                         Dim k As Integer = g_procs(pIdx).paramCnt
                         g_procs(pIdx).params(k).paramName = parName
                         g_procs(pIdx).params(k).isByRef = isRef
+                        g_procs(pIdx).params(k).isArray = isArrParam
                         g_procs(pIdx).paramCnt += 1
                     End If
                     If Not match(p, TK_COMMA) Then Exit Do
@@ -1697,7 +1704,16 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         If (hasParen Andalso nt->typ <> TK_RPAREN) Or (Not hasParen Andalso nt->typ <> TK_LINE Andalso nt->typ <> TK_COLON Andalso nt->typ <> TK_EOF) Then
             Do
                 If stmt->argCnt < 16 Then
-                    stmt->args(stmt->argCnt) = expression(p)
+                    Dim argTok As TokenT Ptr = getToken(p, 0)
+                    If argTok->typ = TK_WORD Andalso getToken(p, 1)->typ = TK_LPAREN Andalso getToken(p, 2)->typ = TK_RPAREN Then
+                        Dim arrArgE As StringExpr Ptr = Callocate(Sizeof(StringExpr))
+                        arrArgE->bbase.typ = 1
+                        arrArgE->valor = "__ARR:" & Trim(argTok->txt)
+                        stmt->args(stmt->argCnt) = arrArgE
+                        p->posic += 3
+                    Else
+                        stmt->args(stmt->argCnt) = expression(p)
+                    End If
                     stmt->argCnt += 1
                 End If
                 If Not match(p, TK_COMMA) Then Exit Do
@@ -1730,8 +1746,18 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
                 stmt->bbase.typ = 58
                 stmt->procName = Lcase(destName)
                 Do
+                    ' Pasar arr() en las llamadas a SUB (con y sin CALL, con y sin paréntesis)
                     If stmt->argCnt < 16 Then
-                        stmt->args(stmt->argCnt) = expression(p)
+                        Dim argTok As TokenT Ptr = getToken(p, 0)
+                        If argTok->typ = TK_WORD Andalso getToken(p, 1)->typ = TK_LPAREN Andalso getToken(p, 2)->typ = TK_RPAREN Then
+                            Dim arrArgE As StringExpr Ptr = Callocate(Sizeof(StringExpr))
+                            arrArgE->bbase.typ = 1
+                            arrArgE->valor = "__ARR:" & Trim(argTok->txt)
+                            stmt->args(stmt->argCnt) = arrArgE
+                            p->posic += 3
+                        Else
+                            stmt->args(stmt->argCnt) = expression(p)
+                        End If
                         stmt->argCnt += 1
                     End If
                     If Not match(p, TK_COMMA) Then Exit Do

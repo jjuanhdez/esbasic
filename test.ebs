@@ -1,21 +1,16 @@
 ' Rotación de Rodrigues en es>BASIC
 
+dim v() = {2.5, -1.5, 3.0}
+dim ax() = {-1, 2, 1}
+dim k(2), c(2), sig(2)
+dim tabla(9, 3)
+
 sub v_rot(v(), ax(), theta, res())
-    local mag, d, cosT, sinT, i
+    local d, cosT, sinT, i, ok
     dim k(2), c(2)
 
-    ' Normalizar el eje ax()
-    mag = sqr(dot(ax(), ax()))
-    for i = 0 to 2
-        k(i) = ax(i) / mag
-    next
-
-    ' Producto vectorial c = k x v
-    c(0) = k(1) * v(2) - k(2) * v(1)
-    c(1) = k(2) * v(0) - k(0) * v(2)
-    c(2) = k(0) * v(1) - k(1) * v(0)
-
-    ' Fórmula de Rodrigues
+    ok = normalize(ax(), k())
+    ok = cross(k(), v(), c())
     d = dot(k(), v())
     cosT = cos(theta)
     sinT = sin(theta)
@@ -26,26 +21,35 @@ sub v_rot(v(), ax(), theta, res())
 end sub
 
 ' --- Programa principal ---
-dim v() = {2.5, -1.5, 3.0}
-dim ax() = {-1, 2, 1}
-dim sig(2)
-dim tabla(1 to 10, 1 to 4)
-
 paso = pi / 5
 
-for i = 1 to 10
-    v_rot v(), ax(), paso, sig()
+for i = 0 to 9
+    v_rot(v(), ax(), paso, sig())
 
     for j = 0 to 2
         v(j) = sig(j)
     next
 
-    tabla(i, 1) = i * paso
-    tabla(i, 2) = v(0)
-    tabla(i, 3) = v(1)
-    tabla(i, 4) = v(2)
+    tabla(i, 0) = (i + 1) * paso
+    tabla(i, 1) = v(0)
+    tabla(i, 2) = v(1)
+    tabla(i, 3) = v(2)
 next
 
-print "   Angle         x          y          z"
-mat print tabla, "##.####"
+print " Angle       x       y       z"
+mat print tabla, "###.####"
 end
+
+/'
+ Angle       x       y       z
+0.6283  3.9018  -0.0529 1.5076
+1.2566  3.9725  1.0961  -0.7198
+1.8850  2.6849  1.5081  -2.8314
+2.5133  0.5309  1.0258  -4.0207
+3.1416  -1.6667 -0.1667 -3.8333
+3.7699  -3.0685 -1.6138 -2.3409
+4.3982  -3.1391 -2.7628 -0.1135
+5.0265  -1.8516 -3.1748 1.9981
+5.6549  0.3024  -2.6925 3.1873
+6.2832  2.5000  -1.5000 3.0000
+'/

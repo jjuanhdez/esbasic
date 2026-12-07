@@ -325,12 +325,13 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             Return result
         End If
         
-        ' Si es una instancia de estructura TYPE (ej. vA), devolver su identificador para paso por parámetro
-        If g_varTypes <> 0 Andalso Len(mapGet_(g_varTypes, lowName)) > 0 Then
+        ' Si el identificador corresponde a un array existente (o a un alias activo),
+        ' devolver su nombre para poder pasarlo por referencia a SUB o FUNCTION
+        If arrayFind_(g_arrays, varName) <> 0 Then
             result->isNum = False
             result->strVal = varName
             Return result
-        End If
+        End If       
         
         '' 3. Variable normal almacenada en g_vars
         Dim varValue As String = mapGet_(g_vars, varName)

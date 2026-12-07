@@ -18,6 +18,7 @@ en tiempo de ejecución:
 'DEclare Sub arrayFreeData_(item As ArrayItemT Ptr)
 Declare Function arrayListNew_() As ArrayListT Ptr
 Declare Sub arrayListDelete_(al As ArrayListT Ptr)
+'Declare Function arrayResolveName_(arrName As String) As String
 Declare Function arrayFind_(al As ArrayListT Ptr, nombre As String) As ArrayItemT Ptr
 Declare Function arrayCreate_(al As ArrayListT Ptr, nombre As String, dims As Integer, lb1 As Integer, ub1 As Integer, lb2 As Integer = 0, ub2 As Integer = 0) As Boolean
 Declare Sub arrayErase_(al As ArrayListT Ptr, nombre As String)
@@ -59,10 +60,24 @@ Function arrayListNew_() As ArrayListT Ptr
     Return al
 End Function
 
+Function arrayResolveName_(arrName As String) As String
+    Dim cur As String = Trim(arrName)
+    If g_arrayAliases = 0 Then Return cur
+    Dim depth As Integer = 0
+    While depth < 32
+        Dim mapped As String = mapGet_(g_arrayAliases, Lcase(cur))
+        If Len(mapped) = 0 Or Lcase(mapped) = Lcase(cur) Then Exit While
+        cur = mapped
+        depth += 1
+    Wend
+    Return cur
+End Function
+
 ' Busca un array por nombre (insensible a mayúsculas/minúsculas)
 Function arrayFind_(al As ArrayListT Ptr, arrName As String) As ArrayItemT Ptr
     If al = 0 Then Return 0
-    Dim lowName As String = Lcase(Trim(arrName))
+    Dim resolved As String = arrayResolveName_(arrName)
+    Dim lowName As String = Lcase(Trim(resolved))
     For i As Integer = 0 To al->cnt - 1
         If Lcase(Trim(al->items[i].nombre)) = lowName Then Return @al->items[i]
     Next

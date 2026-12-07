@@ -581,6 +581,7 @@ End Type
 Type ParamDefT
     paramName As String
     isByRef As Boolean
+    isArray As Boolean    ' <-- NUEVO: True si se declaró como param()
 End Type
 
 Type ProcDefT
@@ -618,11 +619,20 @@ Type SavedVarT
     oldVal As String
 End Type
 
+Type SavedAliasT          ' <-- NUEVO: guarda alias de arrays sombreados en el marco
+    aliasName As String
+    existed As Boolean
+    oldTarget As String
+End Type
+
 Type CallFrameT
     procIdx As Integer
     savedVars As SavedVarT Ptr
     savedCnt As Integer
     savedCap As Integer
+    savedAliases As SavedAliasT Ptr  ' <-- NUEVO
+    aliasCnt As Integer              ' <-- NUEVO
+    aliasCap As Integer              ' <-- NUEVO
     exitRequested As Boolean
 End Type
 
@@ -660,7 +670,8 @@ Dim Shared g_typeDefs() As TypeDefT
 Dim Shared g_typeDefCnt As Integer
 Dim Shared g_typeDefCap As Integer
 Dim Shared g_varTypes As MapT Ptr      ' Mapea nombre_variable -> nombre_tipo (ej. "p" -> "punto")
-Dim Shared g_strVars As MapT Ptr      ' Variables escalares declaradas con DIM x AS STRING (sin $)
+Dim Shared g_strVars As MapT Ptr       ' Variables escalares declaradas con DIM x AS STRING (sin $)
+Dim Shared g_arrayAliases As MapT Ptr  ' <-- NUEVO: mapea param_array -> nombre_array_real
 ' --- Tablas y pila de llamadas de SUB y FUNCTION ---
 Dim Shared g_procs() As ProcDefT
 Dim Shared g_procCnt As Integer

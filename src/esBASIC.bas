@@ -122,6 +122,45 @@ Sub frameSaveAndSetVar_(frameIdx As Integer, varName As String, newEncodedVal As
     mapPut_(g_vars, varName, newEncodedVal)
 End Sub
 
+Sub frameSaveAndSetAlias_(frameIdx As Integer, aliasName As String, targetArrName As String)
+    Dim lowA As String = Lcase(Trim(aliasName))
+    Dim resolvedTarget As String = arrayResolveName_(targetArrName)
+    
+    For i As Integer = 0 To g_callStack(frameIdx).aliasCnt - 1
+        If Lcase(g_callStack(frameIdx).savedAliases[i].aliasName) = lowA Then
+            mapPut_(g_arrayAliases, lowA, resolvedTarget)
+            Exit Sub
+        End If
+    Next
+    
+    If g_callStack(frameIdx).aliasCnt >= g_callStack(frameIdx).aliasCap Then
+        Dim oldCap As Integer = g_callStack(frameIdx).aliasCap
+        Dim newCap As Integer = Iif(oldCap = 0, 8, oldCap * 2)
+        Dim newBuf As SavedAliasT Ptr = Callocate(newCap * Sizeof(SavedAliasT))
+        If g_callStack(frameIdx).savedAliases <> 0 Then
+            For k As Integer = 0 To oldCap - 1
+                newBuf[k].aliasName = g_callStack(frameIdx).savedAliases[k].aliasName
+                newBuf[k].existed   = g_callStack(frameIdx).savedAliases[k].existed
+                newBuf[k].oldTarget = g_callStack(frameIdx).savedAliases[k].oldTarget
+                g_callStack(frameIdx).savedAliases[k].aliasName = ""
+                g_callStack(frameIdx).savedAliases[k].oldTarget = ""
+            Next
+            Deallocate(g_callStack(frameIdx).savedAliases)
+        End If
+        g_callStack(frameIdx).savedAliases = newBuf
+        g_callStack(frameIdx).aliasCap = newCap
+    End If
+    
+    Dim idx As Integer = g_callStack(frameIdx).aliasCnt
+    g_callStack(frameIdx).savedAliases[idx].aliasName = lowA
+    Dim prevTarget As String = mapGet_(g_arrayAliases, lowA)
+    g_callStack(frameIdx).savedAliases[idx].existed = (Len(prevTarget) > 0)
+    g_callStack(frameIdx).savedAliases[idx].oldTarget = prevTarget
+    g_callStack(frameIdx).aliasCnt += 1
+    
+    mapPut_(g_arrayAliases, lowA, resolvedTarget)
+End Sub
+
 ' encodeValueForVars_: Serializa un ValueT al formato interno almacenado en g_vars
 ' (booleanos, racionales codificados, complejos codificados, números o cadenas).
 Function encodeValueForVars_(v As ValueT Ptr) As String
@@ -152,9 +191,12 @@ Function callUserProc_(procIdx As Integer, argVals As ValueT Ptr Ptr, argCnt As 
     g_callDepth += 1
     
     g_callStack(fIdx).procIdx = procIdx
+    g_callStack(fIdx).savedVars = 0
     g_callStack(fIdx).savedCnt = 0
     g_callStack(fIdx).savedCap = 0
-    g_callStack(fIdx).savedVars = 0
+    g_callStack(fIdx).savedAliases = 0
+    g_callStack(fIdx).aliasCnt = 0
+    g_callStack(fIdx).aliasCap = 0
     g_callStack(fIdx).exitRequested = False
     
     ' 1. Si es FUNCTION, sombrear el propio nombre de la función para retorno estilo QBasic (func = val)
@@ -166,6 +208,22 @@ Function callUserProc_(procIdx As Integer, argVals As ValueT Ptr Ptr, argCnt As 
     ' 2. Sombrear y asignar los parámetros recibidos
     For p As Integer = 0 To g_procs(procIdx).paramCnt - 1
         Dim pName As String = g_procs(procIdx).params(p).paramName
+        If g_procs(procIdx).params(p).isArray Then
+            If p < argCnt Andalso argVals[p] <> 0 Andalso argVals[p]->isNum = 0 Then
+                Dim rawArrArg As String = argVals[p]->strVal
+                If Left(rawArrArg, 6) = "__ARR:" Then rawArrArg = Mid(rawArrArg, 7)
+                If arrayFind_(g_arrays, rawArrArg) = 0 Then
+                    Print "Runtime error: Array not dimensioned for parameter "; pName; "(): "; rawArrArg
+                    g_currStmt = 99999999
+                Else
+                    frameSaveAndSetAlias_(fIdx, pName, rawArrArg)
+                End If
+            Else
+                Print "Runtime error: Expected array argument for parameter "; pName; "()"
+                g_currStmt = 99999999
+            End If
+            Continue For
+        End If
         Dim pValStr As String = ""
         If p < argCnt Andalso argVals[p] <> 0 Then
             pValStr = encodeValueForVars_(argVals[p])
@@ -254,6 +312,16 @@ Function callUserProc_(procIdx As Integer, argVals As ValueT Ptr Ptr, argCnt As 
         End If
         g_callStack(fIdx).savedVars[s].varName = ""
         g_callStack(fIdx).savedVars[s].oldVal = ""
+    Next
+    For a As Integer = g_callStack(fIdx).aliasCnt - 1 To 0 Step -1
+        Dim aN As String = g_callStack(fIdx).savedAliases[a].aliasName
+        If g_callStack(fIdx).savedAliases[a].existed Then
+            mapPut_(g_arrayAliases, aN, g_callStack(fIdx).savedAliases[a].oldTarget)
+        Else
+            mapPut_(g_arrayAliases, aN, "")
+        End If
+        g_callStack(fIdx).savedAliases[a].aliasName = ""
+        g_callStack(fIdx).savedAliases[a].oldTarget = ""
     Next
     If g_callStack(fIdx).savedVars <> 0 Then
         Deallocate(g_callStack(fIdx).savedVars)
@@ -890,6 +958,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         ' BLOQUE 4: PANTALLA, SISTEMA, ARRAYS Y COLECCIONES
     Case 61 ' CLEAR (reinicia variables, arrays, diccionarios y ficheros)
         mapDelete_(g_vars)         : g_vars = mapNew_()
+        mapDelete_(g_arrayAliases) : g_arrayAliases = mapNew_()
         mapDelete_(g_varTypes)     : g_varTypes = mapNew_()
         mapDelete_(g_strVars)      : g_strVars = mapNew_()
         arrayListDelete_(g_arrays) : g_arrays = arrayListNew_()
@@ -2034,6 +2103,7 @@ Sub interpret_(source As String)
     
     Dim tokens As TokenListT Ptr = tokenize_(source)
     g_vars = mapNew_()
+    g_arrayAliases = mapNew_()
     g_lbls = mapNew_()
     g_varTypes = mapNew_()
     g_strVars = mapNew_()
@@ -2070,6 +2140,7 @@ Sub interpret_(source As String)
     freeStmtList_(stmts)
     freeTokenList_(tokens)
     mapDelete_(g_vars)
+    mapDelete_(g_arrayAliases)
     mapDelete_(g_lbls)
     mapDelete_(g_varTypes)
     mapDelete_(g_strVars)
