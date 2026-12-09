@@ -4,11 +4,11 @@
 Módulo responsable de la creación, indexación y manipulación de arrays y listas
 en tiempo de ejecución:
 - Soporte para arrays 1D y 2D con límites inferiores y superiores arbitrarios
-  (ej. DIM A(-5 TO 5) o matrices DIM M(1 TO 3, 1 TO 4)).
-- Redimensionamiento dinámico con preservación de datos (REDIM PRESERVE) y
-  liberación segura de cadenas y estructuras anidadas (arrayFreeData_).
-- Primitivas de lista sobre arrays 1D: push/append, pop, unshift, shift,
-  insert, delete, sort, reverse y unique.
+(ej. Dim A(-5 To 5) o matrices Dim M(1 To 3, 1 To 4)).
+- Redimensionamiento dinámico con preservación de datos (Redim Preserve) y
+liberación segura de cadenas y estructuras anidadas (arrayFreeData_).
+- Primitivas de lista sobre arrays 1D: push/Append, pop, unshift, shift,
+insert, Delete, sort, reverse y unique.
 - Puente de memoria directa para álgebra lineal, vectores y polinomios (e_matrix.bi).
 '/
 
@@ -54,9 +54,22 @@ End Sub
 ' Crea e inicializa la lista maestra de arrays del intérprete
 Function arrayListNew_() As ArrayListT Ptr
     Dim al As ArrayListT Ptr = Callocate(Sizeof(ArrayListT))
+    
+    If al = 0 Then
+        evalError_("Out of memory creating array list")
+        Return 0
+    End If
+    
     al->cnt = 0
     al->capacity = 256
     al->items = Callocate(Sizeof(ArrayItemT) * al->capacity)
+    
+    If al->items = 0 Then
+        Deallocate(al)
+        evalError_("Out of memory creating array list items")
+        Return 0
+    End If
+    
     Return al
 End Function
 
@@ -97,11 +110,11 @@ Function arrayCreate_(al As ArrayListT Ptr, arrName As String, dims As Integer, 
     ' Validar rango: se permite ub1 = lb1 - 1 únicamente en 1D para listas vacías DIM a()
     If dims = 1 Then
         If ub1 < lb1 - 1 Then
-            Print "Invalid array bounds for "; cleanName: Return False
+            evalError_("Invalid array bounds for " & cleanName): Return False
         End If
     Else
         If ub1 < lb1 Or ub2 < lb2 Then
-            Print "Invalid 2D array bounds for "; cleanName: Return False
+            evalError_("Invalid 2D array bounds for " & cleanName): Return False
         End If
     End If
     
@@ -122,54 +135,96 @@ Function arrayCreate_(al As ArrayListT Ptr, arrName As String, dims As Integer, 
         If totalElems > 0 Then
             If isStrArr Then
                 existing->strData = Callocate(Sizeof(String) * totalElems)
+                If existing->strData = 0 Then
+                    evalError_("Out of memory creating array " & cleanName)
+                    Return False
+                End If
             Else
                 existing->numData = Callocate(Sizeof(Double) * totalElems)
+                If existing->numData = 0 Then
+                    evalError_("Out of memory creating array " & cleanName)
+                    Return False
+                End If
             End If
         End If
         Return True
     End If
     
     ' Expandir capacidad de la tabla maestra si está llena
-    If al->cnt >= al->capacity Then
-        Dim oldCap As Integer = al->capacity
-        al->capacity *= 2
-        Dim newBuf As ArrayItemT Ptr = Callocate(Sizeof(ArrayItemT) * al->capacity)
-        For i As Integer = 0 To oldCap - 1
-            newBuf[i] = al->items[i]
-            al->items[i].nombre = ""
-        Next
-        Deallocate(al->items)
-        al->items = newBuf
+    /'If al->cnt >= al->capacity Then
+    Dim oldCap As Integer = al->capacity
+    Dim newCap As Integer = oldCap * 2
+    
+    Dim newBuf As ArrayItemT Ptr = Callocate(Sizeof(ArrayItemT) * newCap)
+    If newBuf = 0 Then evalError_("Out of memory expanding array list"): Return False
+    
+    For i As Integer = 0 To oldCap - 1
+        newBuf[i] = al->items[i]
+        al->items[i].nombre = ""
+    Next
+    
+    Deallocate(al->items)
+    al->items = newBuf
+    al->capacity = newCap
+End If
+'/
+If al->cnt >= al->capacity Then
+    Dim oldCap As Integer = al->capacity
+    Dim newCap As Integer = oldCap * 2
+    
+    Dim newBuf As ArrayItemT Ptr = Callocate(Sizeof(ArrayItemT) * newCap)
+    
+    If newBuf = 0 Then
+        evalError_("Out of memory expanding array list")
+        Return False
     End If
     
-    Dim slot As ArrayItemT Ptr = @al->items[al->cnt]
-    slot->nombre = cleanName
-    slot->isStr = isStrArr
-    slot->dims = dims
-    slot->lowerBound = lb1
-    slot->upperBound = ub1
-    slot->lowerBound2 = lb2
-    slot->upperBound2 = ub2
-    slot->numData = 0
-    slot->strData = 0
+    For i As Integer = 0 To oldCap - 1
+        newBuf[i] = al->items[i]
+        al->items[i].nombre = ""
+    Next
     
-    If totalElems > 0 Then
-        If isStrArr Then
-            slot->strData = Callocate(Sizeof(String) * totalElems)
-        Else
-            slot->numData = Callocate(Sizeof(Double) * totalElems)
+    Deallocate(al->items)
+    al->items = newBuf
+    al->capacity = newCap
+End If
+
+Dim slot As ArrayItemT Ptr = @al->items[al->cnt]
+slot->nombre = cleanName
+slot->isStr = isStrArr
+slot->dims = dims
+slot->lowerBound = lb1
+slot->upperBound = ub1
+slot->lowerBound2 = lb2
+slot->upperBound2 = ub2
+slot->numData = 0
+slot->strData = 0
+
+If totalElems > 0 Then
+    If isStrArr Then
+        slot->strData = Callocate(Sizeof(String) * totalElems)
+        If slot->strData = 0 Then
+            evalError_("Out of memory creating array " & cleanName)
+            Return False
+        End If
+    Else
+        slot->numData = Callocate(Sizeof(Double) * totalElems)
+        If slot->numData = 0 Then
+            evalError_("Out of memory creating array " & cleanName)
+            Return False
         End If
     End If
-    
-    al->cnt += 1
-    Return True
+End If
+
+al->cnt += 1
+Return True
 End Function
 
 ' Redimensiona un array existente, conservando valores previos si preserve = True
 Function arrayRedim_(al As ArrayListT Ptr, arrName As String, preserv As Boolean, _
     dims As Integer, ub1 As Integer, ub2 As Integer = 0) As Boolean
     If ub1 < 0 Or (dims = 2 And ub2 < 0) Then
-        Print "Illegal function call (negative array size): "; arrName
+        evalError_("Illegal function call (negative array size): " & arrName)
         Return False
     End If
     
@@ -179,15 +234,13 @@ Function arrayRedim_(al As ArrayListT Ptr, arrName As String, preserv As Boolean
     
     Dim lb1 As Integer = arr->lowerBound
     Dim lb2 As Integer = Iif(dims = 2, arr->lowerBound2, 0)
-    If Not preserv Then
-        Return arrayCreate_(al, arrName, dims, lb1, ub1, lb2, ub2)
-    End If
+    If Not preserv Then Return arrayCreate_(al, arrName, dims, lb1, ub1, lb2, ub2)
     
     If arr->dims <> dims Then
-        Print "Cannot change dimensions with REDIM PRESERVE: "; arrName: Return False
+        evalError_("Cannot change dimensions with REDIM PRESERVE: " & arrName): Return False
     End If
     If (dims = 1 And ub1 < lb1 - 1) Or (dims = 2 And (ub1 < lb1 Or ub2 < lb2)) Then
-        Print "Invalid bounds in REDIM PRESERVE: "; arrName: Return False
+        evalError_("Invalid bounds in REDIM PRESERVE: " & arrName): Return False
     End If
     
     Dim oldD1 As Integer = arr->upperBound - lb1 + 1
@@ -197,7 +250,16 @@ Function arrayRedim_(al As ArrayListT Ptr, arrName As String, preserv As Boolean
     Dim newTotal As Integer = newD1 * newD2
     
     If arr->isStr Then
-        Dim newStr As String Ptr = Iif(newTotal > 0, Callocate(Sizeof(String) * newTotal), 0)
+        'Dim newStr As String Ptr = Iif(newTotal > 0, Callocate(Sizeof(String) * newTotal), 0)
+        Dim newStr As String Ptr = 0
+        
+        If newTotal > 0 Then
+            newStr = Callocate(Sizeof(String) * newTotal)
+            If newStr = 0 Then
+                evalError_("Out of memory in REDIM PRESERVE: " & arrName)
+                Return False
+            End If
+        End If
         If arr->strData <> 0 And newStr <> 0 Then
             Dim copyR As Integer = Iif(oldD1 < newD1, oldD1, newD1)
             Dim copyC As Integer = Iif(oldD2 < newD2, oldD2, newD2)
@@ -210,8 +272,27 @@ Function arrayRedim_(al As ArrayListT Ptr, arrName As String, preserv As Boolean
         arrayFreeData_(arr)
         arr->strData = newStr
     Else
-        Dim newNum As Double Ptr = Iif(newTotal > 0, Callocate(Sizeof(Double) * newTotal), 0)
-        Dim newAuxStr As String Ptr = Iif(arr->strData <> 0 Andalso newTotal > 0, Callocate(Sizeof(String) * newTotal), 0)
+        'Dim newNum As Double Ptr = Iif(newTotal > 0, Callocate(Sizeof(Double) * newTotal), 0)
+        'Dim newAuxStr As String Ptr = Iif(arr->strData <> 0 Andalso newTotal > 0, Callocate(Sizeof(String) * newTotal), 0)
+        Dim newNum As Double Ptr = 0
+        Dim newAuxStr As String Ptr = 0
+        
+        If newTotal > 0 Then
+            newNum = Callocate(Sizeof(Double) * newTotal)
+            If newNum = 0 Then
+                evalError_("Out of memory in REDIM PRESERVE: " & arrName)
+                Return False
+            End If
+            If arr->strData <> 0 Then
+                newAuxStr = Callocate(Sizeof(String) * newTotal)
+                
+                If newAuxStr = 0 Then
+                    Deallocate(newNum)
+                    evalError_("Out of memory in REDIM PRESERVE: " & arrName)
+                    Return False
+                End If
+            End If
+        End If
         If arr->numData <> 0 And newNum <> 0 Then
             Dim copyR As Integer = Iif(oldD1 < newD1, oldD1, newD1)
             Dim copyC As Integer = Iif(oldD2 < newD2, oldD2, newD2)
@@ -246,6 +327,11 @@ Sub arrayInsertAt_(arr As ArrayItemT Ptr, idx As Integer, numVal As Double, strV
     Dim newCnt As Integer = oldCnt + 1
     If arr->isStr Then
         Dim newBuf As String Ptr = Callocate(Sizeof(String) * newCnt)
+        If newBuf = 0 Then 
+            evalError_("Out of memory in array operation")
+            Exit Sub
+        End If
+        
         For i As Integer = 0 To relIdx - 1
             newBuf[i] = arr->strData[i]
         Next
@@ -255,37 +341,124 @@ Sub arrayInsertAt_(arr As ArrayItemT Ptr, idx As Integer, numVal As Double, strV
         Next
         arrayFreeData_(arr)
         arr->strData = newBuf
-    Else
+        /'Else
         Dim hasAux As Boolean = (arr->strData <> 0) Orelse (Len(rawCode) > 0)
         Dim newBuf As Double Ptr = Callocate(Sizeof(Double) * newCnt)
-        Dim newAux As String Ptr = Iif(hasAux, Callocate(Sizeof(String) * newCnt), 0)
+        If newBuf = 0 Then 
+            evalError_("Out of memory in array operation")
+            Exit Sub
+        End If
+        
+        Dim newAux As String Ptr = 0
         For i As Integer = 0 To relIdx - 1
             newBuf[i] = arr->numData[i]
-            If newAux <> 0 Then newAux[i] = Iif(arr->strData <> 0, arr->strData[i], Trim(Str(arr->numData[i])))
+            If newAux <> 0 Then
+                If arr->strData <> 0 Then
+                    newAux[i] = arr->strData[i]
+                Else
+                    newAux[i] = Trim(Str(arr->numData[i]))
+                End If
+            End If
         Next
+        
         newBuf[relIdx] = numVal
-        If newAux <> 0 Then newAux[relIdx] = Iif(Len(rawCode) > 0, rawCode, Trim(Str(numVal)))
+        
+        If newAux <> 0 Then
+            If Len(rawCode) > 0 Then
+                newAux[relIdx] = rawCode
+            Else
+                newAux[relIdx] = Trim(Str(numVal))
+            End If
+        End If
+        
         For i As Integer = relIdx To oldCnt - 1
             newBuf[i + 1] = arr->numData[i]
-            If newAux <> 0 Then newAux[i + 1] = Iif(arr->strData <> 0, arr->strData[i], Trim(Str(arr->numData[i])))
+            
+            If newAux <> 0 Then
+                If arr->strData <> 0 Then
+                    newAux[i + 1] = arr->strData[i]
+                Else
+                    newAux[i + 1] = Trim(Str(arr->numData[i]))
+                End If
+            End If
         Next
+        
         arrayFreeData_(arr)
         arr->numData = newBuf
         arr->strData = newAux
     End If
+    '/
+Else
+    Dim hasAux As Boolean = (arr->strData <> 0) Orelse (Len(rawCode) > 0)
     
-    arr->upperBound = arr->lowerBound + newCnt - 1
+    Dim newBuf As Double Ptr = Callocate(Sizeof(Double) * newCnt)
+    
+    If newBuf = 0 Then
+        evalError_("Out of memory in array operation")
+        Exit Sub
+    End If
+    
+    Dim newAux As String Ptr = 0
+    
+    If hasAux Then
+        newAux = Callocate(Sizeof(String) * newCnt)
+        
+        If newAux = 0 Then
+            Deallocate(newBuf)
+            evalError_("Out of memory in array operation")
+            Exit Sub
+        End If
+    End If
+    
+    For i As Integer = 0 To relIdx - 1
+        newBuf[i] = arr->numData[i]
+        
+        If newAux <> 0 Then
+            If arr->strData <> 0 Then
+                newAux[i] = arr->strData[i]
+            Else
+                newAux[i] = Trim(Str(arr->numData[i]))
+            End If
+        End If
+    Next
+    
+    newBuf[relIdx] = numVal
+    
+    If newAux <> 0 Then
+        If Len(rawCode) > 0 Then
+            newAux[relIdx] = rawCode
+        Else
+            newAux[relIdx] = Trim(Str(numVal))
+        End If
+    End If
+    
+    For i As Integer = relIdx To oldCnt - 1
+        newBuf[i + 1] = arr->numData[i]
+        
+        If newAux <> 0 Then
+            If arr->strData <> 0 Then
+                newAux[i + 1] = arr->strData[i]
+            Else
+                newAux[i + 1] = Trim(Str(arr->numData[i]))
+            End If
+        End If
+    Next
+    
+    arrayFreeData_(arr)
+    arr->numData = newBuf
+    arr->strData = newAux
+End If
 End Sub
 
 ' Elimina el elemento en la posición absoluta idx y compacta el array 1D
 Sub arrayDeleteAt_(arr As ArrayItemT Ptr, idx As Integer)
     If arr = 0 Or arr->dims <> 1 Then Exit Sub
     Dim oldCnt As Integer = arr->upperBound - arr->lowerBound + 1
-    If oldCnt <= 0 Then Print "Cannot delete from empty array": Exit Sub
+    If oldCnt <= 0 Then evalError_("Cannot delete from empty array"): Exit Sub
     
     Dim relIdx As Integer = idx - arr->lowerBound
     If relIdx < 0 Or relIdx >= oldCnt Then
-        Print "Subscript out of range in DELETE": Exit Sub
+        evalError_("Subscript out of range in DELETE"): Exit Sub
     End If
     
     Dim newCnt As Integer = oldCnt - 1
@@ -297,6 +470,11 @@ Sub arrayDeleteAt_(arr As ArrayItemT Ptr, idx As Integer)
     
     If arr->isStr Then
         Dim newBuf As String Ptr = Callocate(Sizeof(String) * newCnt)
+        If newBuf = 0 Then
+            evalError_("Out of memory in array operation")
+            Exit Sub
+        End If
+        
         For i As Integer = 0 To relIdx - 1
             newBuf[i] = arr->strData[i]
         Next
@@ -305,7 +483,7 @@ Sub arrayDeleteAt_(arr As ArrayItemT Ptr, idx As Integer)
         Next
         arrayFreeData_(arr)
         arr->strData = newBuf
-    Else
+        /'Else
         Dim newBuf As Double Ptr = Callocate(Sizeof(Double) * newCnt)
         Dim newAux As String Ptr = Iif(arr->strData <> 0, Callocate(Sizeof(String) * newCnt), 0)
         For i As Integer = 0 To relIdx - 1
@@ -319,45 +497,99 @@ Sub arrayDeleteAt_(arr As ArrayItemT Ptr, idx As Integer)
         arrayFreeData_(arr)
         arr->numData = newBuf
         arr->strData = newAux
+        '/
+    Else
+        Dim newBuf As Double Ptr = Callocate(Sizeof(Double) * newCnt)
+        
+        If newBuf = 0 Then
+            evalError_("Out of memory in array operation")
+            Exit Sub
+        End If
+        
+        Dim newAux As String Ptr = 0
+        
+        If arr->strData <> 0 Then
+            newAux = Callocate(Sizeof(String) * newCnt)
+            
+            If newAux = 0 Then
+                Deallocate(newBuf)
+                evalError_("Out of memory in array operation")
+                Exit Sub
+            End If
+        End If
+        
+        For i As Integer = 0 To relIdx - 1
+            newBuf[i] = arr->numData[i]
+            
+            If newAux <> 0 Then
+                newAux[i] = arr->strData[i]
+            End If
+        Next
+        
+        For i As Integer = relIdx + 1 To oldCnt - 1
+            newBuf[i - 1] = arr->numData[i]
+            
+            If newAux <> 0 Then
+                newAux[i - 1] = arr->strData[i]
+            End If
+        Next
+        
+        arrayFreeData_(arr)
+        arr->numData = newBuf
+        arr->strData = newAux
     End If
     
     arr->upperBound = arr->lowerBound + newCnt - 1
 End Sub
 
-
 ' Libera y elimina por completo un array de la tabla maestra (ERASE)
 Sub arrayErase_(al As ArrayListT Ptr, arrName As String)
     If al = 0 Then Exit Sub
-    Dim lowName As String = Lcase(Trim(arrName))
+    
+    Dim target As ArrayItemT Ptr = arrayFind_(al, arrName)
+    
+    If target = 0 Then
+        evalError_("Array not dimensioned in ERASE: " & arrName)
+        Exit Sub
+    End If
+    
+    Dim idx As Integer = -1
+    
     For i As Integer = 0 To al->cnt - 1
-        If Lcase(Trim(al->items[i].nombre)) = lowName Then
-            arrayFreeData_(@al->items[i])
-            al->items[i].nombre = ""
-            For k As Integer = i To al->cnt - 2
-                al->items[k] = al->items[k + 1]
-            Next
-            al->items[al->cnt - 1].nombre = ""
-            al->items[al->cnt - 1].numData = 0
-            al->items[al->cnt - 1].strData = 0
-            al->cnt -= 1
-            Exit Sub
+        If @al->items[i] = target Then
+            idx = i
+            Exit For
         End If
     Next
-    Print "Array not dimensioned in ERASE: "; arrName
+    
+    If idx < 0 Then Exit Sub
+    
+    arrayFreeData_(@al->items[idx])
+    al->items[idx].nombre = ""
+    
+    For k As Integer = idx To al->cnt - 2
+        al->items[k] = al->items[k + 1]
+    Next
+    
+    al->items[al->cnt - 1].nombre = ""
+    al->items[al->cnt - 1].numData = 0
+    al->items[al->cnt - 1].strData = 0
+    
+    al->cnt -= 1
 End Sub
 
 ' Copia en dstName los elementos únicos de srcName conservando el orden de aparición
 Function arrayUnique_(al As ArrayListT Ptr, srcName As String, dstName As String) As Boolean
     Dim src As ArrayItemT Ptr = arrayFind_(al, srcName)
     If src = 0 Then
-        Print "Source array not dimensioned in UNIQUE: "; srcName
+        evalError_("Source array not dimensioned in UNIQUE: " & srcName)
         Return False
     End If
     
     Dim cleanDst As String = Trim(dstName)
     Dim dstIsStr As Boolean = (Right(cleanDst, 1) = "$")
     If src->isStr <> dstIsStr Then
-        Print "Type mismatch in UNIQUE between "; srcName; " and "; cleanDst
+        evalError_("Type mismatch in UNIQUE between " & srcName & " and " & cleanDst)
         Return False
     End If
     
@@ -368,7 +600,13 @@ Function arrayUnique_(al As ArrayListT Ptr, srcName As String, dstName As String
     If totalElems <= 0 Then Return arrayCreate_(al, cleanDst, 1, 0, -1)
     
     If src->isStr Then
+        ' Array de cadenas
         Dim tmpStr As String Ptr = Callocate(Sizeof(String) * totalElems)
+        If tmpStr = 0 Then
+            evalError_("Out of memory in UNIQUE: " & srcName)
+            Return False
+        End If
+        
         Dim uCnt As Integer = 0
         For i As Integer = 0 To totalElems - 1
             Dim v As String = src->strData[i]
@@ -381,6 +619,7 @@ Function arrayUnique_(al As ArrayListT Ptr, srcName As String, dstName As String
                 uCnt += 1
             End If
         Next
+        
         Dim ok As Boolean = arrayCreate_(al, cleanDst, 1, 0, uCnt - 1)
         If ok Then
             Dim dst As ArrayItemT Ptr = arrayFind_(al, cleanDst)
@@ -394,27 +633,53 @@ Function arrayUnique_(al As ArrayListT Ptr, srcName As String, dstName As String
         Deallocate(tmpStr)
         Return ok
     Else
+        ' Array numérico
+        If src->numData = 0 Then
+            evalError_("Invalid numeric array in UNIQUE: " & srcName)
+            Return False
+        End If
         Dim tmpNum As Double Ptr = Callocate(Sizeof(Double) * totalElems)
+        If tmpNum = 0 Then
+            evalError_("Out of memory in UNIQUE: " & srcName)
+            Return False
+        End If
+        Dim tmpAux As String Ptr = 0
+        If src->strData <> 0 Then 
+            tmpAux = Callocate(Sizeof(String) * totalElems)
+            If tmpAux = 0 Then
+                Deallocate(tmpNum)
+                evalError_("Out of memory in UNIQUE: " & srcName)
+                Return False
+            End If
+        End If
+        
         Dim uCnt As Integer = 0
         For i As Integer = 0 To totalElems - 1
             Dim v As Double = src->numData[i]
             Dim found As Boolean = False
+            
             For j As Integer = 0 To uCnt - 1
                 If tmpNum[j] = v Then found = True: Exit For
             Next
             If Not found Then
                 tmpNum[uCnt] = v
+                If tmpAux <> 0 Then tmpAux[uCnt] = src->strData[i]
                 uCnt += 1
             End If
         Next
+        
         Dim ok As Boolean = arrayCreate_(al, cleanDst, 1, 0, uCnt - 1)
         If ok Then
             Dim dst As ArrayItemT Ptr = arrayFind_(al, cleanDst)
             For i As Integer = 0 To uCnt - 1
                 dst->numData[i] = tmpNum[i]
+                If tmpAux <> 0 Then dst->strData[i] = tmpAux[i] : tmpAux[i] = ""
             Next
         End If
+        
+        If tmpAux <> 0 Then Deallocate(tmpAux)
         Deallocate(tmpNum)
+        
         Return ok
     End If
 End Function
@@ -443,18 +708,30 @@ End Function
 ' Función auxiliar
 Sub arraySetNumElem_(arr As ArrayItemT Ptr, flatIdx As Integer, numVal As Double, encodedVal As String, isComplexOrRat As Boolean)
     If arr = 0 Or arr->isStr Then Exit Sub
+    If flatIdx < 0 Then Exit Sub
+    
+    Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
+    Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
+    Dim tot As Integer = d1 * d2
+    
+    If tot <= 0 Then Exit Sub
+    If flatIdx >= tot Then Exit Sub
+    
+    If arr->numData = 0 Then Exit Sub
     arr->numData[flatIdx] = numVal
+    
     If isComplexOrRat Andalso arr->strData = 0 Then
-        Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
-        Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
-        Dim tot As Integer = d1 * d2
-        If tot > 0 Then
-            arr->strData = Callocate(Sizeof(String) * tot)
-            For k As Integer = 0 To tot - 1
-                arr->strData[k] = Trim(Str(arr->numData[k]))
-            Next
+        arr->strData = Callocate(Sizeof(String) * tot)
+        If arr->strData = 0 Then
+            evalError_("Out of memory creating array metadata")
+            Exit Sub
         End If
+        
+        For k As Integer = 0 To tot - 1
+            arr->strData[k] = Trim(Str(arr->numData[k]))
+        Next
     End If
+    
     If arr->strData <> 0 Then arr->strData[flatIdx] = encodedVal
 End Sub
 

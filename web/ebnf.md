@@ -1,4 +1,4 @@
-# Gramática Formal de es>BASIC v0.9.2 (EBNF)
+# Gramática Formal de es>BASIC v0.9.4 (EBNF)
 
 Esta especificación describe la sintaxis completa del lenguaje **es>BASIC v0.9.2** en notación **EBNF** (*Extended Backus-Naur Form*). El lenguaje no distingue entre mayúsculas y minúsculas en palabras clave e identificadores (`case-insensitive`).
 
@@ -45,9 +45,10 @@ function_decl   ::= "function" identifier [ "(" [ param_list ] ")" ] [ "as" type
                     ( "end" "function" | "endfunction" ) ;
 
 param_list      ::= param { "," param } ;
-param           ::= [ "byval" | "byref" ] identifier [ "as" type_name ] ;
+param           ::= [ "byval" | "byref" ] identifier [ "(" ")" ] [ "as" type_name ] ;
 
-local_stmt      ::= "local" identifier [ "as" type_name ] { "," identifier [ "as" type_name ] } ;
+local_stmt      ::= "local" identifier [ "as" type_name ]
+                    { "," identifier [ "as" type_name ] } ;
 
 data_stmt       ::= "data" expression { "," expression } ;
 read_stmt       ::= "read" lvalue { "," lvalue } ;
@@ -91,7 +92,8 @@ statement       ::= type_decl
 dim_stmt        ::= "dim" identifier "as" ( type_name | identifier )
                   | "dim" dim_item { "," dim_item } ;
 
-dim_item        ::= identifier "(" [ dim_bounds ] ")" [ "as" identifier | "=" array_init ] ;
+dim_item        ::= identifier "(" [ dim_bounds ] ")"
+                    [ "as" identifier | "=" array_init ] ;
 dim_bounds      ::= dim_range [ "," dim_range ] ;
 dim_range       ::= [ expression "to" ] expression ;
 array_init      ::= "{" [ expression { "," expression } ] "}" ;
@@ -106,13 +108,12 @@ assignment_stmt ::= [ "let" ] lvalue assign_op expression ;
 assign_op       ::= "=" | "+=" | "-=" | "*=" | "/=" | "\=" | "^=" | "&=" ;
 
 lvalue          ::= identifier [ "." identifier ]
-                  | identifier "(" expression [ "," expression ] ")" [ "." identifier ] ;
+                  | identifier "(" expression [ "," expression ")" ] [ "." identifier ] ;
 
 substr_assign_stmt ::= ( "left$" | "right$" ) "(" identifier "," expression ")" "=" expression
                      | "mid$" "(" identifier "," expression [ "," expression ] ")" "=" expression ;
 
 incdec_stmt     ::= lvalue ( "++" | "--" )
-
                   | ( "inc" | "dec" ) lvalue [ "," expression ] ;
 
 sub_call_stmt   ::= "call" identifier [ "(" [ arg_list ] ")" ]
@@ -140,11 +141,12 @@ case_item       ::= "is" rel_op expression
                   | expression "to" expression
                   | expression ;
 
-for_stmt        ::= "for" identifier "=" expression "to" expression [ "step" expression ] EOL
+for_stmt        ::= "for" identifier "=" expression "to" expression
+                    [ "step" expression ] EOL
                     { line }
                     "next" [ identifier ] ;
 
-for_in_stmt     ::= "for" identifier "in" identifier "(" ")" EOL
+for_in_stmt     ::= "for" identifier "in" identifier [ "(" ")" ] EOL
                     { line }
                     "next" [ identifier ] ;
 
@@ -157,10 +159,8 @@ do_loop_stmt    ::= "do" [ ( "while" | "until" ) expression ] EOL
                     "loop" [ ( "while" | "until" ) expression ] ;
 
 control_jump_stmt ::= "goto" ( identifier | line_number )
-
                     | "gosub" ( identifier | line_number )
                     | "return" [ expression ]
-
                     | "exit" ( "sub" | "function" | "for" | "while" | "do" )
                     | "break" [ integer ]
                     | "continue" [ integer ]
@@ -169,11 +169,13 @@ control_jump_stmt ::= "goto" ( identifier | line_number )
 
 ### 3.4 Consola, Ficheros, Colecciones y Sistema
 ```ebnf
-io_console_stmt ::= "print" [ "#" expression "," ] [ "using" expression ";" ] [ print_list ]
-
-                  | "input" [ "#" expression "," ] [ string_literal ( ";" | "," ) ] identifier { "," identifier }
-                  | "line" "input" [ "#" expression "," ] [ string_literal ";" ] identifier
-
+io_console_stmt ::= "print" [ "#" expression "," ]
+                    [ "using" expression ( ";" | "," ) ]
+                    [ print_list ]
+                  | "input" [ "#" expression "," ]
+                    [ expression ( ";" | "," ) ] identifier { "," identifier }
+                  | "line" "input" [ "#" expression "," ]
+                    [ expression ";" ] identifier
                   | "cls" | "clear"
                   | ( "color" | "colour" ) expression [ "," expression ]
                   | ( "locate" | "at" ) expression "," expression
@@ -184,10 +186,14 @@ print_item      ::= ( "tab" | "spc" | "space" ) "(" expression ")"
                   | "color" "(" expression [ "," expression ] ")"
                   | expression ;
 
-io_file_stmt    ::= "open" expression "for" ( "input" | "output" | "append" | "binary" ) "as" [ "#" ] expression
+io_file_stmt    ::= "open" expression "for"
+                    ( "input" | "output" | "append" | "binary" )
+                    "as" [ "#" ] expression
                   | "close" [ [ "#" ] expression { "," [ "#" ] expression } ]
-                  | "put" [ "#" ] expression "," [ expression ] "," ( expression | identifier "(" ")" )
-                  | "get" [ "#" ] expression "," [ expression ] "," ( lvalue | identifier "(" ")" )
+                  | "put" [ "#" ] expression "," [ expression ] ","
+                    ( expression | identifier "(" ")" )
+                  | "get" [ "#" ] expression "," [ expression ] ","
+                    ( lvalue | identifier "(" ")" )
                   | "seek" [ "#" ] expression "," expression
                   | "kill" expression
                   | "name" expression "as" expression ;
@@ -200,7 +206,8 @@ collection_stmt ::= "swap" lvalue "," lvalue
                   | "shift" identifier "(" ")" [ "," lvalue ]
                   | "insert" identifier "(" ")" "," expression "," expression
                   | "delete" identifier "(" ")" "," expression
-                  | "sort" identifier "(" ")" [ "," expression ]
+                  | "sort" identifier "(" ")"
+                    [ "," expression [ "," expression [ "," expression ] ] ]
                   | "reverse" identifier "(" ")"
                   | "unique" identifier "(" ")" "," identifier "(" ")"
                   | "split" identifier "(" ")" "," expression "," expression
@@ -214,10 +221,12 @@ collection_stmt ::= "swap" lvalue "," lvalue
                   | "dkeys" identifier "," identifier "(" ")"
                   | ( "dvals" | "dvals$" ) identifier "," identifier "(" ")"
                   | "dmerge" identifier "," identifier
-                  | "mat" "print" identifier "(" ")" ;
+                  | "mat" "print" identifier "(" ")"
+                    [ ( "," | ";" ) expression ] ;
 
 system_stmt     ::= "import" string_literal
-                  | "beep" | "bell" | "alert"
+                  | "beep" | "bell"
+                  | "alert" [ expression ]
                   | "sound" expression "," expression
                   | "play" expression [ "," expression ]
                   | "playsound" expression [ "," expression ]
@@ -246,13 +255,13 @@ bit_or_expr     ::= bit_xor_expr { "bor" bit_xor_expr } ;
 bit_xor_expr    ::= bit_and_expr { "bxor" bit_and_expr } ;
 bit_and_expr    ::= rel_expr { "band" rel_expr } ;
 
-rel_expr        ::= shift_expr [ rel_op shift_expr ] ;
+rel_expr        ::= sum_expr [ rel_op sum_expr ] ;
 rel_op          ::= "=" | "<>" | "<" | ">" | "<=" | ">=" ;
 
-shift_expr      ::= concat_expr { ( "shl" | "shr" ) concat_expr } ;
-concat_expr     ::= add_expr { "&" add_expr } ;
-add_expr        ::= mul_expr { ( "+" | "-" ) mul_expr } ;
-mul_expr        ::= unary_expr { ( "*" | "/" | "\" | "%" | "mod" | "div" ) unary_expr } ;
+sum_expr        ::= term { ( "+" | "-" | "shl" | "shr" | "&" ) term } ;
+term            ::= intdiv_expr { ( "*" | "/" ) intdiv_expr } ;
+intdiv_expr     ::= unary_expr { ( "\" | "div" | "mod" | "%" ) unary_expr } ;
+
 unary_expr      ::= [ "+" | "-" | "bnot" ] pow_expr ;
 pow_expr        ::= primary [ ( "^" | "**" ) unary_expr ] ;
 
@@ -264,7 +273,8 @@ primary         ::= literal
                   | "(" expression ")" ;
 
 func_ref        ::= "@" identifier ;
-lambda_expr     ::= "lambda" "(" [ identifier { "," identifier } ] ")" "->" expression ;
+lambda_expr     ::= "lambda" "(" [ identifier { "," identifier } ] ")"
+                    "->" expression ;
 func_or_array   ::= identifier "(" [ arg_list ] ")" [ "." identifier ] ;
 arg_list        ::= arg_item { "," arg_item } ;
 arg_item        ::= [ "#" ] expression
@@ -282,19 +292,26 @@ literal         ::= number_literal
                   | string_literal
                   | boolean_literal
                   | constant_literal ;
-				  
+
 number_literal  ::= digits [ "." digits ] [ ( "e" | "E" ) [ "+" | "-" ] digits ]
                   | "." digits [ ( "e" | "E" ) [ "+" | "-" ] digits ] ;
-				  
-rational_literal::= digits "/" digits ( "r" | "R" ) ;
+
+rational_literal ::= digits "/" digits ( "r" | "R" ) ;
 complex_literal ::= number_literal ( "i" | "I" | "j" | "J" ) ;
 string_literal  ::= '"' { char_or_escape } '"' ;
 boolean_literal ::= "true" | "false" ;
-constant_literal::= "pi" | "tau" | "euler" | "epsilon" | "null" | "inf" | "nan" ;
+
+constant_literal ::= "pi" | "tau" | "euler" | "epsilon" | "null"
+                   | "inf" | "nan" | "phi" | "sqrt2" | "ln2" | "ln10"
+                   | "clight" | "gearth" ;
+
 identifier      ::= letter { letter | digit | "_" } [ "$" ] ;
-type_name       ::= "integer" | "double" | "single" | "string" | "boolean" | "rational" | "complex" | identifier ;
+type_name       ::= "integer" | "double" | "single" | "string"
+                  | "boolean" | "rational" | "complex" | identifier ;
+
 letter          ::= "A".."Z" | "a".."z" ;
 digit           ::= "0".."9" ;
 digits          ::= digit { digit } ;
 EOL             ::= "\n" | "\r\n" ;
+EOF             ::= (* fin de archivo *) ;
 ```

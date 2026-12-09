@@ -1,5 +1,5 @@
 ================================================================================
-                    es>BASIC v0.9.3 - MANUAL DE REFERENCIA
+                    es>BASIC v0.9.4 - MANUAL DE REFERENCIA
                         Educative & Scientific BASIC 
 ================================================================================
 
@@ -87,6 +87,21 @@ Asignaciones compuestas e incremento:
   SHELL comando$                Ejecuta comando del sistema operativo
   ENVIRON "CLAVE=VALOR"         Define o modifica variable de entorno
 
+Plantillas de formato para PRINT USING y FORMAT$:
+  #     Digito opcional; rellena con espacio.
+  0     Digito obligatorio; rellena con cero.
+  .     Punto decimal.
+  ,     Separador de miles.
+  + -   Signo explicito.
+  ^^^^  Notacion cientifica (exponente).
+  Ejemplos:
+    PRINT USING "####"; n
+    format$(3.14159, "0.00")     -> "3.14"
+    format$(7.5, "0.000")        -> "7.500"
+    format$(-2.6, "0")           -> "-3"
+    format$(1250.5, "#,###.00")  -> "1,250.50"
+    format$(0.0000123456, "##.######^^^^") -> "1.2e-005"
+
 5. CONTROL DE FLUJO Y SUBRUTINAS
 --------------------------------------------------------------------------------
   IF cond THEN ... [ELSEIF cond THEN ...] [ELSE ...] END IF
@@ -151,8 +166,10 @@ Asignaciones compuestas e incremento:
 --------------------------------------------------------------------------------
   Cadenas:     len, empty, left$, right$, mid$, instr, rinstr (instrrev),
                ucase$, lcase$, trim$, ltrim$, rtrim$, chr$, asc, val (cnum),
-               str$, word$ (token$), replace$, slice$, join$, format$,
-               string$, space$ (spc$), bin$, hex$, oct$, base$
+               str$, word$ (token$), replace$, slice$, join$,
+               format$ (plantillas #, 0, ., , y ^^^^),
+               string$ (repite el patron completo: string$(4, "ab") = "abababab"),
+               space$ (spc$), bin$, hex$, oct$, base$
   Matematicas: sqr (sqrt), abs, sgn, int, floor, ceil, fix, frac, round,
                remainder, min, max, rnd, isnan, isinf, sin, cos, tan,
                asin, acos, atan (atn), atan2, sinh, cosh, tanh, log (ln),
@@ -163,13 +180,17 @@ Asignaciones compuestas e incremento:
                linreg_m, linreg_b, linreg_r, linreg_y, normpdf, normcdf, norminv
   Arrays/Cond: ubound, lbound, find, count, sum, avg, iif(cond, verdadero, falso)
   Diccionario: dget$, dget, keyexists, dhas, dlen
-  Matrices:    mxdim, mxzeros, mxones, mxid, mxrnd, mxlinspace, mxvander,
+ Matrices:    mxdim, mxzeros, mxones, mxid, mxrnd, mxlinspace, mxvander,
                mxcopy, mxreshape, mxequal, mxsym, mxadd, mxsub, mxscale,
                mxprod, mxpow, mxouter, mxhadamard, mxdivel, mxpowel, mxdot (dot),
                mxcross (cross), norm, dist, angle, normalize, mxtrans, mxinv,
                mxsolve, mxdiag, mxrow, mxcol, mxlu, mxqr, mxcholesky, mxjacobi,
                mxrows, mxcols (mxcolumns), mxorder, mxrank, mxtrace, mxdet,
                mxnorm, mxisum, mxiprod, mxmin, mxmax, mxmean, mxprint
+
+  Nota: mxinv y mxsolve devuelven 0 cuando la matriz es singular o el sistema
+  es inconsistente, sin abortar el programa. Las validaciones de forma o tipo
+  (matriz no cuadrada, dimensiones incompatibles) si detienen la ejecucion.
   Racionales:  rat(p,q), rat(x[,tol]), rmod, num, den, rinv, rabs, real
   Complejos:   complex (cmplx), rect, real, imag, cabs, carg, conj, cexp,
                clog, clog10, csqrt, csin, ccos, ctan, csinh, ccosh, ctanh,

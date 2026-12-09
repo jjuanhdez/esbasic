@@ -1,0 +1,206 @@
+' =======================
+' PRUEBA MINIMA DE TIPOS 
+' =======================
+
+errores = 0
+
+PRINT "=== NUMEROS ==="
+
+entero = 42
+real = 3.14
+negativo = -7
+
+PRINT "entero = "; entero
+PRINT "real = "; real
+PRINT "negativo = "; negativo
+
+IF entero <> 42 THEN PRINT "[FALLO] entero" : errores = errores + 1
+IF real <> 3.14 THEN PRINT "[FALLO] real" : errores = errores + 1
+IF negativo <> -7 THEN PRINT "[FALLO] negativo" : errores = errores + 1
+
+PRINT "suma = "; 2 + 3
+PRINT "resta = "; 10 - 4
+PRINT "multiplicacion = "; 6 * 7
+PRINT "division = "; 20 / 4
+PRINT "modulo = "; 17 MOD 5
+PRINT "potencia = "; 2 ^ 10
+
+IF 2 + 3 <> 5 THEN PRINT "[FALLO] suma" : errores = errores + 1
+IF 10 - 4 <> 6 THEN PRINT "[FALLO] resta" : errores = errores + 1
+IF 6 * 7 <> 42 THEN PRINT "[FALLO] multiplicacion" : errores = errores + 1
+IF 20 / 4 <> 5 THEN PRINT "[FALLO] division" : errores = errores + 1
+IF 17 MOD 5 <> 2 THEN PRINT "[FALLO] modulo" : errores = errores + 1
+IF 2 ^ 10 <> 1024 THEN PRINT "[FALLO] potencia" : errores = errores + 1
+
+PRINT ""
+
+PRINT "=== BOOLEANOS ==="
+
+verdadero = TRUE
+falso = FALSE
+
+PRINT "verdadero = "; verdadero
+PRINT "falso = "; falso
+PRINT "NOT verdadero = "; NOT verdadero
+PRINT "verdadero AND falso = "; verdadero AND falso
+PRINT "verdadero OR falso = "; verdadero OR falso
+
+IF verdadero <> TRUE THEN PRINT "[FALLO] verdadero" : errores = errores + 1
+IF falso <> FALSE THEN PRINT "[FALLO] falso" : errores = errores + 1
+IF NOT verdadero <> FALSE THEN PRINT "[FALLO] NOT verdadero" : errores = errores + 1
+IF verdadero AND falso <> FALSE THEN PRINT "[FALLO] AND" : errores = errores + 1
+IF (verdadero OR falso) <> TRUE THEN PRINT "[FALLO] OR" : errores = errores + 1
+
+PRINT ""
+
+PRINT "=== CADENAS ==="
+
+saludo$ = "Hola"
+nombre$ = "mundo"
+frase$ = saludo$ + ", " + nombre$ + "!"
+
+PRINT "saludo = "; saludo$
+PRINT "nombre = "; nombre$
+PRINT "frase = "; frase$
+
+IF frase$ <> "Hola, mundo!" THEN PRINT "[FALLO] frase" : errores = errores + 1
+
+PRINT ""
+
+PRINT "=== RACIONALES ==="
+
+cuarto = 1/4r
+tercio = 1/3r
+sumaRacional = cuarto + tercio
+
+PRINT "cuarto = "; cuarto
+PRINT "tercio = "; tercio
+PRINT "sumaRacional = "; sumaRacional
+PRINT "REAL(cuarto) = "; REAL(cuarto)
+
+IF cuarto <> 1/4r THEN PRINT "[FALLO] cuarto" : errores = errores + 1
+IF tercio <> 1/3r THEN PRINT "[FALLO] tercio" : errores = errores + 1
+IF sumaRacional <> 7/12r THEN PRINT "[FALLO] sumaRacional" : errores = errores + 1
+IF REAL(cuarto) <> 0.25 THEN PRINT "[FALLO] REAL(cuarto)" : errores = errores + 1
+
+PRINT ""
+wait
+PRINT "=== COMPLEJOS ==="
+
+z1 = 3 + 4i
+z2 = 1 - 2i
+zSuma = z1 + z2
+zProducto = z1 * z2
+
+PRINT "z1 = "; z1
+PRINT "z2 = "; z2
+PRINT "zSuma = "; zSuma
+PRINT "zProducto = "; zProducto
+PRINT "REAL(z1) = "; REAL(z1)
+PRINT "IMAG(z1) = "; IMAG(z1)
+PRINT "ABS(z1) = "; ABS(z1)
+
+IF z1 <> 3 + 4i THEN PRINT "[FALLO] z1" : errores = errores + 1
+IF z2 <> 1 - 2i THEN PRINT "[FALLO] z2" : errores = errores + 1
+IF zSuma <> 4 + 2i THEN PRINT "[FALLO] zSuma" : errores = errores + 1
+IF zProducto <> 11 - 2i THEN PRINT "[FALLO] zProducto" : errores = errores + 1
+IF REAL(z1) <> 3 THEN PRINT "[FALLO] REAL(z1)" : errores = errores + 1
+IF IMAG(z1) <> 4 THEN PRINT "[FALLO] IMAG(z1)" : errores = errores + 1
+IF ABS(z1) <> 5 THEN PRINT "[FALLO] ABS(z1)" : errores = errores + 1
+
+PRINT ""
+
+PRINT "=== ARRAYS NUMERICOS ==="
+
+DIM numeros(3)
+numeros(0) = 10
+numeros(1) = 20
+numeros(2) = 30
+
+PRINT "numeros(0) = "; numeros(0)
+PRINT "numeros(1) = "; numeros(1)
+PRINT "numeros(2) = "; numeros(2)
+
+IF numeros(0) <> 10 THEN PRINT "[FALLO] numeros(0)" : errores = errores + 1
+IF numeros(1) <> 20 THEN PRINT "[FALLO] numeros(1)" : errores = errores + 1
+IF numeros(2) <> 30 THEN PRINT "[FALLO] numeros(2)" : errores = errores + 1
+
+PRINT ""
+
+PRINT "=== ARRAYS DE COMPLEJOS ==="
+
+DIM zArr(2)
+zArr(0) = 3 + 4i
+zArr(1) = 2i
+zArr(2) = zArr(0) + zArr(1)
+
+PRINT "zArr(0) = "; zArr(0)
+PRINT "zArr(1) = "; zArr(1)
+PRINT "zArr(2) = "; zArr(2)
+
+IF zArr(0) <> 3 + 4i THEN PRINT "[FALLO] zArr(0)" : errores = errores + 1
+IF zArr(1) <> 2i THEN PRINT "[FALLO] zArr(1)" : errores = errores + 1
+IF zArr(2) <> 3 + 6i THEN PRINT "[FALLO] zArr(2)" : errores = errores + 1
+
+PRINT ""
+
+PRINT "=== ARRAYS DE RACIONALES ==="
+
+DIM q(2)
+q(0) = 1/3r
+q(1) = 1/6r
+
+PUSH q(), 1/2r
+UNSHIFT q(), 1/4r
+
+extraido = 0
+
+SHIFT q(), extraido
+
+PRINT "extraido = "; extraido
+PRINT "REAL(extraido) = "; REAL(extraido)
+
+IF extraido <> 1/4r THEN PRINT "[FALLO] extraido" : errores = errores + 1
+IF REAL(extraido) <> 0.25 THEN PRINT "[FALLO] REAL(extraido)" : errores = errores + 1
+
+PRINT ""
+
+PRINT "=== CONTROL DE FLUJO ==="
+
+contador = 0
+
+FOR i = 1 TO 5
+    contador = contador + i
+NEXT
+
+PRINT "contador = "; contador
+
+IF contador <> 15 THEN PRINT "[FALLO] FOR" : errores = errores + 1
+
+x = 10
+
+IF x > 5 THEN
+    PRINT "x es mayor que 5"
+ELSE
+    PRINT "x no es mayor que 5"
+END IF
+
+j = 0
+
+WHILE j < 3
+    j = j + 1
+WEND
+
+PRINT "j = "; j
+
+IF j <> 3 THEN PRINT "[FALLO] WHILE" : errores = errores + 1
+
+PRINT ""
+
+PRINT "=== RESULTADO FINAL ==="
+
+IF errores = 0 THEN
+    PRINT "TODAS LAS PRUEBAS PASARON"
+ELSE
+    PRINT "ERRORES DETECTADOS: "; errores
+END IF

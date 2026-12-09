@@ -1,4 +1,4 @@
-# Manual y Referencia Completa de es>BASIC v0.9.2
+# Manual y Referencia Completa de es>BASIC v0.9.4
 **Educative & Scientific BASIC**
 
 ---
@@ -69,11 +69,13 @@ Todas las funciones matriciales aceptan tanto el identificador directo (`A()`) c
 | `mxdot(u, v)` | Producto escalar (*dot product*) de dos vectores 1D. | `print mxdot(u(), v())` &rarr; suma de `u(i) * v(i)` |
 | `mxcross(u, v, w)` | Producto vectorial en `R^3` (`w = u x v`). | `ok = mxcross(i(), j(), k())` &rarr; `{0, 0, 1}` |
 | `mxtrans(A, B)` | Calcula la transpuesta (`B = A^T`; soporta *in-place*). | `ok = mxtrans(A(), AT())` &rarr; intercambia filas y columnas |
-| `mxinv(A, B)` | Calcula la inversa (`B = A^-1`) por Gauss-Jordan (`0` si es singular). | `ok = mxinv(A(), Ainv())` &rarr; `1` si es invertible |
-| `mxsolve(A, b, x)` | Resuelve el sistema lineal `A * x = b` con pivoteo parcial. | `ok = mxsolve(A(), b(), x())` &rarr; vector solución `x()` |
+| `mxinv(A, B)` | Calcula la inversa (`B = A^-1`) por Gauss-Jordan. Devuelve `0` si la matriz es singular, sin abortar el programa. | `ok = mxinv(A(), Ainv())` &rarr; `1` si es invertible, `0` si es singular |
+| `mxsolve(A, b, x)` | Resuelve el sistema lineal `A * x = b` con pivoteo parcial. Devuelve `0` si el sistema es singular o inconsistente, sin abortar. | `ok = mxsolve(A(), b(), x())` &rarr; vector solución `x()` o `0` si no hay solución única |
 | `mxdiag(src, dst)` | Extrae diagonal de matriz 2D a vector 1D, o crea matriz diagonal desde 1D. | `ok = mxdiag(A(), d())` &rarr; diagonal principal |
 | `mxrow(M, r, dst)` / `mxcol(M, c, dst)` | Extrae la fila `r` o la columna `c` de `M` en el vector `dst`. | `ok = mxrow(A(), 0, f0())` &rarr; primera fila en `f0()` |
 | `mat print M [, fmt$]` / `mxprint M [, fmt$]` | Imprime la matriz o vector formateado en cuadrícula tabular. | `mxprint A, "#0.00"` &rarr; tabla alineada a 2 decimales |
+
+**Comportamiento ante errores.** `mxinv` y `mxsolve` devuelven `0` cuando la matriz es singular o el sistema es inconsistente, de modo que el programa puede comprobar `mxdet`/`mxrank` o tomar una ruta alternativa. Las validaciones de forma o tipo (matriz no cuadrada, dimensiones incompatibles, datos no numéricos) sí detienen la ejecución con un mensaje de error.
 
 ### 2.3 Descomposiciones, espectro y estadística matricial
 
@@ -112,7 +114,7 @@ Todas las funciones matriciales aceptan tanto el identificador directo (`A()`) c
 | `remainder(a, b)` | Resto de división en coma flotante (`a - b * int(a / b)`). | `print remainder(7.5, 2)` &rarr; `1.5` |
 | `min(a, b, ...)` / `max(a, b, ...)` | Mínimo o máximo de una lista de argumentos o de un array numérico. | `print max(4, 19, -2)` &rarr; `19` |
 | `rnd` / `rnd(x)` | Número pseudoaleatorio en `[0, 1)` (`x < 0` reinicia la semilla). | `print int(rnd * 6) + 1` &rarr; dado `1..6` |
-| `isnan(x)` / `isinf(x)` | Comprueban si `x` es `nan` (Not-a-Number) o infinito (`inf` / `-inf`). | `print isnan(0/0)` &rarr; `true` |
+| `isnan(x)` / `isinf(x)` | Comprueban si `x` es `nan` (Not-a-Number) o infinito (`inf` / `-inf`). | `print isnan(nan)` &rarr; `true` · `print isinf(inf)` &rarr; `true` |
 
 ### 3.2 Trigonometría, logaritmos e hiperbólicas (radianes)
 
@@ -196,7 +198,7 @@ Todas las funciones matriciales aceptan tanto el identificador directo (`A()`) c
 | `left$(s$, n)` / `right$(s$, n)` | Extrae los `n` primeros o `n` últimos caracteres de `s$`. | `print left$("es>BASIC", 2)` &rarr; `"es"` |
 | `mid$(s$, pos [, n])` | Extrae `n` caracteres desde `pos` (base 1). Si se omite `n`, hasta el final. | `print mid$("es>BASIC", 4, 5)` &rarr; `"BASIC"` |
 | `left$(s$, n) = t$`<br>`mid$(s$, pos [, n]) = t$`<br>`right$(s$, n) = t$` | Mutación directa *in-place* sobre una variable de cadena. | `a$ = "hola" : mid$(a$, 1, 1) = "H"` &rarr; `"Hola"` |
-| `slice$(s$, ini [, fin])` | Subcadena estilo Python (base 1; admite índices negativos desde el final). | `print slice$("es>BASIC", 4, -1)` &rarr; `"BASI"` |
+| `slice$(s$, ini [, fin])` | Subcadena estilo Python (base 1; admite índices negativos desde el final, con `fin` incluido). | `print slice$("es>BASIC", 4, -1)` &rarr; `"BASIC"` |
 | `instr([ini,] s$, sub$)` | Busca `sub$` dentro de `s$` (desde `ini` opcional) y devuelve posición (base 1) o `0`. | `print instr("es>BASIC", "BASIC")` &rarr; `4` |
 | `rinstr(s$, sub$ [, ini])` | Búsqueda inversa desde la derecha (`instrrev` es alias). | `print rinstr("a.b.c", ".")` &rarr; `4` |
 | `replace$(s$, viejo$, nuevo$)` | Reemplaza todas las apariciones de `viejo$` por `nuevo$`. | `print replace$("1-2-3", "-", "/")` &rarr; `"1/2/3"` |
@@ -205,7 +207,7 @@ Todas las funciones matriciales aceptan tanto el identificador directo (`A()`) c
 | `join$(arr$() [, sep$])` | Une todos los elementos de `arr$()` en una cadena separados por `sep$`. | `print join$(p$(), "-")` &rarr; `"a-b-c"` |
 | `ucase$(s$)` / `lcase$(s$)` | Convierte `s$` a mayúsculas o minúsculas. | `print ucase$("basic")` &rarr; `"BASIC"` |
 | `trim$(s$)`, `ltrim$(s$)`, `rtrim$(s$)` | Elimina espacios en blanco a ambos lados, izquierda o derecha. | `print trim$("  hola  ")` &rarr; `"hola"` |
-| `string$(n, c$ \| ascii)` | Repite `n` veces un carácter, patrón o código ASCII. | `print string$(5, "=")` &rarr; `"====="` |
+| `string$(n, c$ \| ascii)` | Repite `n` veces el patrón completo `c$` o el carácter del código ASCII indicado. | `print string$(4, "ab")` &rarr; `"abababab"` · `print string$(5, "=")` &rarr; `"====="` |
 | `space$(n)` / `spc$(n)` | Genera una cadena de `n` espacios en blanco. | `print "[" + space$(3) + "]"` &rarr; `"[   ]"` |
 
 ### 4.2 Conversión de tipos, formateo y bases numéricas
@@ -214,11 +216,30 @@ Todas las funciones matriciales aceptan tanto el identificador directo (`A()`) c
 | :--- | :--- | :--- |
 | `asc(s$)` / `chr$(codigo)` | Devuelve el código ASCII (`0..255`) del primer carácter, o el carácter de un código. | `print chr$(65); " = "; asc("A")` &rarr; `"A = 65"` |
 | `val(s$)` / `str$(n)` | Convierte texto a número (`cnum` es alias) o número a cadena con signo. | `print val("3.14") * 2` &rarr; `6.28` |
-| `format$(valor, fmt$)` | Formatea un número como cadena usando plantillas tipo `PRINT USING`. | `print format$(12.5, "#0.000")` &rarr; `"12.500"` |
+| `format$(valor, fmt$)` | Formatea un número como cadena usando plantillas tipo `PRINT USING`: `#` dígito opcional (relleno con espacio), `0` dígito obligatorio (relleno con cero), `.` decimal, `,` separador de miles, `^^^^` notación científica y `+`/`-` signo explícito. | `format$(3.14159, "0.00")` &rarr; `"3.14"`<br>`format$(7.5, "0.000")` &rarr; `"7.500"`<br>`format$(1250.5, "#,###.00")` &rarr; `"1,250.50"`<br>`format$(0.0000123456, "##.######^^^^")` &rarr; `"1.2e-005"` |
 | `bin$(n [, dig])` | Convierte el entero `n` a binario (`bin` es alias). | `print bin$(10, 8)` &rarr; `"00001010"` |
 | `hex$(n [, dig])` | Convierte el entero `n` a hexadecimal (`hex` es alias). | `print hex$(255)` &rarr; `"FF"` |
 | `oct$(n [, dig])` | Convierte el entero `n` a octal (`oct` es alias). | `print oct$(64)` &rarr; `"100"` |
 | `base$(n, b [, dig])` | Convierte `n` a cualquier base entre `2` y `36`. | `print base$(255, 16)` &rarr; `"FF"` |
+
+#### Plantillas de formato numérico (`FORMAT$` y `PRINT USING`)
+
+| Marcador | Significado | Relleno |
+| :--- | :--- | :--- |
+| `#` | Dígito opcional | Espacio |
+| `0` | Dígito obligatorio | Cero |
+| `.` | Punto decimal | — |
+| `,` | Separador de miles | — |
+| `+` / `-` | Signo explícito | — |
+| `^^^^` | Notación científica (exponente) | — |
+
+```basic
+print format$(3.14159, "0.00")                  ' 3.14
+print format$(7.5, "0.000")                     ' 7.500
+print format$(-2.6, "0")                        ' -3
+print format$(1250.5, "#,###.00")               ' 1,250.50
+print format$(0.0000123456, "##.######^^^^")    ' 1.2e-005
+```
 
 ---
 
@@ -285,7 +306,7 @@ Todas las funciones matriciales aceptan tanto el identificador directo (`A()`) c
 
 | Comando / Función | Uso y descripción | Ejemplo y salida |
 | :--- | :--- | :--- |
-| `print [using fmt$;] ...` | Imprime en consola con colores automáticos por tipo. Soporta `;`, `,`, `tab(n)`, `spc(n)` y `color(fg[, bg])`. | `print using "##0.00"; pi` &rarr; `"  3.14"` |
+| `print [using fmt$;] ...` | Imprime en consola con colores automáticos por tipo. Soporta `;`, `,`, `tab(n)`, `spc(n)` y `color(fg[, bg])`. Con `using` acepta las mismas plantillas que `format$` (`#`, `0`, `.`, `,`, `^^^^`). | `print using "##0.00"; pi` &rarr; `"  3.14"`<br>`print using "#,###.##"; 1250.5` &rarr; `"1,250.50"` |
 | `input [;] ["msg";\|,] v1, ...` | Lee valores desde teclado separados por comas (`line input` lee línea completa). | `input "Nombre: "; n$` |
 | `cls` / `clear` | Limpia la pantalla (`cls`) o borra todas las variables, arrays y diccionarios (`clear`). | `cls` |
 | `color fg [, bg]` | Cambia color de texto/fondo (`0..15` o nombre: `yellow`, `lightcyan`, etc.). | `color yellow, blue` |

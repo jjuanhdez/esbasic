@@ -28,16 +28,26 @@ Declare Sub funcExprAddArg_(f As FuncExpr Ptr, argExpr As Any Ptr)
 ' Duplica la capacidad del bloque solo cuando se llena (crecimiento exponencial 4 -> 8 -> 16 -> 32...)
 Sub funcExprAddArg_(f As FuncExpr Ptr, argExpr As Any Ptr)
     If f = 0 Then Exit Sub
+    
     If f->argCnt >= f->argCap Then
         Dim nuevaCap As Integer = Iif(f->argCap = 0, 4, f->argCap * 2)
-        Dim nuevoPtr As Any Ptr Ptr = Reallocate(f->args, nuevaCap * Sizeof(Any Ptr))
+        Dim nuevoPtr As Any Ptr Ptr
+        
+        If f->args = 0 Then
+            nuevoPtr = Callocate(Sizeof(Any Ptr) * nuevaCap)
+        Else
+            nuevoPtr = Reallocate(f->args, Sizeof(Any Ptr) * nuevaCap)
+        End If
+        
         If nuevoPtr = 0 Then
-            Print "Out of memory expanding function arguments"
+            evalError_("Out of memory expanding function arguments")
             Exit Sub
         End If
+        
         f->args = nuevoPtr
         f->argCap = nuevaCap
     End If
+    
     f->args[f->argCnt] = argExpr
     f->argCnt += 1
 End Sub
@@ -187,11 +197,17 @@ Private Sub addStmt(sl As StmtListT Ptr, stmt As Any Ptr)
     If sl->capacity <= 0 Then
         sl->capacity = 64
         sl->stmts = Callocate(Sizeof(Any Ptr) * sl->capacity)
+        If sl->stmts = 0 Then evalError_("Out of memory creating statement list"): Exit Sub
+        
     Elseif sl->cnt >= sl->capacity Then
         sl->capacity *= 2
-        sl->stmts = Reallocate(sl->stmts, Sizeof(Any Ptr) * sl->capacity)
+        Dim nuevoPtr As Any Ptr Ptr = Reallocate(sl->stmts, Sizeof(Any Ptr) * sl->capacity)
+        If nuevoPtr = 0 Then evalError_("Out of memory expanding statement list"): Exit Sub
+        
+        sl->stmts = nuevoPtr
     End If
-    (sl->stmts)[sl->cnt] = stmt
+    
+    sl->stmts[sl->cnt] = stmt
     sl->cnt += 1
 End Sub
 
@@ -224,6 +240,7 @@ End Function
 ' 3. PARSER DE EXPRESIONES (JERARQUÍA DE PRECEDENCIA DE MENOR A MAYOR)
 Private Function makeBinOp(opTxt As String, izda As Any Ptr, dcha As Any Ptr) As Any Ptr
     Dim op As OpExpr Ptr = Callocate(Sizeof(OpExpr))
+    If op = 0 Then evalError_("Out of memory"): Return 0
     op->bbase.typ = 3
     op->oper = opTxt
     op->izda = izda
@@ -246,6 +263,7 @@ Private Function atomic(p As ParserT Ptr) As Any Ptr
         Dim fnTarget As String = Lcase(Trim(getToken(p, 0)->txt))
         p->posic += 1
         Dim se As StringExpr Ptr = Callocate(Sizeof(StringExpr))
+        If se = 0 Then evalError_("Out of memory"): Return 0
         se->bbase.typ = 1
         se->valor = "__FN:" & fnTarget
         Return se
@@ -312,7 +330,7 @@ Private Function atomic(p As ParserT Ptr) As Any Ptr
                 re->num = Clngint(Val(Left(body, slashPos - 1)))
                 re->den = Clngint(Val(Mid(body, slashPos + 1)))
                 rNormalize_(re->num, re->den)
-            Elseif Instr(body, ".") > 0 Or Instr(body, "e") > 0 Then
+            Elseif Instr(body, ".") > 0 Orelse Instr(body, "e") > 0 Then
                 rFromDouble_(Val(body), re->num, re->den)
             Else
                 re->num = Clngint(Val(body))
@@ -658,6 +676,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         
         g_typeDefCnt += 1
         Dim nopS As StmtTyp Ptr = Callocate(Sizeof(StmtTyp))
+        If nopS = 0 Then evalError_("Out of memory"): Return 0
         nopS->typ = 56
         Return nopS
         
@@ -715,6 +734,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         If isFn Andalso matchWord(p, "as") Then p->posic += 1
         
         Dim bodySl As StmtListT Ptr = Callocate(Sizeof(StmtListT))
+        If bodySl = 0 Then evalError_("Out of memory"): Return 0
         bodySl->cnt = 0
         Dim savedGlobalLbls As MapT Ptr = g_lbls
         g_lbls = g_procs(pIdx).localLbls
@@ -733,11 +753,11 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             End If
             
             Dim lw As String = Lcase(Trim(bt->txt))
-            If (Not isFn Andalso lw = "endsub") Or (isFn Andalso lw = "endfunction") Then
+            If (Not isFn Andalso lw = "endsub") Orelse (isFn Andalso lw = "endfunction") Then
                 p->posic += 1: Exit Do
             Elseif lw = "end" Then
                 Dim lwNext As String = Lcase(Trim(getToken(p, 1)->txt))
-                If (Not isFn Andalso lwNext = "sub") Or (isFn Andalso lwNext = "function") Then
+                If (Not isFn Andalso lwNext = "sub") Orelse (isFn Andalso lwNext = "function") Then
                     p->posic += 2: Exit Do
                 End If
             End If
@@ -756,7 +776,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
                     addStmt(bodySl, subStmt)
                 Else
                     If g_parseError < 65535 Then g_parseError += 1
-                    While getToken(p, 0)->typ <> TK_LINE Andalso getToken(p, 0)->typ <> TK_EOF
+                    While getToken(p, 0)->typ <> TK_LINE Orelse getToken(p, 0)->typ <> TK_EOF
                         p->posic += 1
                     Wend
                 End If
@@ -770,12 +790,14 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         g_procCnt += 1
         
         Dim nopS As StmtTyp Ptr = Callocate(Sizeof(StmtTyp))
+        If nopS = 0 Then evalError_("Out of memory"): Return 0
         nopS->typ = 56
         Return nopS
         
     Elseif word = "local" Then
         p->posic += 1
         Dim stmt As LocalStmt Ptr = Callocate(Sizeof(LocalStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 59
         stmt->varCnt = 0
         Do
@@ -799,12 +821,14 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             If Not match(p, TK_COMMA) Then Exit Do
         Loop
         Dim nopS As StmtTyp Ptr = Callocate(Sizeof(StmtTyp))
+        If nopS = 0 Then evalError_("Out of memory"): Return 0
         nopS->typ = 56
         Return nopS
         
     Elseif word = "read" Then
         p->posic += 1
         Dim stmt As ReadStmt Ptr = Callocate(Sizeof(ReadStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 54
         stmt->varCnt = 0
         Do
@@ -841,6 +865,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "restore" Then
         p->posic += 1
         Dim stmt As RestoreStmt Ptr = Callocate(Sizeof(RestoreStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 55
         Dim nt As TokenT Ptr = getToken(p, 0)
         If nt->typ = TK_WORD Or nt->typ = TK_NUMBER Then
@@ -855,6 +880,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "print" Then
         p->posic += 1
         Dim stmt As PrintStmt Ptr = Callocate(Sizeof(PrintStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 0
         stmt->itemCnt = 0
         stmt->noNewline = False
@@ -920,6 +946,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             End If
         End If
         Dim stmt As InputStmt Ptr = Callocate(Sizeof(InputStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 1
         stmt->isLineInput = isLine
         stmt->showQuestion = True
@@ -968,6 +995,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "open" Then
         p->posic += 1
         Dim stmt As OpenStmt Ptr = Callocate(Sizeof(OpenStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 50
         stmt->pathExpr = expression(p)
         If Not matchWord(p, "for") Then Print "Expected FOR in OPEN statement": freeStmt_(stmt): Return 0
@@ -985,6 +1013,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "close" Then
         p->posic += 1
         Dim stmt As CloseStmt Ptr = Callocate(Sizeof(CloseStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 51
         Dim nt As TokenT Ptr = getToken(p, 0)
         If nt->typ <> TK_LINE Andalso nt->typ <> TK_COLON Andalso nt->typ <> TK_EOF Then
@@ -1002,6 +1031,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         Dim isGetOp As Boolean = (word = "get")
         p->posic += 1
         Dim stmt As PutGetStmt Ptr = Callocate(Sizeof(PutGetStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 63
         stmt->isGet = isGetOp
         match(p, TK_HASH)
@@ -1043,6 +1073,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "seek" Or word = "kill" Or word = "name" Then
         p->posic += 1
         Dim stmt As FileOpStmt Ptr = Callocate(Sizeof(FileOpStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 52
         If word = "seek" Then
             stmt->mode = 0
@@ -1079,12 +1110,14 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         End If
         If isGosub Then
             Dim stmt As GosubStmt Ptr = Callocate(Sizeof(GosubStmt))
+            If stmt = 0 Then evalError_("Out of memory"): Return 0
             stmt->bbase.typ = 6
             stmt->label = Trim(lt->txt)
             p->posic += 1
             Return stmt
         Else
             Dim stmt As GotoStmt Ptr = Callocate(Sizeof(GotoStmt))
+            If stmt = 0 Then evalError_("Out of memory"): Return 0
             stmt->bbase.typ = 3
             stmt->label = Trim(lt->txt)
             p->posic += 1
@@ -1093,6 +1126,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "return" Then
         p->posic += 1
         Dim stmt As ReturnStmt Ptr = Callocate(Sizeof(ReturnStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 7
         Dim nt As TokenT Ptr = getToken(p, 0)
         If nt->typ <> TK_LINE Andalso nt->typ <> TK_COLON Andalso nt->typ <> TK_EOF Then
@@ -1128,12 +1162,19 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         Elseif nt->typ = TK_NUMBER Then
             stmt->label = Trim(nt->txt)
             p->posic += 1
-            Elseif nt->typ = TK_WORD Andalso (Not isReservedWord(nt->txt)) Andalso procFind_(nt->txt) < 0 Andalso _
-            (getToken(p, 1)->typ = TK_LINE Orelse getToken(p, 1)->typ = TK_EOF Orelse getToken(p, 1)->typ = TK_COLON Orelse (getToken(p, 1)->typ = TK_WORD Andalso Lcase(Trim(getToken(p, 1)->txt)) = "else")) Then
+            'Elseif nt->typ = TK_WORD Andalso (Not isReservedWord(nt->txt)) Andalso procFind_(nt->txt) < 0 Andalso _
+            '(getToken(p, 1)->typ = TK_LINE Orelse getToken(p, 1)->typ = TK_EOF Orelse getToken(p, 1)->typ = TK_COLON Orelse (getToken(p, 1)->typ = TK_WORD Andalso Lcase(Trim(getToken(p, 1)->txt)) = "else")) Then
+            Elseif (nt->typ = TK_WORD Andalso Not isReservedWord(nt->txt) _
+            Andalso procFind_(nt->txt) < 0 Andalso getToken(p, 1)->typ = TK_LINE) _
+            Orelse (getToken(p, 1)->typ = TK_EOF) _
+            Orelse (getToken(p, 1)->typ = TK_COLON) _
+            Orelse (getToken(p, 1)->typ = TK_WORD _
+            Andalso Lcase(Trim(getToken(p, 1)->txt)) = "else") Then
             stmt->label = Trim(nt->txt)
             p->posic += 1
         Else
             Dim ms As MultiStmt Ptr = Callocate(Sizeof(MultiStmt))
+            If ms = 0 Then evalError_("Out of memory"): Return 0
             ms->bbase.typ = 25
             Do
                 Dim subS As Any Ptr = parseSingleStmt(p)
@@ -1149,19 +1190,23 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             Dim elTok As TokenT Ptr = getToken(p, 0)
             If elTok->typ = TK_NUMBER Then
                 Dim gs As GotoStmt Ptr = Callocate(Sizeof(GotoStmt))
+                If gs = 0 Then evalError_("Out of memory"): Return 0
                 gs->bbase.typ = 3
                 gs->label = Trim(elTok->txt)
                 p->posic += 1
                 stmt->elseStmt = gs
-                Elseif elTok->typ = TK_WORD Andalso (Not isReservedWord(elTok->txt)) Andalso procFind_(elTok->txt) < 0 Andalso _
-                (getToken(p, 1)->typ = TK_LINE Orelse getToken(p, 1)->typ = TK_EOF Orelse getToken(p, 1)->typ = TK_COLON) Then
+                Elseif (elTok->typ = TK_WORD Andalso (Not isReservedWord(elTok->txt)) _
+                Andalso procFind_(elTok->txt) < 0 Andalso getToken(p, 1)->typ = TK_LINE)_
+                Orelse getToken(p, 1)->typ = TK_EOF Orelse getToken(p, 1)->typ = TK_COLON Then
                 Dim gs As GotoStmt Ptr = Callocate(Sizeof(GotoStmt))
+                If gs = 0 Then evalError_("Out of memory"): Return 0
                 gs->bbase.typ = 3
                 gs->label = Trim(elTok->txt)
                 p->posic += 1
                 stmt->elseStmt = gs
             Else
                 Dim msElse As MultiStmt Ptr = Callocate(Sizeof(MultiStmt))
+                If msElse = 0 Then evalError_("Out of memory"): Return 0
                 msElse->bbase.typ = 25
                 Do
                     Dim subS As Any Ptr = parseSingleStmt(p)
@@ -1178,6 +1223,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "elseif" Then
         p->posic += 1
         Dim stmt As ElseIfStmt Ptr = Callocate(Sizeof(ElseIfStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 12
         stmt->nextBranchPos = -1
         stmt->endIfPos = -1
@@ -1187,23 +1233,27 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "else" Then
         p->posic += 1
         Dim stmt As ElseStmt Ptr = Callocate(Sizeof(ElseStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 13
         stmt->endIfPos = -1
         Return stmt
-    Elseif word = "endif" Or (word = "end" Andalso Lcase(Trim(getToken(p, 1)->txt)) = "if") Then
+    Elseif word = "endif" Orelse (word = "end" Andalso Lcase(Trim(getToken(p, 1)->txt)) = "if") Then
         p->posic += Iif(word = "endif", 1, 2)
         Dim stmt As EndIfStmt Ptr = Callocate(Sizeof(EndIfStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 14
         Return stmt
     Elseif word = "select" Andalso Lcase(Trim(getToken(p, 1)->txt)) = "case" Then
         p->posic += 2
         Dim stmt As SelectStmt Ptr = Callocate(Sizeof(SelectStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 44
         stmt->testExpr = expression(p)
         Return stmt
     Elseif word = "case" Then
         p->posic += 1
         Dim stmt As CaseStmt Ptr = Callocate(Sizeof(CaseStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 45
         If matchWord(p, "else") Then
             stmt->isElse = True
@@ -1214,10 +1264,18 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             If k >= 16 Then Exit Do
             If matchWord(p, "is") Then
                 Dim opTok As TokenT Ptr = getToken(p, 0)
-                If opTok->typ <> TK_OPERATOR Or (opTok->txt <> "=" And opTok->txt <> "<>" And opTok->txt <> "<" And opTok->txt <> ">" And opTok->txt <> "<=" And opTok->txt <> ">=") Then
-                    Print "Expected relational operator after CASE IS"
-                    freeStmt_(stmt): Return 0
+                'If opTok->typ <> TK_OPERATOR Or (opTok->txt <> "=" And opTok->txt <> "<>" And opTok->txt <> "<" And opTok->txt <> ">" And opTok->txt <> "<=" And opTok->txt <> ">=") Then
+                If opTok->typ <> TK_OPERATOR Then
+                    evalError_("Expected relational operator after CASE IS"): Return 0
+                    'freeStmt_(stmt): Return 0
                 End If
+                Select Case opTok->txt
+                Case "<", ">", "<=", ">=", "<>", "="   ' operador válido
+                Case Else 
+                    evalError_("Expected relational operator after CASE IS")
+                    Return 0
+                End Select
+                
                 stmt->items(k).itemTyp = 2
                 stmt->items(k).relOp = opTok->txt
                 p->posic += 1
@@ -1237,10 +1295,11 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             If Not match(p, TK_COMMA) Then Exit Do
         Loop
         Return stmt
-    Elseif word = "endselect" Or word = "endsel" Or (word = "end" Andalso Lcase(Trim(getToken(p, 1)->txt)) = "select") Then
+    Elseif word = "endselect" Orelse word = "endsel" Orelse (word = "end" Andalso Lcase(Trim(getToken(p, 1)->txt)) = "select") Then
         p->posic += Iif(word = "end", 2, 1)
         'Dim stmt As EndSelectStmt Ptr = Callocate(Sizeof(EndSelectStmt))
         Dim stmt As StmtTyp Ptr = Callocate(Sizeof(StmtTyp))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->typ = 46
         Return stmt
     Elseif word = "for" Then
@@ -1252,6 +1311,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             Dim arrTok As TokenT Ptr = getToken(p, 0)
             If arrTok->typ <> TK_WORD Then Print "Expected array name after IN": Return 0
             Dim stmt As ForInStmt Ptr = Callocate(Sizeof(ForInStmt))
+            If stmt = 0 Then evalError_("Out of memory"): Return 0
             stmt->bbase.typ = 23
             stmt->varName = vName
             stmt->arrName = Trim(arrTok->txt)
@@ -1261,6 +1321,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         End If
         consume(p, TK_EQUALS)
         Dim stmt As ForStmt Ptr = Callocate(Sizeof(ForStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 8
         stmt->nombre = vName
         stmt->fromExpr = expression(p)
@@ -1270,6 +1331,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             stmt->stepExpr = expression(p)
         Else
             Dim stOne As NumberExpr Ptr = Callocate(Sizeof(NumberExpr))
+            If stOne = 0 Then evalError_("Out of memory"): Return 0
             stOne->bbase.typ = 0
             stOne->valor = 1
             stmt->stepExpr = stOne
@@ -1278,6 +1340,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "next" Then
         p->posic += 1
         Dim stmt As NextStmt Ptr = Callocate(Sizeof(NextStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 9
         If getToken(p, 0)->typ = TK_WORD Andalso Not isReservedWord(getToken(p, 0)->txt) Then
             p->posic += 1
@@ -1286,17 +1349,20 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "while" Then
         p->posic += 1
         Dim stmt As WhileStmt Ptr = Callocate(Sizeof(WhileStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 10
         stmt->condition = expression(p)
         Return stmt
     Elseif word = "wend" Then
         p->posic += 1
         Dim stmt As WendStmt Ptr = Callocate(Sizeof(WendStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 11
         Return stmt
     Elseif word = "do" Then
         p->posic += 1
         Dim stmt As DoStmt Ptr = Callocate(Sizeof(DoStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 28
         If matchWord(p, "while") Then
             stmt->condType = 1: stmt->condition = expression(p)
@@ -1307,6 +1373,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "loop" Then
         p->posic += 1
         Dim stmt As LoopStmt Ptr = Callocate(Sizeof(LoopStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 29
         If matchWord(p, "while") Then
             stmt->condType = 1: stmt->condition = expression(p)
@@ -1317,6 +1384,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "break" Then
         p->posic += 1
         Dim stmt As BreakStmt Ptr = Callocate(Sizeof(BreakStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 24
         Dim nt As TokenT Ptr = getToken(p, 0)
         If nt->typ <> TK_LINE Andalso nt->typ <> TK_COLON Andalso nt->typ <> TK_EOF Then stmt->levelsExpr = expression(p)
@@ -1324,6 +1392,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "continue" Or word = "cycle" Then
         p->posic += 1
         Dim stmt As ContinueStmt Ptr = Callocate(Sizeof(ContinueStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 26
         Dim nt As TokenT Ptr = getToken(p, 0)
         If nt->typ <> TK_LINE Andalso nt->typ <> TK_COLON Andalso nt->typ <> TK_EOF Then stmt->levelsExpr = expression(p)
@@ -1340,6 +1409,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             Dim asTypeName As String = Lcase(Trim(getToken(p, 0)->txt))
             p->posic += 1
             Dim dts As DimTypeStmt Ptr = Callocate(Sizeof(DimTypeStmt))
+            If dts = 0 Then evalError_("Out of memory"): Return 0
             dts->bbase.typ = 57
             dts->varName = varName
             dts->typeName = Iif(typeFindDef_(asTypeName) >= 0, asTypeName, "_prim" & asTypeName)
@@ -1347,6 +1417,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             Return dts
         End If
         Dim stmt As DimStmt Ptr = Callocate(Sizeof(DimStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 20
         Do
             If getToken(p, 0)->typ <> TK_WORD Then Print "Expected array name after DIM": freeStmt_(stmt): Return 0
@@ -1371,6 +1442,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
                 If tName = "complex" Or tName = "rational" Then
                     freeStmt_(stmt)
                     Dim dts As DimTypeStmt Ptr = Callocate(Sizeof(DimTypeStmt))
+                    If dts = 0 Then evalError_("Out of memory"): Return 0
                     dts->bbase.typ = 57
                     dts->varName = arrName
                     dts->typeName = "__prim_" & tName
@@ -1387,6 +1459,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
                 End If
                 freeStmt_(stmt)
                 Dim dts As DimTypeStmt Ptr = Callocate(Sizeof(DimTypeStmt))
+                If dts = 0 Then evalError_("Out of memory"): Return 0                
                 dts->bbase.typ = 57
                 dts->varName = arrName
                 dts->typeName = tName
@@ -1427,6 +1500,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "redim" Then
         p->posic += 1
         Dim stmt As RedimStmt Ptr = Callocate(Sizeof(RedimStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 30
         stmt->preserva = matchWord(p, "preserve")
         If getToken(p, 0)->typ <> TK_WORD Then Print "Expected array name after REDIM": freeStmt_(stmt): Return 0
@@ -1440,6 +1514,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "erase" Then
         p->posic += 1
         Dim stmt As EraseStmt Ptr = Callocate(Sizeof(EraseStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 21
         Do
             If getToken(p, 0)->typ <> TK_WORD Then Print "Expected array name after ERASE": freeStmt_(stmt): Return 0
@@ -1454,6 +1529,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         p->posic += 1
         If getToken(p, 0)->typ <> TK_WORD Then Print "Expected first variable/array in SWAP": Return 0
         Dim stmt As SwapStmt Ptr = Callocate(Sizeof(SwapStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 22
         stmt->leftName = Trim(getToken(p, 0)->txt): p->posic += 1
         If match(p, TK_LPAREN) Then
@@ -1470,6 +1546,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         p->posic += 1
         If getToken(p, 0)->typ <> TK_WORD Then Print "Expected source array after "; Ucase(word): Return 0
         Dim stmt As ListOpStmt Ptr = Callocate(Sizeof(ListOpStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 31
         stmt->opMode = Iif(word = "map", 9, 10)
         stmt->arrName = Trim(getToken(p, 0)->txt): p->posic += 1
@@ -1486,6 +1563,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         p->posic += 1
         If getToken(p, 0)->typ <> TK_WORD Then Print "Expected array name": Return 0
         Dim stmt As ListOpStmt Ptr = Callocate(Sizeof(ListOpStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 31
         stmt->arrName = Trim(getToken(p, 0)->txt): p->posic += 1
         If match(p, TK_LPAREN) Then consume(p, TK_RPAREN)
@@ -1519,6 +1597,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         p->posic += 1
         If getToken(p, 0)->typ <> TK_WORD Then Print "Expected variable after INC/DEC": Return 0
         Dim stmt As IncDecStmt Ptr = Callocate(Sizeof(IncDecStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 36
         stmt->isDec = (word = "dec")
         stmt->varName = Trim(getToken(p, 0)->txt): p->posic += 1
@@ -1532,6 +1611,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "split" Then
         p->posic += 1
         Dim stmt As SplitStmt Ptr = Callocate(Sizeof(SplitStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 37
         If getToken(p, 0)->typ = TK_WORD Andalso getToken(p, 1)->typ = TK_LPAREN Andalso getToken(p, 2)->typ = TK_RPAREN Then
             stmt->arrName = Trim(getToken(p, 0)->txt): p->posic += 3
@@ -1558,6 +1638,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             Return 0
         End If
         Dim stmt As DictStmt Ptr = Callocate(Sizeof(DictStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 49
         stmt->dictName = Trim(getToken(p, 0)->txt): p->posic += 1
         Select Case word
@@ -1593,6 +1674,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             Print "Expected matrix/array name after MAT PRINT": Return 0
         End If
         Dim stmt As MatPrintStmt Ptr = Callocate(Sizeof(MatPrintStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 48
         stmt->arrName = Trim(getToken(p, 0)->txt): p->posic += 1
         If match(p, TK_LPAREN) Then consume(p, TK_RPAREN)
@@ -1601,11 +1683,13 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "cls" Or word = "clear" Then
         p->posic += 1
         Dim stmt As StmtTyp Ptr = Callocate(Sizeof(StmtTyp))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->typ = Iif(word = "cls", 62, 61)
         Return stmt
     Elseif word = "inverse" Or word = "normal" Or word = "beep" Or word = "bell" Or word = "stop" Or word = "end" Or word = "nop" Then
         p->posic += 1
         Dim stmt As StmtTyp Ptr = Callocate(Sizeof(StmtTyp))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         Select Case word
         Case "inverse"      : stmt->typ = 17
         Case "normal"       : stmt->typ = 18
@@ -1619,11 +1703,13 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         p->posic += 1
         If word = "alert" Then
             Dim stmt As AlertStmt Ptr = Callocate(Sizeof(AlertStmt))
+            If stmt = 0 Then evalError_("Out of memory"): Return 0
             stmt->bbase.typ = 27
             stmt->expr = expression(p)
             Return stmt
         End If
         Dim stmt As SleepStmt Ptr = Callocate(Sizeof(SleepStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = Iif(word = "system", 39, 19)
         Dim nt As TokenT Ptr = getToken(p, 0)
         If nt->typ <> TK_LINE Andalso nt->typ <> TK_COLON Andalso nt->typ <> TK_EOF Then stmt->expr = expression(p)
@@ -1631,18 +1717,21 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "shell" Then
         p->posic += 1
         Dim stmt As ListOpStmt Ptr = Callocate(Sizeof(ListOpStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 65
         stmt->arg1Expr = expression(p)
         Return stmt
     Elseif word = "environ" Then
         p->posic += 1
         Dim stmt As ListOpStmt Ptr = Callocate(Sizeof(ListOpStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 66
         stmt->arg1Expr = expression(p)
         Return stmt
     Elseif word = "locate" Or word = "at" Or word = "color" Or word = "colour" Or word = "sound" Or word = "playsound" Then
         p->posic += 1
         Dim stmt As ListOpStmt Ptr = Callocate(Sizeof(ListOpStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         Select Case word
         Case "locate", "at"
             stmt->bbase.typ = 40
@@ -1665,6 +1754,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
     Elseif word = "play" Then
         p->posic += 1
         Dim stmt As ListOpStmt Ptr = Callocate(Sizeof(ListOpStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 64
         stmt->arg1Expr = expression(p)
         If match(p, TK_COMMA) Then stmt->arg2Expr = expression(p)
@@ -1677,6 +1767,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             Print "Expected string variable in "; Ucase(word); " assignment": Return 0
         End If
         Dim stmt As SubstrAssignStmt Ptr = Callocate(Sizeof(SubstrAssignStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 53
         stmt->funcMode = Iif(word = "left$", 1, Iif(word = "mid$", 2, 3))
         stmt->varName = Trim(getToken(p, 0)->txt): p->posic += 1
@@ -1691,12 +1782,13 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
         Return stmt
         
         ' F) Invocación de SUB (con CALL o sin CALL) y Asignaciones (=, op=, ++, --)
-    Elseif word = "call" Or (Not isReservedWord(word) Andalso getToken(p, 1)->typ <> TK_EQUALS Andalso getToken(p, 1)->typ <> TK_COMPOUND_ASSIGN Andalso getToken(p, 1)->typ <> TK_INCDEC Andalso Not (getToken(p, 1)->typ = TK_OPERATOR Andalso getToken(p, 1)->txt = ".") Andalso getToken(p, 1)->typ <> TK_LPAREN) Then
+    Elseif word = "call" Orelse (Not isReservedWord(word) Andalso getToken(p, 1)->typ <> TK_EQUALS Andalso getToken(p, 1)->typ <> TK_COMPOUND_ASSIGN Andalso getToken(p, 1)->typ <> TK_INCDEC Andalso Not (getToken(p, 1)->typ = TK_OPERATOR Andalso getToken(p, 1)->txt = ".") Andalso getToken(p, 1)->typ <> TK_LPAREN) Then
         If word = "call" Then p->posic += 1
         If getToken(p, 0)->typ <> TK_WORD Then Print "Expected SUB name": Return 0
         Dim sName As String = Lcase(Trim(getToken(p, 0)->txt))
         p->posic += 1
         Dim stmt As CallSubStmt Ptr = Callocate(Sizeof(CallSubStmt))
+        If stmt = 0 Then evalError_("Out of memory"): Return 0
         stmt->bbase.typ = 58
         stmt->procName = sName
         Dim hasParen As Boolean = match(p, TK_LPAREN)
@@ -1707,6 +1799,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
                     Dim argTok As TokenT Ptr = getToken(p, 0)
                     If argTok->typ = TK_WORD Andalso getToken(p, 1)->typ = TK_LPAREN Andalso getToken(p, 2)->typ = TK_RPAREN Then
                         Dim arrArgE As StringExpr Ptr = Callocate(Sizeof(StringExpr))
+                        If arrArgE = 0 Then evalError_("Out of memory"): Return 0
                         arrArgE->bbase.typ = 1
                         arrArgE->valor = "__ARR:" & Trim(argTok->txt)
                         stmt->args(stmt->argCnt) = arrArgE
@@ -1743,6 +1836,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
                 Dim savedPos As Integer = p->posic
                 ' Comprobar si es un SUB conocido en lugar de asignación a array
                 Dim stmt As CallSubStmt Ptr = Callocate(Sizeof(CallSubStmt))
+                If stmt = 0 Then evalError_("Out of memory"): Return 0
                 stmt->bbase.typ = 58
                 stmt->procName = Lcase(destName)
                 Do
@@ -1751,6 +1845,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
                         Dim argTok As TokenT Ptr = getToken(p, 0)
                         If argTok->typ = TK_WORD Andalso getToken(p, 1)->typ = TK_LPAREN Andalso getToken(p, 2)->typ = TK_RPAREN Then
                             Dim arrArgE As StringExpr Ptr = Callocate(Sizeof(StringExpr))
+                            If arrArgE = 0 Then evalError_("Out of memory"): Return 0
                             arrArgE->bbase.typ = 1
                             arrArgE->valor = "__ARR:" & Trim(argTok->txt)
                             stmt->args(stmt->argCnt) = arrArgE
@@ -1772,6 +1867,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             Else
                 ' Llamada a SUB sin argumentos: miSub()
                 Dim stmt As CallSubStmt Ptr = Callocate(Sizeof(CallSubStmt))
+                If stmt = 0 Then evalError_("Out of memory"): Return 0
                 stmt->bbase.typ = 58
                 stmt->procName = Lcase(destName)
                 Return stmt
@@ -1797,6 +1893,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             Dim isDecOp As Boolean = (getToken(p, 0)->txt = "--")
             p->posic += 1
             Dim ids As IncDecStmt Ptr = Callocate(Sizeof(IncDecStmt))
+            If ids = 0 Then evalError_("Out of memory"): Return 0
             ids->bbase.typ = 36
             ids->varName = destName
             ids->idxExpr1 = idx1
@@ -1805,6 +1902,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             Return ids
         End If
         Dim asmt As AssignStmt Ptr = Callocate(Sizeof(AssignStmt))
+        If asmt = 0 Then evalError_("Out of memory"): Return 0
         asmt->bbase.typ = 2
         asmt->nombre = destName
         asmt->indexExpr = idx1
@@ -1829,6 +1927,7 @@ End Function
 ' 5. PARSER PRINCIPAL Y EMPAREJAMIENTO DE BLOQUES DE CONTROL (resolveBlocks_)
 Function parser(tokens As TokenListT Ptr) As StmtListT Ptr
     Dim sl As StmtListT Ptr = Callocate(Sizeof(StmtListT))
+    If sl = 0 Then evalError_("Out of memory"): Return 0
     Dim p As ParserT
     p.tokens = tokens
     p.posic = 0

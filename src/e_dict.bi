@@ -3,10 +3,10 @@
 /'
 Módulo de tablas hash dinámicas (MapT) para pares clave-valor:
 - Inserción, consulta, comprobación y borrado O(1) amortizado con sondaje
-  lineal y re-hash contiguo sin tombstones (dset, dget, dget$, keyexists,
-  dhas, ddel, keyremove, dclear, dlen).
+lineal y re-hash contiguo Sin tombstones (dset, dget, dget$, keyexists,
+dhas, ddel, keyremove, dclear, dlen).
 - Extracción de claves/valores a arrays y fusión de diccionarios (dkeys,
-  dvals, dvals$, dmerge).
+dvals, dvals$, dmerge).
 '/
 
 #include once "e_lexer.bi"
@@ -42,18 +42,29 @@ Function dictFind_(dl As DictListT Ptr, dictName As String) As DictItemT Ptr
     If dl = 0 Then Return 0
     Dim lowName As String = Lcase(Trim(dictName))
     For i As Integer = 0 To dl->cnt - 1
-        If Lcase(Trim(dl->items[i].nombre)) = lowName Then Return @dl->items[i]
+        If dl->items[i].nombre = lowName Then Return @dl->items[i]
     Next
     Return 0
 End Function
 
+' Crea un diccionario nuevo o reinicia uno existente
 Sub dictCreate_(dl As DictListT Ptr, dictName As String)
     If dl = 0 Then Exit Sub
+    
     Dim cleanName As String = Trim(dictName)
+    If Len(cleanName) = 0 Then
+        evalError_("Dictionary name cannot be empty")
+        Exit Sub
+    End If
+    
     Dim existing As DictItemT Ptr = dictFind_(dl, cleanName)
     If existing <> 0 Then
         ' Si ya existía, reiniciarlo vacío
-        If existing->mapPtr <> 0 Then mapDelete_(existing->mapPtr)
+        If existing->mapPtr <> 0 Then 
+            mapDelete_(existing->mapPtr)
+            existing->mapPtr = 0
+        End If
+        
         existing->mapPtr = mapNew_()
         Exit Sub
     End If
@@ -61,15 +72,25 @@ Sub dictCreate_(dl As DictListT Ptr, dictName As String)
     ' Expandir capacidad de forma segura sin Reallocate directo sobre String
     If dl->cnt >= dl->capacity Then
         Dim oldCap As Integer = dl->capacity
-        dl->capacity *= 2
-        Dim newBuf As DictItemT Ptr = Callocate(Sizeof(DictItemT) * dl->capacity)
+        If oldCap <= 0 Then oldCap = 16
+        
+        Dim newCap As Integer = oldCap * 2
+        Dim newBuf As DictItemT Ptr = Callocate(Sizeof(DictItemT) * newCap)
+        If newBuf = 0 Then
+            evalError_("Out of memory expanding dictionary list")
+            Exit Sub
+        End If
+        
         For i As Integer = 0 To oldCap - 1
             newBuf[i].nombre = dl->items[i].nombre
             newBuf[i].mapPtr = dl->items[i].mapPtr
+            ' Evita que Deallocate libere implícitamente cadenas duplicadas
             dl->items[i].nombre = ""
+            dl->items[i].mapPtr = 0
         Next
-        Deallocate(dl->items)
+        If dl->items <> 0 Then Deallocate(dl->items)
         dl->items = newBuf
+        dl->capacity = newCap
     End If
     
     dl->items[dl->cnt].nombre = cleanName
@@ -96,10 +117,11 @@ End Sub
 
 Function dictLen_(dl As DictListT Ptr, dictName As String) As Integer
     Dim d As DictItemT Ptr = dictFind_(dl, dictName)
-    If d = 0 Or d->mapPtr = 0 Then
-        Print "Dictionary not defined in DLEN: "; dictName
+    If d = 0 Then
+        evalError_("Dictionary not defined in DLEN: " & dictName)
         Return 0
     End If
+    If d->mapPtr = 0 Then Return 0
     Return d->mapPtr->cnt
 End Function
 
@@ -113,7 +135,7 @@ End Function
 Sub dictDelKey_(dl As DictListT Ptr, dictName As String, key As String)
     Dim d As DictItemT Ptr = dictFind_(dl, dictName)
     If d = 0 Or d->mapPtr = 0 Then
-        Print "Dictionary not defined in DDEL: "; dictName
+        evalError_("Dictionary not defined in DDEL: " & dictName)
         Exit Sub
     End If
     
@@ -130,20 +152,36 @@ Sub dictDelKey_(dl As DictListT Ptr, dictName As String, key As String)
             m->buckets[idx].value = ""
             m->cnt -= 1
             
-            ' 2. Reinsertar las entradas posteriores contiguas para mantener intacto el sondeo lineal
-            Dim nextIdx As Integer = (idx + 1) Mod m->capacity
-            While m->buckets[nextIdx].inUse
-                Dim reKey As String = m->buckets[nextIdx].key
-                Dim reVal As String = m->buckets[nextIdx].value
-                m->buckets[nextIdx].inUse = False
-                m->buckets[nextIdx].key = ""
-                m->buckets[nextIdx].value = ""
+            ' 2. Recolectar el clúster contiguo posterior antes de reinsertar
+            Dim maxKeep As Integer = m->capacity
+            Dim reKeys(0 To 1023) As String
+            Dim reVals(0 To 1023) As String
+            Dim reCnt As Integer = 0
+            
+            Dim scanIdx As Integer = (idx + 1) Mod m->capacity
+            
+            While m->buckets[scanIdx].inUse And reCnt < maxKeep
+                reKeys(reCnt) = m->buckets[scanIdx].key
+                reVals(reCnt) = m->buckets[scanIdx].value
+                
+                m->buckets[scanIdx].inUse = False
+                m->buckets[scanIdx].key = ""
+                m->buckets[scanIdx].value = ""
                 m->cnt -= 1
-                mapPut_(m, reKey, reVal)
-                nextIdx = (nextIdx + 1) Mod m->capacity
+                
+                reCnt += 1
+                scanIdx = (scanIdx + 1) Mod m->capacity
             Wend
+            
+            ' 3. Reinsertar. mapPut_ puede hacer rehash, pero ya no
+            ' dependemos de índices de la tabla antigua.
+            For k As Integer = 0 To reCnt - 1
+                mapPut_(m, reKeys(k), reVals(k))
+            Next
+            
             Exit Sub
         End If
+        
         idx = (idx + 1) Mod m->capacity
         If idx = startIdx Then Exit While
     Wend
@@ -152,7 +190,7 @@ End Sub
 Sub dictClear_(dl As DictListT Ptr, dictName As String)
     Dim d As DictItemT Ptr = dictFind_(dl, dictName)
     If d = 0 Then
-        Print "Dictionary not defined in DCLEAR: "; dictName
+        evalError_("Dictionary not defined in DCLEAR: " & dictName)
         Exit Sub
     End If
     If d->mapPtr <> 0 Then mapDelete_(d->mapPtr)
@@ -163,21 +201,19 @@ End Sub
 Function dictKeysToArray_(dl As DictListT Ptr, dictName As String, arrName As String) As Boolean
     Dim d As DictItemT Ptr = dictFind_(dl, dictName)
     If d = 0 Or d->mapPtr = 0 Then
-        Print "Dictionary not defined in DKEYS: "; dictName
+        evalError_("Dictionary not defined in DKEYS: " & dictName)
         Return False
     End If
     
     Dim cleanArr As String = Trim(arrName)
     If Right(cleanArr, 1) <> "$" Then
-        Print "Expected destination string array in DKEYS: "; cleanArr
+        evalError_("Expected destination string array in DKEYS: " & cleanArr)
         Return False
     End If
     
     Dim m As MapT Ptr = d->mapPtr
     Dim total As Integer = m->cnt
-    If total <= 0 Then
-        Return arrayCreate_(g_arrays, cleanArr, 1, 0, -1)
-    End If
+    If total <= 0 Then Return arrayCreate_(g_arrays, cleanArr, 1, 0, -1)
     
     If Not arrayCreate_(g_arrays, cleanArr, 1, 0, total - 1) Then Return False
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, cleanArr)
@@ -199,37 +235,68 @@ End Function
 Function dictValsToArray_(dl As DictListT Ptr, dictName As String, arrName As String) As Boolean
     Dim d As DictItemT Ptr = dictFind_(dl, dictName)
     If d = 0 Or d->mapPtr = 0 Then
-        Print "Dictionary not defined in DVALS: "; dictName
+        evalError_("Dictionary not defined in DVALS: " & dictName)
         Return False
     End If
     
     Dim cleanArr As String = Trim(arrName)
     Dim isStrArr As Boolean = (Right(cleanArr, 1) = "$")
     
+    If Len(cleanArr) = 0 Then
+        evalError_("Expected destination array in DVALS")
+        Return False
+    End If
+    
     Dim m As MapT Ptr = d->mapPtr
     Dim total As Integer = m->cnt
     If total <= 0 Then Return arrayCreate_(g_arrays, cleanArr, 1, 0, -1)
     
     If Not arrayCreate_(g_arrays, cleanArr, 1, 0, total - 1) Then Return False
+    
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, cleanArr)
     If arr = 0 Then Return False
     
     Dim outIdx As Integer = 0
     For i As Integer = 0 To m->capacity - 1
         If m->buckets[i].inUse Then
-            If outIdx < total Then
-                Dim rawVal As String = m->buckets[i].value
-                Dim rP As Longint = 0, rQ As Longint = 1
-                Dim isRat As Boolean = rDecode_(rawVal, rP, rQ)
-                If isStrArr Then
-                    arr->strData[outIdx] = Iif(isRat, rFormat_(rP, rQ), rawVal)
+            If outIdx >= total Then Exit For
+            
+            Dim rawVal As String = m->buckets[i].value
+            
+            Dim rP As Longint = 0 : Dim rQ As Longint = 1
+            Dim isRat As Boolean = rDecode_(rawVal, rP, rQ)
+            
+            Dim cRe As Double = 0.0 : Dim cIm As Double = 0.0
+            Dim isCplx As Boolean = cDecode_(rawVal, cRe, cIm)
+            
+            Dim cleanVal As String = Lcase(Trim(rawVal))
+            
+            If isStrArr Then
+                If isRat Then
+                    arr->strData[outIdx] = rFormat_(rP, rQ)
+                Elseif isCplx Then
+                    arr->strData[outIdx] = cFormat_(cRe, cIm)
                 Else
-                    arr->numData[outIdx] = Iif(isRat, Cdbl(rP) / Cdbl(rQ), Val(rawVal))
+                    arr->strData[outIdx] = rawVal
                 End If
-                outIdx += 1
+            Else
+                If isRat Then
+                    arr->numData[outIdx] = Cdbl(rP) / Cdbl(rQ)
+                Elseif isCplx Then
+                    arr->numData[outIdx] = cRe
+                Elseif cleanVal = "true" Then
+                    arr->numData[outIdx] = -1.0
+                Elseif cleanVal = "false" Then
+                    arr->numData[outIdx] = 0.0
+                Else
+                    arr->numData[outIdx] = Val(rawVal)
+                End If
             End If
+            
+            outIdx += 1
         End If
     Next
+    
     Return True
 End Function
 
@@ -237,12 +304,12 @@ End Function
 Function dictMerge_(dl As DictListT Ptr, dstName As String, srcName As String) As Boolean
     Dim dDst As DictItemT Ptr = dictFind_(dl, dstName)
     If dDst = 0 Or dDst->mapPtr = 0 Then
-        Print "Destination dictionary not defined in DMERGE: "; dstName
+        evalError_("Destination dictionary not defined in DMERGE: " & dstName)
         Return False
     End If
     Dim dSrc As DictItemT Ptr = dictFind_(dl, srcName)
     If dSrc = 0 Or dSrc->mapPtr = 0 Then
-        Print "Source dictionary not defined in DMERGE: "; srcName
+        evalError_("Source dictionary not defined in DMERGE: " & srcName)
         Return False
     End If
     If dDst = dSrc Then Return True

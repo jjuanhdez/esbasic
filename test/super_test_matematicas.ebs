@@ -132,7 +132,7 @@ print "isnan(42) = "; isnan(42); " | isnan(0 / 0) = "; isnan(0 / 0)
 print "isinf(42) = "; isinf(42); " | isinf(1 / 0) = "; isinf(1 / 0)
 print "255 -> BIN$ = "; bin$(255, 8); " | HEX$ = "; hex$(255, 4); " | OCT$ = "; oct$(255)
 
-if isnan(42) <> 0 or isinf(42) <> 0 or isnan(0 / 0) <> 0 or isinf(1 / 0) <> 0 then
+if isnan(42) <> 0 or isinf(42) <> 0 or isnan(0 / 0) = 0 or isinf(1 / 0) = 0 then
     print color(lightred); "  [!] ERROR en inspeccion IEEE 754 (isnan / isinf)"; color(white) : errores = errores + 1
 end if
 print

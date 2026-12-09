@@ -1,55 +1,80 @@
-' Rotación de Rodrigues en es>BASIC
+colour "yellow", "blue"  ' 14, 1
+print "=== PRUEBA DE COLOR, PANTALLA Y SONIDO ES>BASIC ==="
+colour 7, 0
+print
 
-dim v() = {2.5, -1.5, 3.0}
-dim ax() = {-1, 2, 1}
-dim k(2), c(2), sig(2)
-dim tabla(9, 3)
-
-sub v_rot(v(), ax(), theta, res())
-    local d, cosT, sinT, i, ok
-    dim k(2), c(2)
-
-    ok = normalize(ax(), k())
-    ok = cross(k(), v(), c())
-    d = dot(k(), v())
-    cosT = cos(theta)
-    sinT = sin(theta)
-
-    for i = 0 to 2
-        res(i) = v(i) * cosT + c(i) * sinT + k(i) * d * (1 - cosT)
-    next
-end sub
-
-' --- Programa principal ---
-paso = pi / 5
-
-for i = 0 to 9
-    v_rot(v(), ax(), paso, sig())
-
-    for j = 0 to 2
-        v(j) = sig(j)
-    next
-
-    tabla(i, 0) = (i + 1) * paso
-    tabla(i, 1) = v(0)
-    tabla(i, 2) = v(1)
-    tabla(i, 3) = v(2)
+rem --- 1. Paleta de colores numerica ---
+print "--- 1. Paleta de colores (1..15) ---"
+for c = 1 to 15
+    color c
+    print "Color "; c; "  ";
+    if c mod 5 = 0 then print
 next
+colour "gray", "black"  ' 7, 0
+print
 
-print " Angle       x       y       z"
-mat print tabla, "###.####"
+rem --- 2. Formato combinado con COLOR() en PRINT ---
+print "--- 2. Formato en linea con COLOR() ---"
+linea$ = string$(44, "=")
+margen$ = space$(4)
+
+print color(lightcyan); linea$
+print margen$; color(white); "Estado: "; color(lightgreen); "OK"; color(white); " | Errores: "; color(lightred); 0
+print color(lightcyan); linea$; color(white, black)
+print
+
+rem --- 3. Tonos basicos (SOUND y BEEP) ---
+print "--- 3. Arpegio basico (SOUND y BEEP) ---"
+print "Tocando arpegio Do - Mi - Sol - Do agudo..."
+sound 262, 180
+sound 330, 180
+sound 392, 180
+sound 523, 350
+beep
+print
+
+rem --- 4. Sintetizador Music Macro Language (PLAY) ---
+print "--- 4. Sintetizador MML (PLAY) ---"
+print "Reproduciendo melodia clasica (Frere Jacques)..."
+play "T140 O4 L8 C D E C C D E C E F G4 E F G4"
+play "G16 A16 G16 F16 E8 C8 G16 A16 G16 F16 E8 C8"
+play "C8 <G8> C4 C8 <G8> C4"
+print "Melodia completada!"
+print
+
+rem --- 5. Reproduccion MML en segundo plano (no bloqueante) ---
+print "--- 5. Sintetizador MML en segundo plano (async / MB) ---"
+play "T240 O5 L8 C D E F G A B > C4 < B A G F E D C4", "async"
+for i = 1 to 3
+    print "  Ejecutando bucle principal mientras suena la musica... paso "; i
+    sleep 60
+next
+play ""  ' Detiene la melodia en curso
+print "Musica en segundo plano detenida con PLAY """"."
+print
+
+rem --- 6. Reproduccion de archivos de audio (PLAYSOUND) ---
+print "--- 6. Archivos de audio externos (PLAYSOUND) ---"
+'print "Reproduciendo tada.wav (sync)..."
+'playsound "tada.wav"
+'beep
+'
+'print "Reproduciendo victoria.mp3 (sync)..."
+'playsound "victoria.mp3"
+playsound "tada.wav", "async"
+sleep 150
+playsound "victoria.mp3", "async"
+sleep 150
+playsound ""
+
+rem Ejemplos adicionales de modos de PLAYSOUND:
+rem playsound "tada.wav"              -> Reproduce el .wav esperando a que acabe ("sync").
+rem playsound "musica.mp3", "async"   -> Inicia el .mp3 en segundo plano sin bloquear.
+rem playsound "fondo.mp3", "loop"     -> Reproduce en bucle continuo.
+rem playsound ""                      -> Detiene inmediatamente cualquier reproduccion.
+
+print
+color lightgreen
+print "=== PRUEBA DE COLOR Y SONIDO FINALIZADA ==="
+color white, black
 end
-
-/'
- Angle       x       y       z
-0.6283  3.9018  -0.0529 1.5076
-1.2566  3.9725  1.0961  -0.7198
-1.8850  2.6849  1.5081  -2.8314
-2.5133  0.5309  1.0258  -4.0207
-3.1416  -1.6667 -0.1667 -3.8333
-3.7699  -3.0685 -1.6138 -2.3409
-4.3982  -3.1391 -2.7628 -0.1135
-5.0265  -1.8516 -3.1748 1.9981
-5.6549  0.3024  -2.6925 3.1873
-6.2832  2.5000  -1.5000 3.0000
-'/

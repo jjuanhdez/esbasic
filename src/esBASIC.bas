@@ -19,10 +19,11 @@ esbasic/
 +-- e_files.bi   <-- Gestión de canales de E/S secuencial y binaria de ficheros (#1..#32)
 +-- e_parser.bi  <-- Analizador sintáctico descendente recursivo, bloques y freeStmtList_
 +-- e_eval.bi    <-- Evaluador de expresiones (evaluate, evalCondition, lambda, bits) y funciones integradas
-+-- e_sound.bi   <-- 
++-- e_sound.bi   <-- Sonido: tonos, archivos de audio y música MML
++-- e_error.bi   <-- Manejo centralizado de errores en tiempo de ejecución.
 '/
 
-Const APP_VERSION = "0.9.3"
+Const APP_VERSION = "0.9.4"
 
 ' - Perfiles de Compilación Multiplataforma y Retro
 ' Definir modo consola pura (sin fbgfx) para WebAssembly, MS-DOS y AmigaOS
@@ -45,9 +46,10 @@ Dim Shared _stklen As Uinteger = 4 * 1024 * 1024
 ' --- Configuración global de ejecución ---
 Dim Shared As Boolean g_BatchMode = False
 Dim Shared As Integer g_ScriptArgc = 0
-Dim Shared As String g_ScriptArgv(0 To 64)
+Dim Shared As String  g_ScriptArgv(0 To 64)
 
 #include once "crt/math.bi"
+#include once "e_error.bi"
 #include once "binder.bi"
 #include once "e_types.bi"
 
@@ -60,8 +62,8 @@ Declare Function executeSingleStmt(stmt As Any Ptr) As Boolean
 #include once "e_files.bi"
 #include once "e_string.bi"
 #include once "e_math.bi"
-#include once "e_dict.bi"
 #include once "e_complx.bi"
+#include once "e_dict.bi"
 #include once "e_matrix.bi"
 #include once "e_ration.bi"
 #include once "e_eval.bi"
@@ -97,6 +99,7 @@ Sub frameSaveAndSetVar_(frameIdx As Integer, varName As String, newEncodedVal As
         Dim oldCap As Integer = g_callStack(frameIdx).savedCap
         Dim newCap As Integer = Iif(oldCap = 0, 16, oldCap * 2)
         Dim newBuf As SavedVarT Ptr = Callocate(newCap * Sizeof(SavedVarT))
+        If newBuf = 0 Then evalError_("Out of memory saving variable frame"): Exit Sub
         If g_callStack(frameIdx).savedVars <> 0 Then
             For k As Integer = 0 To oldCap - 1
                 newBuf[k].varName = g_callStack(frameIdx).savedVars[k].varName
@@ -137,6 +140,7 @@ Sub frameSaveAndSetAlias_(frameIdx As Integer, aliasName As String, targetArrNam
         Dim oldCap As Integer = g_callStack(frameIdx).aliasCap
         Dim newCap As Integer = Iif(oldCap = 0, 8, oldCap * 2)
         Dim newBuf As SavedAliasT Ptr = Callocate(newCap * Sizeof(SavedAliasT))
+        If newBuf = 0 Then evalError_("Out of memory saving variable frame"): Exit Sub
         If g_callStack(frameIdx).savedAliases <> 0 Then
             For k As Integer = 0 To oldCap - 1
                 newBuf[k].aliasName = g_callStack(frameIdx).savedAliases[k].aliasName
@@ -165,10 +169,10 @@ End Sub
 ' (booleanos, racionales codificados, complejos codificados, números o cadenas).
 Function encodeValueForVars_(v As ValueT Ptr) As String
     If v = 0 Then Return "0"
-    If v->isBool Then Return Iif(v->numVal <> 0, "true", "false")
+    If v->isBool     Then Return Iif(v->numVal <> 0, "true", "false")
     If v->isRational Then Return rEncode_(v->ratNum, v->ratDen)
-    If v->isComplex Then Return cEncode_(v->numVal, v->imagVal)
-    If v->isNum Then Return Trim(Str(v->numVal))
+    If v->isComplex  Then Return cEncode_(v->numVal, v->imagVal)
+    If v->isNum      Then Return Trim(Str(v->numVal))
     Return v->strVal
 End Function
 
@@ -178,7 +182,7 @@ End Function
 Function callUserProc_(procIdx As Integer, argVals As ValueT Ptr Ptr, argCnt As Integer) As ValueT Ptr
     'Print "[DEBUG PROC] "; g_procs(procIdx).origName; " paramCnt="; g_procs(procIdx).paramCnt; " argCnt="; argCnt; " p0="; Iif(argCnt>0 Andalso argVals[0]<>0, Str(argVals[0]->numVal), "nil")
     
-    Dim retResult As ValueT Ptr = Callocate(Sizeof(ValueT))
+    Dim retResult As ValueT Ptr = New ValueT  'Callocate(Sizeof(ValueT))
     retResult->isNum = True
     retResult->numVal = 0
     
@@ -288,11 +292,19 @@ Function callUserProc_(procIdx As Integer, argVals As ValueT Ptr Ptr, argCnt As 
         Elseif Lcase(rawRet) = "true" Or Lcase(rawRet) = "false" Then
             retResult->isNum = True
             retResult->isBool = True
-            retResult->numVal = Iif(Lcase(rawRet) = "true", 1, 0)
+            retResult->isComplex = False
+            retResult->isRational = False
+            retResult->strVal = ""
+            retResult->imagVal = 0.0
+            retResult->numVal = Iif(Lcase(rawRet) = "true", -1.0, 0.0)
         Elseif rDecode_(rawRet, retResult->ratNum, retResult->ratDen) Then
             retResult->isNum = True
             retResult->isRational = True
-            retResult->numVal = Iif(retResult->ratDen <> 0, retResult->ratNum / retResult->ratDen, 0)
+            If retResult->ratDen <> 0 Then
+                retResult->numVal = Cdbl(retResult->ratNum) / Cdbl(retResult->ratDen)
+            Else
+                retResult->numVal = 0.0
+            End If
         Elseif cDecode_(rawRet, retResult->numVal, retResult->imagVal) Then
             retResult->isNum = True
             retResult->isComplex = True
@@ -371,6 +383,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                     
                 Elseif ps->items(i).expr <> 0 Then
                     Dim pval As ValueT Ptr = evaluate(ps->items(i).expr)
+                    If evalHasError_() Then Return True
                     If Len(fmtStr) > 0 Then
                         If pval->isNum Then
                             Print #ff, strFormat_(pval->numVal, fmtStr);
@@ -428,8 +441,16 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 
             Elseif ps->items(i).expr <> 0 Then
                 Dim pval As ValueT Ptr = evaluate(ps->items(i).expr)
-                If Len(fmtStr) > 0 Then
-                    ' Formato PRINT USING "####"; ... (compatible con nativo y WASM)
+                
+                ' Abortar antes de imprimir si la expresión activó un error
+                If evalHasError_() Then Return True
+                
+                ' Evitar desreferenciar un puntero nulo
+                If pval = 0 Then
+                    Color Iif(g_fgColor = 0, Cint(7), g_fgColor), g_bgColor
+                    Print "";
+                Elseif Len(fmtStr) > 0 Then
+                    ' PRINT USING
                     If pval->isNum Then
                         Print strFormat_(pval->numVal, fmtStr);
                     Else
@@ -438,21 +459,28 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                     
                 Else
                     ' Impresión normal coloreada por tipo
-                    If pval->isBool Then
-                        If pval->numVal <> 0 Then
-                            Color 10: Print "true";
-                        Else
-                            Color 12: Print "false";
-                        End If
-                    Elseif pval->isRational Then
-                        Color 13: Print rFormat_(pval->ratNum, pval->ratDen);
+                    If pval->isRational Andalso pval->ratDen <> 0 Then
+                        Color 13
+                        Print rFormat_(pval->ratNum, pval->ratDen);
+                        
                     Elseif pval->isComplex Then
-                        Color 11: Print cFormat_(pval->numVal, pval->imagVal);
+                        Color 11
+                        Print cFormat_(pval->numVal, pval->imagVal);
+                        
+                    Elseif pval->isBool Then
+                        If pval->numVal <> 0 Then
+                            Color 10
+                            Print "true";
+                        Else
+                            Color 12
+                            Print "false";
+                        End If
+                        
                     Elseif pval->isNum Then
-                        Color 14: Print Trim(Str(pval->numVal));
+                        Color 14
+                        Print Trim(Str(pval->numVal));
+                        
                     Else
-                        ' Si no hay COLOR(...) explícito en esta sentencia PRINT, asegurar primer plano visible
-                        'Dim visFg As Integer = Iif(g_fgColor = 0, Cint(7), g_fgColor)
                         Color Iif(g_fgColor = 0, Cint(7), g_fgColor), g_bgColor
                         Print pval->strVal;
                     End If
@@ -544,6 +572,11 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 If ch = """" Then
                     inQuotes = Not inQuotes
                 Elseif ch = "," And (Not inQuotes) Then
+                    If pCnt > 30 Then  ' INPUT solo permite 32 valores
+                        Print "?Too many values"
+                        g_currStmt = 99999999
+                        Return True
+                    End If
                     parts(pCnt) = Trim(cur)
                     pCnt += 1
                     cur = ""
@@ -551,6 +584,11 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                     cur &= ch
                 End If
             Next
+            If pCnt > 31 Then  ' INPUT solo permite 32 valores
+                Print "?Too many values"
+                g_currStmt = 99999999
+                Return True
+            End If
             parts(pCnt) = Trim(cur)
             pCnt += 1
             
@@ -577,7 +615,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Print "Cannot reassign constant or keyword: "; aname
             g_currStmt = 99999999: Return True
         End If
-		
+        
         ' A) Copia completa entre instancias de estructuras TYPE: p2 = p1
         Dim destType As String = mapGet_(g_varTypes, Lcase(aname))
         If Len(destType) > 0 Andalso asmt->indexExpr = 0 Then
@@ -603,13 +641,13 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         Dim aval As ValueT Ptr = evaluate(asmt->expr)
         Dim targetIsStr As Boolean = (Right(aname, 1) = "$") Orelse (mapGet_(g_strVars, Lcase(aname)) = "1")
         
-		' B) Operadores compuestos (+=, -=, *=, /=, =, ^=, &=), leer valor previo
+        ' B) Operadores compuestos (+=, -=, *=, /=, =, ^=, &=), leer valor previo
         If Len(asmt->compoundOp) > 0 Then
             If asmt->indexExpr = 0 Then
                 Dim rawCur As String = mapGet_(g_vars, aname)
-				
+                
                 ' 1. Concatenación &= (o += sobre cadena)
-                If asmt->compoundOp = "&=" Or (asmt->compoundOp = "+=" And targetIsStr) Then
+                If asmt->compoundOp = "&=" Orelse (asmt->compoundOp = "+=" Andalso targetIsStr) Then
                     If (Not targetIsStr) Or aval->isNum Then
                         Print "Type mismatch in "; asmt->compoundOp; ": "; aname
                         g_currStmt = 99999999: Return True
@@ -618,7 +656,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                     Return False
                 End If
                 
-				' 2. Operación compuesta con números complejos
+                ' 2. Operación compuesta con números complejos
                 Dim curRe As Double, curIm As Double
                 Dim isCurC As Boolean = cDecode_(rawCur, curRe, curIm)
                 If isCurC Or aval->isComplex Then
@@ -643,7 +681,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                     Return False
                 End If
                 
-				' 3. Operación compuesta con números racionales exactos
+                ' 3. Operación compuesta con números racionales exactos
                 Dim curN As Longint, curD As Longint
                 Dim isCurR As Boolean = rDecode_(rawCur, curN, curD)
                 If isCurR Or aval->isRational Then
@@ -661,7 +699,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                     Return False
                 End If
             End If
-			
+            
             ' 4. Operación compuesta estándar sobre escalares o elementos de array
             Dim prevNum As Double = 0
             Dim prevStr As String = ""
@@ -670,7 +708,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 If arr = 0 Then Print "Array not dimensioned: "; aname: g_currStmt = 99999999: Return True
                 Dim idx1 As Integer = Int(evaluate(asmt->indexExpr)->numVal)
                 Dim idx2 As Integer = Iif(arr->dims = 2 And asmt->indexExpr2 <> 0, Int(evaluate(asmt->indexExpr2)->numVal), arr->lowerBound2)
-                If idx1 < arr->lowerBound Or idx1 > arr->upperBound Or (arr->dims = 2 And (idx2 < arr->lowerBound2 Or idx2 > arr->upperBound2)) Then
+                If idx1 < arr->lowerBound Orelse idx1 > arr->upperBound Orelse (arr->dims = 2 Andalso (idx2 < arr->lowerBound2 Orelse idx2 > arr->upperBound2)) Then
                     Print "Subscript out of range: "; aname: g_currStmt = 99999999: Return True
                 End If
                 Dim rel1 As Integer = idx1 - arr->lowerBound
@@ -681,9 +719,9 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Else
                 If targetIsStr Then prevStr = mapGet_(g_vars, aname) Else prevNum = Val(mapGet_(g_vars, aname))
             End If
-			
-			' Calcular nuevo valor según el operador compuesto (+=, -=, *=, /=, \=, ^=)
-            If asmt->compoundOp = "&=" Or (asmt->compoundOp = "+=" And targetIsStr) Then
+            
+            ' Calcular nuevo valor según el operador compuesto (+=, -=, *=, /=, \=, ^=)
+            If asmt->compoundOp = "&=" Orelse (asmt->compoundOp = "+=" Andalso targetIsStr) Then
                 If (Not targetIsStr) Or aval->isNum Then
                     Print "Type mismatch in "; asmt->compoundOp; ": "; aname
                     g_currStmt = 99999999: Return True
@@ -701,12 +739,12 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 Case "-=": aval->numVal = prevNum - aval->numVal
                 Case "*=": aval->numVal = prevNum * aval->numVal
                 Case "/=": aval->numVal = Iif(aval->numVal = 0, 0, prevNum / aval->numVal)
-                Case "=": aval->numVal = Iif(Clng(aval->numVal) = 0, 0, Clng(prevNum) \ Clng(aval->numVal))
+                Case "\=": aval->numVal = Iif(Clng(aval->numVal) = 0, 0, Clng(prevNum) \ Clng(aval->numVal))
                 Case "^=": aval->numVal = prevNum ^ aval->numVal
                 End Select
             End If
         End If
-		
+        
         ' C) Almacenamiento final en elemento de array o variable escalar
         If asmt->indexExpr <> 0 Then
             Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, aname)
@@ -720,14 +758,14 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 g_currStmt = 99999999: Return True
             End If
             
-			Dim idx1 As Integer = Int(evaluate(asmt->indexExpr)->numVal)
+            Dim idx1 As Integer = Int(evaluate(asmt->indexExpr)->numVal)
             Dim idx2 As Integer = Iif(arr->dims = 2, Int(evaluate(asmt->indexExpr2)->numVal), arr->lowerBound2)
-            If idx1 < arr->lowerBound Or idx1 > arr->upperBound Or (arr->dims = 2 And (idx2 < arr->lowerBound2 Or idx2 > arr->upperBound2)) Then
+            If idx1 < arr->lowerBound Orelse idx1 > arr->upperBound Orelse (arr->dims = 2 Andalso (idx2 < arr->lowerBound2 Orelse idx2 > arr->upperBound2)) Then
                 Print "Subscript out of range: "; aname
                 g_currStmt = 99999999: Return True
             End If
             
-			Dim rel1 As Integer = idx1 - arr->lowerBound
+            Dim rel1 As Integer = idx1 - arr->lowerBound
             Dim rel2 As Integer = idx2 - arr->lowerBound2
             Dim colsCount As Integer = arr->upperBound2 - arr->lowerBound2 + 1
             Dim linearIdx As Integer = Iif(arr->dims = 2, rel1 * colsCount + rel2, rel1)
@@ -741,18 +779,24 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         Else
             If targetIsStr Then
                 If aval->isNum Then
-                    Print "Type mismatch: cannot assign number to string variable "; aname
-                    g_currStmt = 99999999: Return True
+                    'Print "Type mismatch: cannot assign number to string variable "; aname
+                    'g_currStmt = 99999999: Return True
+                    evalError_("Type mismatch: cannot assign number to string variable " & aname)
+                    Return True
                 End If
                 mapPut_(g_vars, aname, aval->strVal)
             Else
+                
+                ' Línea temporal de depuración
                 If Not aval->isNum Then
                     If Left(aval->strVal, 5) = "__FN:" Then
                         mapPut_(g_vars, aname, aval->strVal)
                         Return False
                     End If
-                    Print "Type mismatch: cannot assign string to numeric variable "; aname
-                    g_currStmt = 99999999: Return True
+                    'Print "Type mismatch: cannot assign string to numeric variable "; aname
+                    'g_currStmt = 99999999: Return True
+                    evalError_("Type mismatch: cannot assign string to numeric variable " & aname)
+                    Return True
                 End If
                 mapPut_(g_vars, aname, encodeValueForVars_(aval))
             End If
@@ -857,14 +901,27 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         Dim fs As ForStmt Ptr = Cast(ForStmt Ptr, stmt)
         Dim startVal As ValueT Ptr = evaluate(fs->fromExpr)
         Dim limitVal As ValueT Ptr = evaluate(fs->toExpr)
-        Dim stepVal As ValueT Ptr = evaluate(fs->stepExpr)
+        
+        Dim stepVal As ValueT Ptr = 0
+        Dim stepValue As Double = 1  ' STEP es opcional: por defecto usar 1
+        If fs->stepExpr <> 0 Then
+            stepVal = evaluate(fs->stepExpr)
+            stepValue = stepVal->numVal
+        End If
+        ' Rechazar STEP 0 para no crear un bucle infinito
+        If stepValue = 0 Then
+            Print "Runtime error: FOR STEP cannot be zero"
+            g_currStmt = 99999999
+            Return True
+        End If
+        
         mapPut_(g_vars, Trim(fs->nombre), Trim(Str(startVal->numVal)))
         
         forTop += 1
         forStack(forTop).isForIn = False
         forStack(forTop).nombre = fs->nombre
         forStack(forTop).limit = limitVal->numVal
-        forStack(forTop).stepv = stepVal->numVal
+        forStack(forTop).stepv = stepValue
         forStack(forTop).returnStmt = g_currStmt + 1
         
         loopTop += 1
@@ -1062,8 +1119,8 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         ' Comprobar si se están intercambiando dos arrays completos: SWAP arr1, arr2
         Dim lArr As ArrayItemT Ptr = Iif(sw->leftIdxExpr = 0, arrayFind_(g_arrays, lName), 0)
         Dim rArr As ArrayItemT Ptr = Iif(sw->rightIdxExpr = 0, arrayFind_(g_arrays, rName), 0)
-        If lArr <> 0 Or rArr <> 0 Then
-            If lArr = 0 Or rArr = 0 Then
+        If lArr <> 0 Orelse rArr <> 0 Then
+            If lArr = 0 Orelse rArr = 0 Then
                 Print "Cannot SWAP whole array with scalar variable"
                 g_currStmt = 99999999: Return True
             End If
@@ -1135,6 +1192,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         End If
         
     Case 23 ' FOR item IN array()
+        Dim firstRel As Integer = 0   ' índice relativo interno
         Dim fis As ForInStmt Ptr = Cast(ForInStmt Ptr, stmt)
         Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, fis->arrName)
         If arr = 0 Then
@@ -1157,9 +1215,10 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
         If arr->upperBound < arr->lowerBound Then g_currStmt = fis->endPos + 1: Return True       
         ' Asignar el primer elemento (offset 0 en strData/numData, que corresponde a lowerBound)
         If arr->isStr Then
-            mapPut_(g_vars, Trim(fis->varName), arr->strData[0])
+            mapPut_(g_vars, Trim(fis->varName), arr->strData[firstRel])
         Else
-            Dim firstStr As String = Iif(arr->strData <> 0, arr->strData[0], Trim(Str(arr->numData[0])))
+            Dim firstStr As String = Iif(arr->strData <> 0, _
+            arr->strData[firstRel], Trim(Str(arr->numData[firstRel])))
             mapPut_(g_vars, Trim(fis->varName), firstStr)
         End If
         
@@ -1367,7 +1426,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                 Print "Subscript out of range in SORT: "; ls->arrName
                 g_currStmt = 99999999: Return True
             End If
-            If arr->dims = 2 And (sortCol < arr->lowerBound2 Or sortCol > arr->upperBound2) Then
+            If arr->dims = 2 Andalso (sortCol < arr->lowerBound2 Orelse sortCol > arr->upperBound2) Then
                 Print "Column out of range in SORT: "; ls->arrName
                 g_currStmt = 99999999: Return True
             End If
@@ -1383,9 +1442,17 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
                     Dim idxB As Integer = (relJ + 1) * cols + relSortCol
                     Dim mustSwap As Boolean = False
                     If arr->isStr Then
-                        mustSwap = Iif(descending, arr->strData[idxA] < arr->strData[idxB], arr->strData[idxA] > arr->strData[idxB])
+                        If descending Then
+                            mustSwap = (arr->strData[idxA] > arr->strData[idxB])
+                        Else
+                            mustSwap = (arr->strData[idxA] < arr->strData[idxB])
+                        End If
                     Else
-                        mustSwap = Iif(descending, arr->numData[idxA] < arr->numData[idxB], arr->numData[idxA] > arr->numData[idxB])
+                        If descending Then
+                            mustSwap = (arr->numData[idxA] > arr->numData[idxB])
+                        Else
+                            mustSwap = (arr->numData[idxA] < arr->numData[idxB])
+                        End If
                     End If
                     ' Intercambiar elemento (1D) o fila completa (2D)
                     If mustSwap Then
@@ -1511,7 +1578,7 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             If arr = 0 Or arr->isStr Then Print "Invalid array in INC/DEC": g_currStmt = 99999999: Return True
             Dim idx1 As Integer = Int(evaluate(ids->idxExpr1)->numVal)
             Dim idx2 As Integer = Iif(arr->dims = 2 And ids->idxExpr2 <> 0, Int(evaluate(ids->idxExpr2)->numVal), arr->lowerBound2)
-            If idx1 < arr->lowerBound Or idx1 > arr->upperBound Or (arr->dims = 2 And (idx2 < arr->lowerBound2 Or idx2 > arr->upperBound2)) Then
+            If idx1 < arr->lowerBound Orelse idx1 > arr->upperBound Orelse (arr->dims = 2 Andalso (idx2 < arr->lowerBound2 Orelse idx2 > arr->upperBound2)) Then
                 Print "Subscript out of range in INC/DEC: "; ids->varName: g_currStmt = 99999999: Return True
             End If
             Dim rel1 As Integer = idx1 - arr->lowerBound
@@ -1921,36 +1988,50 @@ Function executeSingleStmt(stmt As Any Ptr) As Boolean
             Next
         End If
         
-    Case 58 ' CallSubStmt: invocar SUB definida por el usuario
+    Case 58 ' CallSubStmt: invocar SUB definida por el usuario con un número variable de argumentos
+        ' Evalúa los argumentos, crea copias seguras y las pasa a callUserProc_().
         Dim css As CallSubStmt Ptr = Cast(CallSubStmt Ptr, stmt)
         Dim pIdx As Integer = procFind_(css->procName)
         If pIdx < 0 Then
             Print "Runtime error: Undefined SUB: "; css->procName
-            g_currStmt = 99999999: Return True
+            g_currStmt = 99999999
+            Return True
         End If
         Dim nArgs As Integer = css->argCnt
-        Dim argCopies As ValueT Ptr = Callocate(Iif(nArgs > 0, nArgs, 1) * Sizeof(ValueT))
-        Dim evaluatedArgs(0 To 15) As ValueT Ptr
+        ' Callocate(0) puede devolver 0; reservamos al menos una entrada.
+        Dim argSlots As Integer = Iif(nArgs > 0, nArgs, 1)
+        ' Búfer dinámico de punteros a ValueT
+        Dim evaluatedArgs As ValueT Ptr Ptr = Callocate(argSlots * Sizeof(ValueT Ptr))
+        ''If evaluatedArgs = 0 Then evalError_("Out of memory saving variable frame"): Exit Function
+        If evaluatedArgs = 0 Then
+            Print "Runtime error: Out of memory in SUB call"
+            g_currStmt = 99999999
+            Return True
+        End If
         For a As Integer = 0 To nArgs - 1
             Dim tmpV As ValueT Ptr = evaluate(css->args(a))
+            ' New ValueT inicializa correctamente los miembros String.
+            Dim copyV As ValueT Ptr = New ValueT
             If tmpV <> 0 Then
-                argCopies[a].isNum      = tmpV->isNum
-                argCopies[a].isBool     = tmpV->isBool
-                argCopies[a].isComplex  = tmpV->isComplex
-                argCopies[a].isRational = tmpV->isRational
-                argCopies[a].numVal     = tmpV->numVal
-                argCopies[a].imagVal    = tmpV->imagVal
-                argCopies[a].ratNum     = tmpV->ratNum
-                argCopies[a].ratDen     = tmpV->ratDen
-                argCopies[a].strVal     = tmpV->strVal
+                ' Copia completa y segura de la estructura,
+                ' incluido strVal As String.
+                *copyV = *tmpV
+            Else
+                copyV->isNum = True
+                copyV->numVal = 0
             End If
-            evaluatedArgs(a) = @argCopies[a]
+            evaluatedArgs[a] = copyV
         Next
-        callUserProc_(pIdx, @evaluatedArgs(0), nArgs)
+        ' callUserProc_ devuelve un ValueT creado con Callocate.
+        ' Aunque sea una SUB y no usemos el retorno, hay que liberarlo.
+        Dim procResult As ValueT Ptr = callUserProc_(pIdx, evaluatedArgs, nArgs)
+        If procResult <> 0 Then Deallocate(procResult)
+        ' Liberar cada objeto ValueT creado con New
         For a As Integer = 0 To nArgs - 1
-            argCopies[a].strVal = ""
+            If evaluatedArgs[a] <> 0 Then Delete evaluatedArgs[a]
         Next
-        Deallocate(argCopies)
+        ' Liberar el búfer dinámico de punteros
+        Deallocate(evaluatedArgs)
         
     Case 59 ' LocalStmt: declarar variables locales aisladas dentro de SUB/FUNCTION
         Dim lcs As LocalStmt Ptr = Cast(LocalStmt Ptr, stmt)
@@ -2074,10 +2155,12 @@ Sub executeStmts(sl As StmtListT Ptr)
         ' Si la sentencia siguiente es ELSEIF o ELSE y acabamos de terminar el 
         ' cuerpo de un bloque IF/ELSEIF verdadero, debemos saltar hasta END IF:
         Dim jumped As Boolean = executeSingleStmt(stmt)
+        ' Un error de ejecución registrado por evalError_ aborta el programa
+        If evalHasError_() Then Exit While
         If Not jumped Then
             g_currStmt += 1
             ' Si al avanzar caemos sobre ELSEIF o ELSE tras ejecutar la rama anterior, saltar a END IF
-            If g_currStmt >= 0 And g_currStmt < sl->cnt Then
+            If g_currStmt >= 0 Andalso g_currStmt < sl->cnt Then
                 Dim nextSt As StmtTyp Ptr = Cast(StmtTyp Ptr, (sl->stmts)[g_currStmt])
                 If nextSt <> 0 Then
                     If nextSt->typ = 12 And Cast(ElseIfStmt Ptr, nextSt)->endIfPos >= 0 Then
@@ -2406,3 +2489,36 @@ fk>
 
 ' Arrancamos v0.10.0 con el Punto 1: Modo Interactivo (REPL) para que al ejecutar esBASIC sin argumentos tengas consola interactiva inmediata con evaluación directa (? expr), historial de variables y comandos LIST / RUN / CLEAR
 ' Seguimos con la Programación por Contratos / Aserciones (ASSERT) para validar precondiciones e invariantes (ASSERT cond [, msg$]).
+
+/'
+Queda revisar con Perplexity:
+esBASIC
+HECHO parser -> revisarlo
+HECHO arrays
+HECHO matrix
+math -> revisarlo
+
+cambiar Print " -> evalError_("
+'/
+
+/'
+Estamos revisando el intérprete esBASIC en FreeBASIC 1.10.1 win64.
+
+Reglas aplicadas:
+- Sustituir And/Or lógicos por Andalso/Orelse para evitar warning 38.
+- No usar Iif() con Callocate() ni con acceso a punteros, porque Iif evalúa ambas ramas.
+- Comprobar siempre el resultado de Callocate/Reallocate.
+- En expansiones, reservar con newCap, no con la capacidad antigua.
+- Validar rangos antes de convertir Double a Longint/Integer.
+
+Estado:
+- e_complx.bi: corregido.
+- e_lexer.bi: corregido.
+- e_math.bi: corregido (mathIsFinite_, NaN/Inf).
+- e_matrix.bi: corregido.
+- e_sound.bi: revisado, pendiente AndAlso/OrElse y doble puntillo.
+- e_parser.bi: en revisión.
+- esBASIC.bas: revisado; corregir Iif con división por cero, Iif con strData en SORT, precedencia en límites de array, Callocate checks.
+
+Próximo paso: continuar con el archivo que pegues a continuación.
+'/

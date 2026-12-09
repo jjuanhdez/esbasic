@@ -2,11 +2,11 @@
 
 /'
 Módulo de manipulación y formateo de texto en tiempo de ejecución:
-- Extracción, búsqueda y transformación: left$, right$, mid$, instr, rinstr,
-  trim$, ltrim$, rtrim$, ucase$, lcase$, replace$, reverse$, repeat$.
+- Extracción, búsqueda y transformación: Left$, Right$, Mid$, Instr, rinstr,
+Trim$, Ltrim$, Rtrim$, Ucase$, Lcase$, replace$, reverse$, repeat$.
 - Tokenización y unión: split, join$, word$, wordcount.
-- Conversión y formato: str$, val, chr$, asc, bin$, hex$, oct$, format$ y
-  motor completo de plantillas PRINT USING.
+- Conversión y formato: Str$, Val, Chr$, Asc, Bin$, Hex$, Oct$, Format$ y
+motor completo de plantillas Print USING.
 '/
 
 #include once "e_types.bi"
@@ -22,12 +22,14 @@ Módulo de manipulación y formateo de texto en tiempo de ejecución:
 'Declare Function strReplace_(src As String, findStr As String, repStr As String) As String
 'Declare Function strWord_(src As String, wordNum As Integer, sep As String = " ") As String
 'Declare Function strToBase_(numVal As Double, baseNum As Integer, minDigits As Integer = 0) As String
-'Declare Function strFormat_(numVal As Double, fmt As String) As String
+'Declare Function strFormat_(Byval numVal As Double, Byval fmtSpec As String) As String
 'Declare Function strJoin_(arrName As String, sep As String = "") As String
 'Declare Function strSplit_(src As String, sep As String, arrName As String) As Boolean
 'Declare Function strRepeat_(n As Integer, s As String) As String
 'Declare Function strSpace_(n As Integer) As String
 'Declare Function strRinstr_(src As String, subStr As String, startPos As Integer) As Integer
+'Declare Function strPadLeft_(s As String, width As Integer) As String
+'Declare Function strGroup3_(digits As String) As String
 
 
 ' 1. EXTRACCIÓN Y REBANADO DE SUBCADENAS (LEFT$, RIGHT$, MID$, SLICE$)
@@ -102,11 +104,13 @@ Function strReplace_(s As String, oldSub As String, newSub As String) As String
         found = Instr(posic, s, oldSub)
     Wend
     
-    res &= Mid(s, posic)
+    If posic <= Len(s) Then res &= Mid(s, posic)
     Return res
 End Function
 
-' Repite un patrón de cadena count veces
+' Repite un patrón de cadena 'count' veces
+'   strRepeat_(4, "ab") -> "abababab"
+'   strRepeat_(3, "-")  -> "---"
 Function strRepeat_(count As Integer, pattern As String) As String
     If count <= 0 Or Len(pattern) = 0 Then Return ""
     Dim res As String = ""
@@ -114,6 +118,7 @@ Function strRepeat_(count As Integer, pattern As String) As String
         res &= pattern
     Next
     Return res
+    'Return String(count, pattern)  ' Sólo repite el 1er carácter de pattern
 End Function
 
 ' 3. TOKENIZACIÓN, DIVISIÓN EN ARRAYS Y UNIÓN (WORD$, SPLIT, JOIN$)
@@ -159,8 +164,9 @@ End Function
 ' Divide una cadena s mediante sep y almacena los fragmentos en el array 1D destArr$
 Function strSplit_(s As String, sep As String, destArrName As String) As Boolean
     Dim cleanArr As String = Trim(destArrName)
-    If Right(cleanArr, 1) <> "$" Then
-        Print "Expected destination string array in SPLIT: "; cleanArr
+    
+    If Len(cleanArr) = 0 Or Right(cleanArr, 1) <> "$" Then
+        evalError_("Expected destination string array in SPLIT: " & cleanArr)
         Return False
     End If
     
@@ -211,7 +217,7 @@ End Function
 Function strJoin_(arrName As String, sep As String = "") As String
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrName)
     If arr = 0 Or arr->dims <> 1 Then
-        Print "Expected 1D array in JOIN$: "; arrName
+        evalError_("Expected 1D array in JOIN$: " & arrName)
         Return ""
     End If
     
@@ -236,9 +242,11 @@ End Function
 ' Convierte un entero a cualquier base entre 2 y 36 con relleno opcional minDigits
 Function strToBase_(numVal As Double, baseNum As Integer, minDigits As Integer = 0) As String
     If baseNum < 2 Or baseNum > 36 Then
-        Print "Base out of range in BASE$ (must be 2..36)"
+        evalError_("Base out of range in BASE$ (must be 2..36)")
         Return ""
     End If
+    
+    If minDigits < 0 Then minDigits = 0
     
     Const DIGITS As String = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     Dim n As Longint = Clngint(Fix(numVal))
@@ -264,27 +272,188 @@ Function strToBase_(numVal As Double, baseNum As Integer, minDigits As Integer =
     Return res
 End Function
 
-' Formatea un valor numérico siguiendo una plantilla estilo PRINT USING o decimales
-Function strFormat_(numVal As Double, fmtSpec As String) As String
+' Rellena con espacios a la izquierda hasta el ancho indicado
+Private Function strPadLeft_(s As String, ancho As Integer) As String
+    Dim r As String = s
+    While Len(r) < ancho
+        r = " " & r
+    Wend
+    Return r
+End Function
+
+' Inserta separador de miles cada 3 dígitos
+Private Function strGroup3_(digits As String) As String
+    Dim r As String = ""
+    Dim cnt As Integer = 0
+    
+    For i As Integer = Len(digits) To 1 Step -1
+        r = Mid(digits, i, 1) & r
+        cnt += 1
+        If (cnt Mod 3) = 0 And i > 1 Then r = "," & r
+    Next
+    
+    Return r
+End Function
+
+' Formatea un valor numérico siguiendo un patrón de formato estilo PRINT USING
+' Un patrón de formato es una plantilla donde cada carácter tiene
+' un significado especial:
+'
+'   #    -> posición de dígito (se rellena con espacio o con 0)
+'   .    -> punto decimal
+'   ,    -> separador de miles (agrupa de 3 en 3)
+'   +    -> fuerza mostrar siempre el signo
+'   -    -> muestra espacio si es positivo, '-' si es negativo
+'   ^^^^ -> fuerza notación científica (4 o más carets)
+Function strFormat_(Byval numVal As Double, Byval fmtSpec As String) As String
     Dim f As String = Trim(fmtSpec)
+    ' Si no hay patrón, devolvemos el número en su forma normal.
     If Len(f) = 0 Then Return Trim(Str(numVal))
     
-    ' Si la plantilla contiene '#' o '0' o '.', aplicar formato numérico
-    Dim dotPos As Integer = Instr(f, ".")
-    If dotPos > 0 Then
-        Dim decCount As Integer = Len(f) - dotPos
-        Dim scalePow As Double = 10.0 ^ decCount
-        Dim rounded As Double = Fix(numVal * scalePow + Sgn(numVal) * 0.5) / scalePow
-        Dim sOut As String = Trim(Str(rounded))
-        Dim outDot As Integer = Instr(sOut, ".")
-        If outDot = 0 Then
-            sOut &= "." & String(decCount, "0")
-        Else
-            Dim curDecs As Integer = Len(sOut) - outDot
-            If curDecs < decCount Then sOut &= String(decCount - curDecs, "0")
+    ' Detectar ^^^^ (4 o más carets) para notación científica
+    Dim sciCount As Integer = 0
+    
+    For i As Integer = 1 To Len(f)
+        If Mid(f, i, 1) = "^" Then sciCount += 1
+    Next
+    
+    Dim useSci As Boolean = (sciCount >= 4)
+    
+    ' Analizar el patrón
+    Dim intDigits As Integer = 0
+    Dim fracDigits As Integer = 0
+    ' ¿El patrón pide separador de miles?
+    Dim hasComma As Boolean = (Instr(f, ",") > 0)
+    Dim wantSign As Integer = 0     ' 0 = ninguno, 1 = +, -1 = -
+    
+    If Instr(f, "+") > 0 Then wantSign = 1
+    If Instr(f, "-") > 0 And wantSign = 0 Then wantSign = -1
+    
+    Dim afterDot As Boolean = False
+    Dim intZeroPad As Boolean = False
+    
+    For i As Integer = 1 To Len(f)
+        Dim c As String = Mid(f, i, 1)
+        If c = "." Then
+            afterDot = True
+        Elseif c = "#" Orelse c = "0" Then
+            If afterDot Then
+                fracDigits += 1
+            Else
+                intDigits += 1
+                If c = "0" Then intZeroPad = True
+            End If
         End If
-        Return sOut
+    Next
+    
+    ' Si el patrón no tenía ningún '#', asumimos al menos un dígito.
+    If intDigits = 0 And fracDigits = 0 Then intDigits = 1
+    
+    Dim neg As Boolean = (numVal < 0.0)
+    Dim av As Double = Abs(numVal)
+    Dim body As String
+    
+    If useSci Then
+        ' Normalizar mantisa en [1, 10)
+        Dim expo As Integer = 0
+        
+        If av <> 0.0 Then
+            ' Si es grande, dividimos por 10 hasta que quede < 10.
+            While av >= 10.0
+                av /= 10.0
+                expo += 1
+            Wend
+            ' Si es pequeño, multiplicamos por 10 hasta que quede >= 1.
+            While av < 1.0
+                av *= 10.0
+                expo -= 1
+            Wend
+        End If
+        
+        ' Redondear mantisa a los decimales pedidos.
+        Dim scale As Double = 10.0 ^ fracDigits
+        Dim mant As Double = Int(av * scale + 0.5) / scale
+        
+        ' Si al redondear llegamos a 10 (por ejemplo 9.99 -> 10.0),
+        ' reajustamos a 1.0 y subimos el exponente.
+        If mant >= 10.0 Then
+            mant /= 10.0
+            expo += 1
+        End If
+        
+        ' Convertimos la mantisa a texto.
+        Dim mantStr As String = Trim(Str(mant))
+        Dim mDot As Integer = Instr(mantStr, ".")
+        ' Ajustamos el número de decimales exactamente al patrón.
+        If fracDigits > 0 Then
+            If mDot = 0 Then
+                ' No había punto: lo añadimos con los ceros necesarios.
+                mantStr &= "." & String(fracDigits, "0")
+            Else
+                Dim curFrac As Integer = Len(mantStr) - mDot
+                
+                If curFrac < fracDigits Then
+                    ' Faltan decimales: añadimos ceros.
+                    mantStr &= String(fracDigits - curFrac, "0")
+                Elseif curFrac > fracDigits Then
+                    ' Sobran decimales: recortamos.
+                    mantStr = Left(mantStr, mDot + fracDigits)
+                End If
+            End If
+        Elseif mDot > 0 Then
+            ' Sin decimales: quitamos la parte decimal entera.
+            mantStr = Left(mantStr, mDot - 1)
+        End If
+        
+        ' Exponente con signo y dos dígitos: E+04, E-05.
+        Dim expSign As String = Iif(expo < 0, "-", "+")
+        Dim expAbs As Integer = Abs(expo)
+        Dim expStr As String = Right("00" & Trim(Str(expAbs)), 2)
+        
+        body = mantStr & "E" & expSign & expStr
+        
+    Else
+        ' Notación fija
+        ' Redondeamos el valor absoluto a los decimales pedidos.
+        Dim scale As Double = 10.0 ^ fracDigits
+        Dim rounded As Double = Int(av * scale + 0.5) / scale
+        ' Separamos parte entera y fraccionaria.
+        Dim intPart As Double = Int(rounded)
+        Dim fracPart As Double = rounded - intPart
+        
+        Dim intStr As String = Trim(Str(intPart))
+        
+        If intZeroPad Then
+            While Len(intStr) < intDigits
+                intStr = "0" & intStr
+            Wend
+        End If
+        
+        ' Si el patrón lleva comas, agrupamos de 3 en 3.
+        If hasComma Then intStr = strGroup3_(intStr)
+        
+        If fracDigits > 0 Then
+            ' Convertimos la parte fraccionaria a un entero escalado
+            ' para poder rellenarla con ceros a la izquierda.
+            Dim fracInt As Longint = Clngint(Int(fracPart * scale + 0.5))
+            Dim fracStr As String = Right(String(fracDigits, "0") & Trim(Str(fracInt)), fracDigits)
+            body = intStr & "." & fracStr
+        Else
+            body = intStr
+        End If
+        
+        ' Respetamos el número de '#' de la parte entera añadiendo espacios a la izquierda.
+        If Not intZeroPad Then body = strPadLeft_(body, intDigits)
     End If
     
-    Return Trim(Str(Fix(numVal + Sgn(numVal) * 0.5)))
+    ' Aplicar signo
+    If neg Then
+        body = "-" & body
+    Elseif wantSign = 1 Then
+        body = "+" & body
+    Elseif wantSign = -1 Then
+        body = " " & body
+    End If
+    
+    Return body
 End Function

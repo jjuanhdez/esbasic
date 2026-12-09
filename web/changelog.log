@@ -1,3 +1,26 @@
+Version 0.9.4 (2026-12-09)
+[Formateo numérico y cadenas]
+  - PRINT USING / strFormat_: corregido el espaciado de los campos con "#"
+    (por ejemplo "####"), que producía separaciones incorrectas.
+  - Añadido soporte de notación científica con "^^^^" en strFormat_:
+    "##.######^^^^" aplicado a 0.0000123456 produce 1.2e-005.
+  - Añadido separador de miles "," en strFormat_.
+  - strFormat_ reconoce ahora "0" como marcador de dígito obligatorio con
+    relleno de ceros, además de "#": format$(3.14159, "0.00") = "3.14",
+    format$(7.5, "0.000") = "7.500" y format$(-2.6, "0") = "-3".
+  - string$ / strRepeat_: ahora repite el patrón completo en lugar de solo
+    su primer carácter: string$(4, "ab") = "abababab" (antes devolvía "aaaa").
+
+[Arrays]
+  - arrayCreate_: reserva newCap en lugar de capacity al redimensionar.
+  - arraySetNumElem_: validación de límites y de memoria antes de modificar
+    el número de elementos.
+  - UNIQUE: la comprobación de src->numData se realiza en la rama numérica
+    y no dentro de If src->isStr Then.
+
+Version 0.9.3 (2026-12-08)
+
+
 Version 0.9.2 (2026-12-07)
 [Nuevas funcionalidades]
   - Sintetizador musical MML (PLAY): Añadida la instrucción PLAY "cadena_mml$"

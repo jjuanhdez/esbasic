@@ -99,7 +99,8 @@ Function preprocessIncludes_(src As String, baseDir As String, includedFiles() A
                     End If
                     Dim subSrc As String = readFile_(fullPath)
                     If Len(subSrc) = 0 Then
-                        Print "Import error: Could not read file "; Chr(34); fullPath; Chr(34)
+                        evalError_("Import error: Could not read file " & Chr(34) & fullPath & Chr(34))
+                        Return result
                     Else
                         result &= preprocessIncludes_(subSrc, getDirPath_(fullPath), includedFiles(), incCount) & Chr(10)
                     End If
@@ -117,21 +118,37 @@ End Function
 ' 2. GESTIÓN DE LISTA DE TOKENS Y ANÁLISIS LÉXICO (tokenize_)
 ''  convertir texto fuente en tokens
 Private Sub addToken_(tl As TokenListT Ptr, typ As TokenType, txt As String)
+    If tl = 0 Then Exit Sub
+    
     If tl->capacity <= 0 Then
         tl->capacity = 256
         tl->tokens = Callocate(Sizeof(TokenT) * tl->capacity)
+        If tl->tokens = 0 Then
+            evalError_("Out of memory creating token list")
+            Exit Sub
+        End If
+        
     Elseif tl->cnt >= tl->capacity Then
         Dim oldCap As Integer = tl->capacity
-        tl->capacity *= 2
-        Dim newBuf As TokenT Ptr = Callocate(Sizeof(TokenT) * tl->capacity)
+        Dim newCap As Integer = oldCap * 2
+        
+        Dim newBuf As TokenT Ptr = Callocate(Sizeof(TokenT) * newCap)
+        If newBuf = 0 Then
+            evalError_("Out of memory expanding token list")
+            Exit Sub
+        End If
+        
         For i As Integer = 0 To oldCap - 1
             newBuf[i].typ = tl->tokens[i].typ
             newBuf[i].txt = tl->tokens[i].txt
             tl->tokens[i].txt = ""
         Next
+        
         Deallocate(tl->tokens)
         tl->tokens = newBuf
+        tl->capacity = newCap
     End If
+    
     tl->tokens[tl->cnt].typ = typ
     tl->tokens[tl->cnt].txt = txt
     tl->cnt += 1
@@ -290,6 +307,11 @@ Function tokenize_(src As String) As TokenListT Ptr
                         Exit While
                     End If
                 Wend
+                
+                If Right(numStr, 1) = "e" Or Right(numStr, 1) = "E" Then
+                    evalError_("Malformed number: " & numStr)
+                End If
+                
                 addToken_(tl, TK_NUMBER, numStr)
                 atLineStart = False
                 
@@ -435,32 +457,61 @@ End Function
 
 Function mapNew_() As MapT Ptr
     Dim m As MapT Ptr = Callocate(Sizeof(MapT))
+    
+    If m = 0 Then
+        evalError_("Out of memory creating map")
+        Return 0
+    End If
+    
     m->capacity = 64
     m->cnt = 0
     m->buckets = Callocate(Sizeof(MapEntryT) * m->capacity)
+    
+    If m->buckets = 0 Then
+        Deallocate(m)
+        evalError_("Out of memory creating map buckets")
+        Return 0
+    End If
+    
     Return m
 End Function
 
 Private Sub mapResize_(m As MapT Ptr)
+    If m = 0 Then Exit Sub
+    
     Dim oldCap As Integer = m->capacity
     Dim oldBuckets As MapEntryT Ptr = m->buckets
-    m->capacity = oldCap * 2
+    Dim newCap As Integer = oldCap * 2
+    
+    Dim newBuckets As MapEntryT Ptr = Callocate(Sizeof(MapEntryT) * newCap)
+    
+    If newBuckets = 0 Then
+        evalError_("Out of memory resizing map")
+        Exit Sub
+    End If
+    
+    m->capacity = newCap
     m->cnt = 0
-    m->buckets = Callocate(Sizeof(MapEntryT) * m->capacity)
+    m->buckets = newBuckets
+    
     For i As Integer = 0 To oldCap - 1
         If oldBuckets[i].inUse Then
             Dim idx As Integer = hashKey_(oldBuckets[i].key, m->capacity)
+            
             While m->buckets[idx].inUse
                 idx = (idx + 1) Mod m->capacity
             Wend
+            
             m->buckets[idx].key = oldBuckets[i].key
             m->buckets[idx].value = oldBuckets[i].value
             m->buckets[idx].inUse = True
             m->cnt += 1
+            
             oldBuckets[i].key = ""
             oldBuckets[i].value = ""
         End If
     Next
+    
     Deallocate(oldBuckets)
 End Sub
 

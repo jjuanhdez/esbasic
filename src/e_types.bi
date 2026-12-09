@@ -684,7 +684,7 @@ Dim Shared g_lbls As MapT Ptr
 Dim Shared g_arrays As ArrayListT Ptr
 Dim Shared g_dicts As DictListT Ptr
 Dim Shared g_stmts As StmtListT Ptr
-Dim Shared g_currStmt As Integer
+'Dim Shared g_currStmt As Integer
 Dim Shared g_parseError As Integer
 ' --- Pilas de control de flujo (FOR, WHILE/DO, GOSUB, SELECT CASE) ---
 Dim Shared forStack(0 To 255) As ForStateT

@@ -1,0 +1,27 @@
+PackageIdentifier: JJuanHdez.esBASIC
+PackageVersion: 0.9.4
+Platform:
+  - Windows.Desktop
+InstallerType: zip
+NestedInstallerType: portable
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/jjuanhdez/esbasic/releases/download/v0.9.4/esBASIC_v0.9.4_Win64.zip
+    InstallerSha256: 41C068BCF48D253E3A020FE6C23B50A746FF08B734A93FDD22E15B171CCF1813
+    NestedInstallerFiles:
+      - RelativeFilePath: esBASIC64.exe
+        PortableCommandAlias: esbasic
+  - Architecture: x86
+    InstallerUrl: https://github.com/jjuanhdez/esbasic/releases/download/v0.9.4/esBASIC_v0.9.4_Win32.zip
+    InstallerSha256: 61D30F160421EDCAD2CB6D5E2915AC4EB1FAD8461B551ECB0C769262E80F9579
+    NestedInstallerFiles:
+      - RelativeFilePath: esBASIC32.exe
+        PortableCommandAlias: esbasic
+  - Architecture: arm64
+    InstallerUrl: https://github.com/jjuanhdez/esbasic/releases/download/v0.9.4/esBASIC_v0.9.4_WinARM64.zip
+    InstallerSha256: 094C1EFB1D74F762CD96D8CC6754C8BFF9E09520D06ECAA54E5973D679864D0F
+    NestedInstallerFiles:
+      - RelativeFilePath: esBASIC_v0.9.4_WinARM64/esBASIC_WinARM64.exe
+        PortableCommandAlias: esbasic
+ManifestType: installer
+ManifestVersion: 1.6.0

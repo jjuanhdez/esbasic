@@ -15,34 +15,34 @@ Private Sub soundTone_(freqHz As Double, durMs As Double)
     Dim ms As Integer = Int(durMs)
     
     #Ifdef WASM_WEB
-        Dim isDelay As Integer = Iif(freq < 20, 1, 0)
-        Dim jsTone As String = "if(window.ebsPlayTone) window.ebsPlayTone(" & Str(freq) & "," & Str(ms) & "," & Str(isDelay) & ");"
-        emscripten_run_script(Strptr(jsTone))
+    Dim isDelay As Integer = Iif(freq < 20, 1, 0)
+    Dim jsTone As String = "if(window.ebsPlayTone) window.ebsPlayTone(" & Str(freq) & "," & Str(ms) & "," & Str(isDelay) & ");"
+    emscripten_run_script(Strptr(jsTone))
     #Else
-        If freq < 20 Then
-            Sleep ms, 1
-            Exit Sub
-        End If
-        #Ifdef __fb_win32__
-            If freq >= 37 And freq <= 32767 Then WinBeep_(freq, ms) Else Sleep ms, 1
-        #Elseif Defined(__fb_dos__)
-            'Sound Culng(freq), (durMs / 1000.0) * 18.2
-            If freq >= 20 And freq <= 20000 Then
-                Dim divisor As UInteger = 1193180 \ Culng(freq)
-                Out &H43, &HB6
-                Out &H42, divisor And &HFF
-                Out &H42, (divisor Shr 8) And &HFF
-                Dim p61 As UByte = Inp(&H61)
-                Out &H61, p61 Or 3
-                Sleep ms, 1
-                Out &H61, p61 And &HFC
-            Else
-                Sleep ms, 1
-            End If
-        #Else
-            ' Linux / macOS / BSD / Haiku / RPi / Amiga
-            Beep : Sleep ms, 1
-        #EndIf
+    If freq < 20 Then
+        Sleep ms, 1
+        Exit Sub
+    End If
+    #Ifdef __fb_win32__
+    If freq >= 37 And freq <= 32767 Then WinBeep_(freq, ms) Else Sleep ms, 1
+    #Elseif Defined(__fb_dos__)
+    'Sound Culng(freq), (durMs / 1000.0) * 18.2
+    If freq >= 20 And freq <= 20000 Then
+        Dim divisor As Uinteger = 1193180 \ Culng(freq)
+        Out &H43, &HB6
+        Out &H42, divisor And &HFF
+        Out &H42, (divisor Shr 8) And &HFF
+        Dim p61 As Ubyte = Inp(&H61)
+        Out &H61, p61 Or 3
+        Sleep ms, 1
+        Out &H61, p61 And &HFC
+    Else
+        Sleep ms, 1
+    End If
+    #Else
+    ' Linux / macOS / BSD / Haiku / RPi / Amiga
+    Beep : Sleep ms, 1
+    #EndIf
     #EndIf
 End Sub
 
@@ -148,10 +148,18 @@ Private Sub soundExecMmlCore_(Byref mmlRaw As String)
             End If
             
             Dim totalMs As Double = (240000.0 / Cdbl(curTempo)) / Cdbl(noteLen)
+            Dim dotCount As Integer = 0
+            
             While idx <= nLen Andalso Mid(s, idx, 1) = "."
-                totalMs *= 1.5
+                dotCount += 1
                 idx += 1
             Wend
+            
+            If dotCount = 1 Then
+                totalMs *= 1.5
+            Elseif dotCount = 2 Then
+                totalMs *= 1.75
+            End If
             
             If isRest Then
                 soundTone_(0.0, totalMs)
@@ -167,17 +175,17 @@ Private Sub soundExecMmlCore_(Byref mmlRaw As String)
 End Sub
 
 #If Not Defined(__fb_dos__) And Not Defined(WASM_WEB) And Not Defined(__fb_amiga__)
-    Private Dim Shared g_mmlThread As Any Ptr = 0
-    
-    Private Sub soundBgWorker_(param As Any Ptr)
-        Dim pStr As ZString Ptr = Cast(ZString Ptr, param)
-        If pStr <> 0 Then
-            Dim mmlCopy As String = *pStr
-            Deallocate(pStr)
-            soundExecMmlCore_(mmlCopy)
-        End If
-        g_mmlPlaying = 0
-    End Sub
+Private Dim Shared g_mmlThread As Any Ptr = 0
+
+Private Sub soundBgWorker_(param As Any Ptr)
+    Dim pStr As ZString Ptr = Cast(ZString Ptr, param)
+    If pStr <> 0 Then
+        Dim mmlCopy As String = *pStr
+        Deallocate(pStr)
+        soundExecMmlCore_(mmlCopy)
+    End If
+    g_mmlPlaying = 0
+End Sub
 #EndIf
 
 ' --- Ejecutor portátil de SOUND freq_hz, dur_ms ---
@@ -191,11 +199,11 @@ Sub soundExecTone_(freq As Integer, durMs As Integer)
         If freq >= 37 And freq <= 32767 Then WinBeep_(freq, durMs) Else Sleep durMs, 1
         #Elseif Defined(__fb_dos__)
         If freq >= 20 And freq <= 20000 Then
-            Dim divisor As UInteger = 1193180 \ Culng(freq)
+            Dim divisor As Uinteger = 1193180 \ Culng(freq)
             Out &H43, &HB6
             Out &H42, divisor And &HFF
             Out &H42, (divisor Shr 8) And &HFF
-            Dim p61 As UByte = Inp(&H61)
+            Dim p61 As Ubyte = Inp(&H61)
             Out &H61, p61 Or 3
             Sleep durMs, 1
             Out &H61, p61 And &HFC
@@ -236,7 +244,7 @@ Sub soundPlayFile_(Byref rawPath As String, Byref rawMode As String)
             If Right(baseDir, 1) <> "\" Then baseDir &= "\"
             absPath = baseDir & absPath
         End If
-
+        
         ' 1er intento: MCI nativo (winmm.dll)
         WinMciSend_("close e_snd", 0, 0, 0)
         Dim openCmd As String = "open """ & absPath & """ type mpegvideo alias e_snd"
@@ -261,16 +269,14 @@ Sub soundPlayFile_(Byref rawPath As String, Byref rawMode As String)
             ' 2o intento (Fallback moderno Windows MediaPlayer para MP3 con ID3v2/VBR)
             If Dir(absPath) <> "" Then
                 Dim psScript As String = _
-                    "Add-Type -AssemblyName presentationCore; " & _
-                    "$p = New-Object System.Windows.Media.MediaPlayer; " & _
-                    "$p.Open([uri]'" & absPath & "'); " & _
-                    "Start-Sleep -Milliseconds 150; " & _
-                    "$p.Play(); " & _
-                    "if ('" & modeStr & "' -ne 'async') { " & _
-                    "  while (-not $p.NaturalDuration.HasTimeSpan) { Start-Sleep -Milliseconds 50 }; " & _
-                    "  $ms = [int]$p.NaturalDuration.TimeSpan.TotalMilliseconds; " & _
-                    "  Start-Sleep -Milliseconds $ms; " & _
-                    "}"
+                "Add-Type -AssemblyName presentationCore; " & _
+                "$p = New-Object System.Windows.Media.MediaPlayer; " & _
+                "$p.Open([uri]'" & absPath & "'); " & _
+                "Start-Sleep -Milliseconds 150; $p.Play(); " & _
+                "if ('" & modeStr & "' -ne 'async') { " & _
+                "  while (-not $p.NaturalDuration.HasTimeSpan) { Start-Sleep -Milliseconds 50 }; " & _
+                "  $ms = [int]$p.NaturalDuration.TimeSpan.TotalMilliseconds; " & _
+                "  Start-Sleep -Milliseconds $ms; }"
                 Dim psCmd As String = "powershell -NoProfile -WindowStyle Hidden -Command """ & psScript & """"
                 If modeStr = "async" Then
                     Shell "start /b """" " & psCmd
@@ -278,16 +284,16 @@ Sub soundPlayFile_(Byref rawPath As String, Byref rawMode As String)
                     Shell psCmd
                 End If
             Else
-                Print "Error playing audio file: "; sndPath
+                evalError_("Error playing audio file: " & sndPath)
             End If
         End If
     End If
-
+    
     #Elseif Defined(WASM_WEB)
     ' --- WEBASSEMBLY (HTML5 Audio sobre FS virtual o URL) ---
     Dim jsCmd As String = "if(window.ebsPlaySound) window.ebsPlaySound('" & sndPath & "','" & modeStr & "');"
     emscripten_run_script(Strptr(jsCmd))
-
+    
     #Elseif Defined(__fb_darwin__)
     ' --- macOS (afplay) ---
     If Len(sndPath) = 0 Then
@@ -302,7 +308,7 @@ Sub soundPlayFile_(Byref rawPath As String, Byref rawMode As String)
             Shell cmd & " >/dev/null 2>&1"
         End If
     End If
-
+    
     #Elseif Defined(__fb_dos__)
     ' --- DOS / FreeDOS (solo si wavplay/mpxplay existen en la carpeta) ---
     If Len(sndPath) > 0 Then
@@ -349,14 +355,14 @@ Sub soundPlayMml_(Byref mmlStr As String, Byref modeStr As String = "")
     If Len(cleanMml) = 0 Then
         g_mmlStopFlag = 1
         #Ifdef WASM_WEB
-            Dim jsStop As String = "if(window.ebsStopAudio) window.ebsStopAudio();"
-            emscripten_run_script(Strptr(jsStop))
+        Dim jsStop As String = "if(window.ebsStopAudio) window.ebsStopAudio();"
+        emscripten_run_script(Strptr(jsStop))
         #EndIf
         #If Not Defined(__fb_dos__) And Not Defined(WASM_WEB) And Not Defined(__fb_amiga__)
-            If g_mmlThread <> 0 Then
-                ThreadWait(g_mmlThread)
-                g_mmlThread = 0
-            End If
+        If g_mmlThread <> 0 Then
+            Threadwait(g_mmlThread)
+            g_mmlThread = 0
+        End If
         #EndIf
         Exit Sub
     End If
@@ -367,26 +373,26 @@ Sub soundPlayMml_(Byref mmlStr As String, Byref modeStr As String = "")
     
     ' Si ya hay una melodía sonando en segundo plano, detenerla y esperar a que cierre su hilo
     #If Not Defined(__fb_dos__) And Not Defined(WASM_WEB) And Not Defined(__fb_amiga__)
-        If g_mmlThread <> 0 Then
-            g_mmlStopFlag = 1
-            ThreadWait(g_mmlThread)
-            g_mmlThread = 0
-        End If
+    If g_mmlThread <> 0 Then
+        g_mmlStopFlag = 1
+        Threadwait(g_mmlThread)
+        g_mmlThread = 0
+    End If
     #EndIf
     g_mmlStopFlag = 0
     
     #If Not Defined(__fb_dos__) And Not Defined(WASM_WEB) And Not Defined(__fb_amiga__)
-        If isAsync Then
-            Dim buf As ZString Ptr = Allocate(Len(cleanMml) + 1)
-            If buf <> 0 Then
-                *buf = cleanMml
-                g_mmlPlaying = 1
-                g_mmlThread = ThreadCreate(@soundBgWorker_, buf)
-                If g_mmlThread <> 0 Then Exit Sub
-                Deallocate(buf)
-                g_mmlPlaying = 0
-            End If
+    If isAsync Then
+        Dim buf As ZString Ptr = Allocate(Len(cleanMml) + 1)
+        If buf <> 0 Then
+            *buf = cleanMml
+            g_mmlPlaying = 1
+            g_mmlThread = Threadcreate(@soundBgWorker_, buf)
+            If g_mmlThread <> 0 Then Exit Sub
+            Deallocate(buf)
+            g_mmlPlaying = 0
         End If
+    End If
     #EndIf
     
     soundExecMmlCore_(cleanMml)

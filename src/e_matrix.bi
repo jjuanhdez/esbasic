@@ -119,7 +119,7 @@ Function mxOuter_(uName As String, vName As String, destName As String) As Doubl
     Dim u As ArrayItemT Ptr = arrayFind_(g_arrays, uName)
     Dim v As ArrayItemT Ptr = arrayFind_(g_arrays, vName)
     If Not mxValidNum_(u, 1) Or Not mxValidNum_(v, 1) Then
-        Print "Invalid 1D numeric vectors in MXOUTER": Return 0
+        evalError_("Invalid 1D numeric vectors in MXOUTER"): Return 0
     End If
     
     Dim m As Integer = u->upperBound - u->lowerBound + 1
@@ -145,14 +145,14 @@ End Function
 ' Reorganiza un vector 1D o matriz 2D a una nueva forma (rows x cols) conservando los elementos por filas
 Function mxReshape_(srcName As String, rows As Integer, cols As Integer, destName As String) As Double
     Dim src As ArrayItemT Ptr = arrayFind_(g_arrays, srcName)
-    If Not mxValidNum_(src) Then Print "Invalid numeric vector/matrix in MXRESHAPE": Return 0
-    If rows < 1 Or cols < 1 Then Print "Invalid target dimensions in MXRESHAPE": Return 0
+    If Not mxValidNum_(src) Then evalError_("Invalid numeric vector/matrix in MXRESHAPE"): Return 0
+    If rows < 1 Or cols < 1 Then evalError_("Invalid target dimensions in MXRESHAPE"): Return 0
     
     Dim rOld As Integer, cOld As Integer
     mxShape_(src, rOld, cOld)
     Dim total As Integer = rOld * cOld
     If total <> rows * cols Then
-        Print "Element count mismatch in MXRESHAPE ("; total; " vs "; rows * cols; ")": Return 0
+        evalError_("Element count mismatch in MXRESHAPE ("" & total" & " vs "" & rows * cols" & ")"): Return 0
     End If
     
     ' Copia temporal para soportar reshape in-place (srcName = destName)
@@ -167,7 +167,7 @@ End Function
 
 ' Genera un vector 1D con n puntos equiespaciados entre ini y fin (inclusive)
 Function mxLinspace_(destName As String, startVal As Double, endVal As Double, n As Integer) As Double
-    If n < 1 Then Print "Invalid point count in MXLINSPACE": Return 0
+    If n < 1 Then evalError_("Invalid point count in MXLINSPACE"): Return 0
     Dim dst As ArrayItemT Ptr = mxEnsure1D_(destName, n)
     If dst = 0 Then Return 0
     
@@ -187,13 +187,13 @@ End Function
 ' una matriz diagonal 2D a partir de un vector 1D.
 Function mxDiag_(srcName As String, destName As String) As Double
     Dim src As ArrayItemT Ptr = arrayFind_(g_arrays, srcName)
-    If Not mxValidNum_(src) Then Print "Type mismatch: MXDIAG requires numeric array/matrix": Return 0
+    If Not mxValidNum_(src) Then evalError_("Type mismatch: MXDIAG requires numeric array/matrix"): Return 0
     
     Dim r As Integer, c As Integer, i As Integer
     If src->dims = 1 Then
         r = src->upperBound - src->lowerBound + 1
         Dim dst As ArrayItemT Ptr = mxEnsure2D_(destName, r, r)
-        If dst = 0 Then Print "Type mismatch in MXDIAG destination": Return 0
+        If dst = 0 Then evalError_("Type mismatch in MXDIAG destination"): Return 0
         For i = 0 To r - 1
             dst->numData[i * r + i] = src->numData[i]
         Next
@@ -201,7 +201,7 @@ Function mxDiag_(srcName As String, destName As String) As Double
         mxShape_(src, r, c)
         Dim dLen As Integer = Iif(r < c, r, c)
         Dim dst As ArrayItemT Ptr = mxEnsure1D_(destName, dLen)
-        If dst = 0 Then Print "Type mismatch in MXDIAG destination": Return 0
+        If dst = 0 Then evalError_("Type mismatch in MXDIAG destination"): Return 0
         For i = 0 To dLen - 1
             dst->numData[i] = src->numData[i * c + i]
         Next
@@ -212,13 +212,13 @@ End Function
 ' 2. PROPIEDADES Y ESTADÍSTICAS MATRICIALES (ROWS, COLS, TRACE, NORM, MIN, MAX)
 Function mxRows_(arrName As String) As Double
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrName)
-    If arr = 0 Then Print "Invalid numeric vector/matrix": Return 0
+    If arr = 0 Then evalError_("Invalid numeric vector/matrix"): Return 0
     Return arr->upperBound - arr->lowerBound + 1
 End Function
 
 Function mxCols_(arrName As String) As Double
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrName)
-    If arr = 0 Then Print "Invalid numeric vector/matrix": Return 0
+    If arr = 0 Then evalError_("Invalid numeric vector/matrix"): Return 0
     If arr->dims = 1 Then Return 1
     Return arr->upperBound2 - arr->lowerBound2 + 1
 End Function
@@ -226,7 +226,7 @@ End Function
 ' Traza de una matriz (suma de su diagonal principal)
 Function mxTrace_(arrName As String) As Double
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrName)
-    If Not mxValidNum_(arr, 2) Then Print "Invalid numeric matrix": Return 0
+    If Not mxValidNum_(arr, 2) Then evalError_("Invalid numeric matrix"): Return 0
     
     Dim r As Integer, c As Integer
     mxShape_(arr, r, c)
@@ -241,7 +241,7 @@ End Function
 ' Norma de Frobenius (para matrices 2D) o norma Euclídea L2 (para vectores 1D)
 Function mxNorm_(arrName As String) As Double
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrName)
-    If Not mxValidNum_(arr) Then Print "Invalid numeric vector/matrix": Return 0
+    If Not mxValidNum_(arr) Then evalError_("Invalid numeric vector/matrix"): Return 0
     
     Dim r As Integer, c As Integer, v As Double
     mxShape_(arr, r, c)
@@ -255,7 +255,7 @@ End Function
 
 Function mxSum_(arrName As String) As Double
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrName)
-    If Not mxValidNum_(arr) Then Print "Invalid numeric vector/matrix": Return 0
+    If Not mxValidNum_(arr) Then evalError_("Invalid numeric vector/matrix"): Return 0
     
     Dim r As Integer, c As Integer
     mxShape_(arr, r, c)
@@ -266,7 +266,7 @@ End Function
 
 Function mxMean_(arrName As String) As Double
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrName)
-    If Not mxValidNum_(arr) Then Print "Invalid numeric vector/matrix": Return 0
+    If Not mxValidNum_(arr) Then evalError_("Invalid numeric vector/matrix"): Return 0
     
     Dim r As Integer, c As Integer
     mxShape_(arr, r, c)
@@ -277,7 +277,7 @@ End Function
 
 Function mxMin_(arrName As String) As Double
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrName)
-    If Not mxValidNum_(arr) Then Print "Invalid numeric vector/matrix": Return 0
+    If Not mxValidNum_(arr) Then evalError_("Invalid numeric vector/matrix"): Return 0
     
     Dim r As Integer, c As Integer
     mxShape_(arr, r, c)
@@ -290,7 +290,7 @@ End Function
 
 Function mxMax_(arrName As String) As Double
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrName)
-    If Not mxValidNum_(arr) Then Print "Invalid numeric vector/matrix": Return 0
+    If Not mxValidNum_(arr) Then evalError_("Invalid numeric vector/matrix"): Return 0
     
     Dim r As Integer, c As Integer
     mxShape_(arr, r, c)
@@ -321,12 +321,12 @@ End Function
 ' 3. EXTRACCIÓN DE FILAS Y COLUMNAS (MXROW, MXCOL)
 Function mxRow_(srcName As String, rowIdx As Integer, destName As String) As Double
     Dim src As ArrayItemT Ptr = arrayFind_(g_arrays, srcName)
-    If Not mxValidNum_(src, 2) Then Print "Invalid numeric matrix": Return 0
+    If Not mxValidNum_(src, 2) Then evalError_("Invalid numeric matrix"): Return 0
     
     Dim r As Integer, c As Integer
     mxShape_(src, r, c)
     Dim relRow As Integer = rowIdx - src->lowerBound
-    If relRow < 0 Or relRow >= r Then Print "Row index out of range in MXROW": Return 0
+    If relRow < 0 Or relRow >= r Then evalError_("Row index out of range in MXROW)"): Return 0
     Dim dst As ArrayItemT Ptr = mxEnsure1D_(destName, c)
     If dst = 0 Then Return 0
     For j As Integer = 0 To c - 1
@@ -337,12 +337,12 @@ End Function
 
 Function mxCol_(srcName As String, colIdx As Integer, destName As String) As Double
     Dim src As ArrayItemT Ptr = arrayFind_(g_arrays, srcName)
-    If Not mxValidNum_(src, 2) Then Print "Invalid numeric matrix": Return 0
+    If Not mxValidNum_(src, 2) Then evalError_("Invalid numeric matrix"): Return 0
     
     Dim r As Integer, c As Integer
     mxShape_(src, r, c)
     Dim relCol As Integer = colIdx - src->lowerBound2
-    If relCol < 0 Or relCol >= c Then Print "Column index out of range in MXCOL": Return 0
+    If relCol < 0 Or relCol >= c Then evalError_("Column index out of range in MXCOL"): Return 0
     Dim dst As ArrayItemT Ptr = mxEnsure1D_(destName, r)
     If dst = 0 Then Return 0
     For i As Integer = 0 To r - 1
@@ -357,14 +357,14 @@ Function mxAddSub_(aName As String, bName As String, destName As String, opMode 
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
     Dim b As ArrayItemT Ptr = arrayFind_(g_arrays, bName)
     If Not mxValidNum_(a, 2) Or Not mxValidNum_(b, 2) Then
-        Print "Invalid 2D numeric matrix in MXADD/MXSUB": Return 0
+        evalError_("Invalid 2D numeric matrix in MXADD/MXSUB"): Return 0
     End If
     
     Dim r1 As Integer, c1 As Integer, r2 As Integer, c2 As Integer
     mxShape_(a, r1, c1)
     mxShape_(b, r2, c2)
     If r1 <> r2 Or c1 <> c2 Then
-        Print "Dimension mismatch in MXADD/MXSUB": Return 0
+        evalError_("Dimension mismatch in MXADD/MXSUB"): Return 0
     End If
     Dim dst As ArrayItemT Ptr = mxEnsure2D_(destName, r1, c1)
     If dst = 0 Then Return 0
@@ -379,7 +379,7 @@ End Function
 ' Multiplicación por escalar: C = k * A
 Function mxScale_(aName As String, k As Double, destName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
-    If Not mxValidNum_(a) Then Print "Invalid numeric vector/matrix": Return 0
+    If Not mxValidNum_(a) Then evalError_("Invalid numeric vector/matrix"): Return 0
     
     Dim r As Integer, c As Integer, i As Integer
     mxShape_(a, r, c)
@@ -399,7 +399,7 @@ End Function
 Function mxTrans_(aName As String, destName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
     If Not mxValidNum_(a, 2) Then 
-        Print "Invalid 2D numeric matrix in MXTRANS": Return 0
+        evalError_("Invalid 2D numeric matrix in MXTRANS"): Return 0
     End If
     
     Dim r As Integer, c As Integer, i As Integer, j As Integer
@@ -422,14 +422,14 @@ Function mxProd_(aName As String, bName As String, destName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
     Dim b As ArrayItemT Ptr = arrayFind_(g_arrays, bName)
     If Not mxValidNum_(a, 2) Or Not mxValidNum_(b, 2) Then
-        Print "Invalid 2D numeric matrix in MXPROD": Return 0
+        evalError_("Invalid 2D numeric matrix in MXPROD"): Return 0
     End If
     
     Dim r1 As Integer, c1 As Integer, r2 As Integer, c2 As Integer
     mxShape_(a, r1, c1)
     mxShape_(b, r2, c2)
     If c1 <> r2 Then
-        Print "Dimension mismatch in MXPROD (cols of A must equal rows of B)": Return 0
+        evalError_("Dimension mismatch in MXPROD (cols of A must equal rows of B)"): Return 0
     End If
     Dim res(0 To r1 * c2 - 1) As Double
     For i As Integer = 0 To r1 - 1
@@ -467,7 +467,7 @@ Private Function mxElemOp_(aName As String, bName As String, destName As String,
     If dst = 0 Then Return 0
     For i As Integer = 0 To r1 * c1 - 1
         If isDiv Then
-            If b->numData[i] = 0 Then Print "Division by zero in MXDIVEL": Return 0
+            If b->numData[i] = 0 Then evalError_("Division by zero in MXDIVEL"): Return 0
             dst->numData[i] = a->numData[i] / b->numData[i]
         Else
             dst->numData[i] = a->numData[i] * b->numData[i]
@@ -487,7 +487,7 @@ End Function
 
 Function mxInnerOp_(arrName As String, isProd As Boolean) As Double
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrName)
-    If Not mxValidNum_(arr) Then Print "Invalid numeric vector/matrix": Return 0
+    If Not mxValidNum_(arr) Then evalError_("Invalid numeric vector/matrix"): Return 0
     Dim r As Integer, c As Integer
     mxShape_(arr, r, c)
     Dim acc As Double = Iif(isProd, 1.0, 0.0)
@@ -515,7 +515,7 @@ End Function
 
 Function mxPowEl_(aName As String, pExp As Double, destName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
-    If Not mxValidNum_(a, 2) Then Print "Invalid 2D numeric matrix in MXPOWEL": Return 0
+    If Not mxValidNum_(a, 2) Then evalError_("Invalid 2D numeric matrix in MXPOWEL"): Return 0
     Dim r As Integer, c As Integer
     mxShape_(a, r, c)
     Dim dst As ArrayItemT Ptr = mxEnsure2D_(destName, r, c)
@@ -531,11 +531,11 @@ Function mxDot_(aName As String, bName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
     Dim b As ArrayItemT Ptr = arrayFind_(g_arrays, bName)
     If Not mxValidNum_(a, 1) Or Not mxValidNum_(b, 1) Then
-        Print "Invalid numeric vectors in MXDOT": Return 0
+        evalError_("Invalid numeric vectors in MXDOT"): Return 0
     End If
     Dim n1 As Integer = a->upperBound - a->lowerBound + 1
     Dim n2 As Integer = b->upperBound - b->lowerBound + 1
-    If n1 <> n2 Then Print "Dimension mismatch in MXDOT": Return 0
+    If n1 <> n2 Then evalError_("Dimension mismatch in MXDOT"): Return 0
     Dim acc As Double = 0
     For i As Integer = 0 To n1 - 1: acc += a->numData[i] * b->numData[i]: Next
     Return acc
@@ -546,12 +546,12 @@ Function mxCross_(aName As String, bName As String, destName As String) As Boole
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
     Dim b As ArrayItemT Ptr = arrayFind_(g_arrays, bName)
     If Not mxValidNum_(a, 1) Or Not mxValidNum_(b, 1) Then
-        Print "Invalid numeric vectors in MXCROSS": Return False
+        evalError_("Invalid numeric vectors in MXCROSS"): Return False
     End If
     
     Dim n1 As Integer = a->upperBound - a->lowerBound + 1
     Dim n2 As Integer = b->upperBound - b->lowerBound + 1
-    If n1 <> 3 Or n2 <> 3 Then Print "MXCROSS requires 3D vectors": Return False
+    If n1 <> 3 Or n2 <> 3 Then evalError_("MXCROSS requires 3D vectors"): Return False
     
     Dim x As Double = a->numData[1] * b->numData[2] - a->numData[2] * b->numData[1]
     Dim y As Double = a->numData[2] * b->numData[0] - a->numData[0] * b->numData[2]
@@ -570,10 +570,10 @@ End Function
 ' Determinante mediante eliminación gaussiana con pivoteo parcial
 Function mxDet_(aName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
-    If Not mxValidNum_(a, 2) Then Print "Invalid 2D numeric matrix in MXDET": Return 0
+    If Not mxValidNum_(a, 2) Then evalError_("Invalid 2D numeric matrix in MXDET"): Return 0
     Dim r As Integer, c As Integer
     mxShape_(a, r, c)
-    If r <> c Then Print "Matrix must be square for MXDET": Return 0
+    If r <> c Then evalError_("Matrix must be square for MXDET"): Return 0
     Dim m(0 To r * r - 1) As Double
     
     Dim i As Integer, j As Integer
@@ -605,11 +605,11 @@ End Function
 ' Inversa matricial mediante Gauss-Jordan con pivoteo parcial
 Function mxInv_(aName As String, destName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
-    If Not mxValidNum_(a, 2) Then Print "Invalid 2D numeric matrix in MXINV": Return 0
+    If Not mxValidNum_(a, 2) Then evalError_("Invalid 2D numeric matrix in MXINV"): Return 0
     
     Dim r As Integer, c As Integer
     mxShape_(a, r, c)
-    If r <> c Then Print "Matrix must be square for MXINV": Return 0
+    If r <> c Then evalError_("Matrix must be square for MXINV"): Return 0
     
     Dim i As Integer, j As Integer
     Dim aug(0 To r * 2 * r - 1) As Double
@@ -624,7 +624,9 @@ Function mxInv_(aName As String, destName As String) As Double
         For i = k + 1 To r - 1
             If Abs(aug(i * w + k)) > maxVal Then maxVal = Abs(aug(i * w + k)): pivRow = i
         Next
-        If maxVal < MX_EPS Then Print "Singular matrix in MXINV": Return 0
+        ' Matriz singular: no invertible. Devolvemos 0 sin abortar.
+        If maxVal < MX_EPS Then Return 0
+        
         If pivRow <> k Then
             For j = 0 To w - 1: Swap aug(k * w + j), aug(pivRow * w + j): Next
         End If
@@ -652,16 +654,16 @@ Function mxSolve_(aName As String, bName As String, xName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
     Dim b As ArrayItemT Ptr = arrayFind_(g_arrays, bName)
     If Not mxValidNum_(a, 2) Or Not mxValidNum_(b) Then
-        Print "Invalid vector/matrix in MXSOLVE": Return 0
+        evalError_("Invalid vector/matrix in MXSOLVE"): Return 0
     End If
     
     Dim r As Integer, c As Integer
     mxShape_(a, r, c)
-    If r <> c Then Print "MXSOLVE requires a square coefficient matrix A": Return 0
+    If r <> c Then evalError_("MXSOLVE requires a square coefficient matrix A"): Return 0
     
     Dim bLen As Integer = b->upperBound - b->lowerBound + 1
     If b->dims <> 1 Or bLen <> r Then
-        Print "Dimension mismatch in MXSOLVE (size of b must match rows of A)": Return 0
+        evalError_("Dimension mismatch in MXSOLVE (size of b must match rows of A)"): Return 0
     End If
     
     Dim i As Integer, j As Integer
@@ -669,7 +671,7 @@ Function mxSolve_(aName As String, bName As String, xName As String) As Double
     Dim w As Integer = r + 1
     For i = 0 To r - 1
         For j = 0 To r - 1: m(i * w + j) = a->numData[i * r + j]: Next
-        m(i * w + r) = b->numData[i]
+        m(i * w + r) = b->numData[i - b->lowerBound]
     Next
     For k As Integer = 0 To r - 1
         Dim pivRow As Integer = k
@@ -677,7 +679,7 @@ Function mxSolve_(aName As String, bName As String, xName As String) As Double
         For i = k + 1 To r - 1
             If Abs(m(i * w + k)) > maxVal Then maxVal = Abs(m(i * w + k)): pivRow = i
         Next
-        If maxVal < MX_EPS Then Print "Singular or inconsistent system in MXSOLVE": Return 0
+        If maxVal < MX_EPS Then Return 0
         If pivRow <> k Then
             For j = k To w - 1: Swap m(k * w + j), m(pivRow * w + j): Next
         End If
@@ -689,7 +691,7 @@ Function mxSolve_(aName As String, bName As String, xName As String) As Double
         Next
     Next
     Dim dst As ArrayItemT Ptr = mxEnsure1D_(xName, r)
-    If dst = 0 Then Print "Type mismatch in MXSOLVE destination": Return 0
+    If dst = 0 Then evalError_("Type mismatch in MXSOLVE destination"): Return 0
     For i = r - 1 To 0 Step -1
         Dim acc As Double = m(i * w + r)
         For j = i + 1 To r - 1
@@ -703,11 +705,11 @@ End Function
 ' Factorización LU de Doolittle (A = L * U con diagonal unitaria en L)
 Function mxLU_(aName As String, lName As String, uName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
-    If Not mxValidNum_(a, 2) Then Print "Invalid 2D numeric matrix in MXLU": Return 0
+    If Not mxValidNum_(a, 2) Then evalError_("Invalid 2D numeric matrix in MXLU"): Return 0
     
     Dim r As Integer, c As Integer
     mxShape_(a, r, c)
-    If r <> c Then Print "Matrix must be square for MXLU": Return 0
+    If r <> c Then evalError_("Matrix must be square for MXLU"): Return 0
     
     Dim i As Integer, j As Integer, k As Integer
     Dim L(0 To r * r - 1) As Double
@@ -718,7 +720,7 @@ Function mxLU_(aName As String, lName As String, uName As String) As Double
             For j = 0 To i - 1: sumU += L(i * r + j) * U(j * r + k): Next
             U(i * r + k) = a->numData[i * r + k] - sumU
         Next
-        If Abs(U(i * r + i)) < MX_EPS Then Print "Zero pivot encountered in MXLU": Return 0
+        If Abs(U(i * r + i)) < MX_EPS Then evalError_("Zero pivot encountered in MXLU"): Return 0
         L(i * r + i) = 1.0
         For k = i + 1 To r - 1
             Dim sumL As Double = 0
@@ -739,11 +741,11 @@ End Function
 ' Factorización QR mediante Gram-Schmidt modificado (A = Q * R)
 Function mxQR_(aName As String, qName As String, rName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
-    If Not mxValidNum_(a, 2) Then Print "Invalid 2D numeric matrix in MXQR": Return 0
+    If Not mxValidNum_(a, 2) Then evalError_("Invalid 2D numeric matrix in MXQR"): Return 0
     
     Dim m As Integer, n As Integer
     mxShape_(a, m, n)
-    If m < n Then Print "MXQR requires rows >= columns": Return 0
+    If m < n Then evalError_("MXQR requires rows >= columns"): Return 0
     
     Dim i As Integer, j As Integer
     Dim Q(0 To m * n - 1) As Double
@@ -753,7 +755,7 @@ Function mxQR_(aName As String, qName As String, rName As String) As Double
         Dim normSq As Double = 0
         For i = 0 To m - 1: normSq += Q(i * n + k) * Q(i * n + k): Next
         Dim rkk As Double = Sqr(normSq)
-        If rkk < MX_EPS Then Print "Linearly dependent columns in MXQR": Return 0
+        If rkk < MX_EPS Then evalError_("Linearly dependent columns in MXQR"): Return 0
         R(k * n + k) = rkk
         For i = 0 To m - 1: Q(i * n + k) /= rkk: Next
         For j = k + 1 To n - 1
@@ -779,7 +781,7 @@ End Function
 ' Rango matricial mediante reducción escalonada por filas con pivoteo parcial
 Function mxRank_(aName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
-    If Not mxValidNum_(a, 2) Then Print "Invalid 2D numeric matrix": Return 0
+    If Not mxValidNum_(a, 2) Then evalError_("Invalid 2D numeric matrix"): Return 0
     
     Dim i As Integer, j As Integer
     Dim r As Integer, c As Integer
@@ -816,11 +818,11 @@ End Function
 ' Potencia matricial entera A^p (p >= 0 mediante exponenciación binaria)
 Function mxPow_(aName As String, pExp As Integer, destName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
-    If Not mxValidNum_(a, 2) Then Print "Invalid 2D numeric matrix": Return 0
+    If Not mxValidNum_(a, 2) Then evalError_("Invalid 2D numeric matrix"): Return 0
     
     Dim r As Integer, c As Integer
     mxShape_(a, r, c)
-    If r <> c Or pExp < 0 Then Print "MXPOW requires square matrix and exponent >= 0": Return 0
+    If r <> c Or pExp < 0 Then evalError_("MXPOW requires square matrix and exponent >= 0"): Return 0
     If pExp = 0 Then Return mxId_(destName, r)
     If mxCopy_(aName, destName) = 0 Then Return 0
     
@@ -833,7 +835,7 @@ End Function
 ' Comprueba si una matriz 2D es cuadrada y simétrica (A = A^T) dentro de tolerancia
 Function mxSym_(aName As String, tol As Double = 1e-9) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
-    If Not mxValidNum_(a, 2) Then Print "Invalid 2D numeric matrix in MXSYM": Return 0
+    If Not mxValidNum_(a, 2) Then evalError_("Invalid 2D numeric matrix in MXSYM"): Return 0
     
     Dim r As Integer, c As Integer
     mxShape_(a, r, c)
@@ -852,12 +854,12 @@ End Function
 '           vecs (matriz 2D cuyas columnas son los autovectores ortonormales asociados)
 Function mxJacobi_(aName As String, valsName As String, vecsName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
-    If Not mxValidNum_(a, 2) Then Print "Invalid 2D numeric matrix in MXJACOBI": Return 0
+    If Not mxValidNum_(a, 2) Then evalError_("Invalid 2D numeric matrix in MXJACOBI"): Return 0
     
     Dim n As Integer, c As Integer, i As Integer, j As Integer
     mxShape_(a, n, c)
-    If n <> c Then Print "Matrix must be square for MXJACOBI": Return 0
-    If mxSym_(aName) = 0 Then Print "Matrix must be symmetric for MXJACOBI": Return 0
+    If n <> c Then evalError_("Matrix must be square for MXJACOBI"): Return 0
+    If mxSym_(aName) = 0 Then evalError_("Matrix must be symmetric for MXJACOBI"): Return 0
     
     Dim D(0 To n * n - 1) As Double
     Dim V(0 To n * n - 1) As Double
@@ -949,7 +951,7 @@ End Function
 ' 6. IMPRESIÓN TABULAR FORMATEADA (MAT PRINT)
 Sub mxPrint_(arrName As String, fmtStr As String)
     Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrName)
-    If arr = 0 Then Print "Array not dimensioned: "; arrName: Exit Sub
+    If arr = 0 Then evalError_("Array not dimensioned: " & arrName): Exit Sub
     
     Dim n As Integer, i As Integer
     If arr->dims = 1 Then
@@ -987,8 +989,8 @@ End Sub
 ' Matriz de Vandermonde: V(i, j) = x(i)^j para j = 0..grado
 Function mxVander_(xName As String, degree As Integer, destName As String) As Double
     Dim x As ArrayItemT Ptr = arrayFind_(g_arrays, xName)
-    If Not mxValidNum_(x, 1) Then Print "Invalid 1D numeric vector in MXVANDER": Return 0
-    If degree < 0 Then Print "Invalid polynomial degree in MXVANDER": Return 0
+    If Not mxValidNum_(x, 1) Then evalError_("Invalid 1D numeric vector in MXVANDER"): Return 0
+    If degree < 0 Then evalError_("Invalid polynomial degree in MXVANDER"): Return 0
     
     Dim m As Integer = x->upperBound - x->lowerBound + 1
     Dim cols As Integer = degree + 1
@@ -1010,12 +1012,12 @@ End Function
 ' Factorización de Cholesky: A = L * L^T (requiere matriz simétrica definida positiva)
 Function mxCholesky_(aName As String, lName As String) As Double
     Dim a As ArrayItemT Ptr = arrayFind_(g_arrays, aName)
-    If Not mxValidNum_(a, 2) Then Print "Invalid 2D numeric matrix in MXCHOLESKY": Return 0
+    If Not mxValidNum_(a, 2) Then evalError_("Invalid 2D numeric matrix in MXCHOLESKY"): Return 0
     
     Dim r As Integer, c As Integer
     mxShape_(a, r, c)
-    If r <> c Then Print "Matrix must be square for MXCHOLESKY": Return 0
-    If mxSym_(aName) = 0 Then Print "Matrix must be symmetric for MXCHOLESKY": Return 0
+    If r <> c Then evalError_("Matrix must be square for MXCHOLESKY"): Return 0
+    If mxSym_(aName) = 0 Then evalError_("Matrix must be symmetric for MXCHOLESKY"): Return 0
     
     Dim L(0 To r * r - 1) As Double
     For i As Integer = 0 To r - 1
@@ -1026,7 +1028,7 @@ Function mxCholesky_(aName As String, lName As String) As Double
             Next
             If i = j Then
                 Dim diagVal As Double = a->numData[i * r + i] - sumVal
-                If diagVal <= MX_EPS Then Print "Matrix is not positive definite in MXCHOLESKY": Return 0
+                If diagVal <= MX_EPS Then evalError_("Matrix is not positive definite in MXCHOLESKY"): Return 0
                 L(i * r + j) = Sqr(diagVal)
             Else
                 L(i * r + j) = (a->numData[i * r + j] - sumVal) / L(j * r + j)
@@ -1148,7 +1150,8 @@ End Function
 
 ' --- Integral analítica de polinomio con constante k (orden descendente): polyint(c(), k, res()) ---
 Function mxPolyInt_(cName As String, kConst As Double, destName As String) As Boolean
-    If mathIsNan_(kConst) Then Return False
+    'If mathIsNan_(kConst) Then Return False
+    If mathIsInf_(kConst) Then Return False
     Dim cArr As ArrayItemT Ptr = arrayFind_(g_arrays, cName)
     If Not mxValidNum_(cArr, 1) Then Return False
     Dim n As Integer = cArr->upperBound - cArr->lowerBound + 1

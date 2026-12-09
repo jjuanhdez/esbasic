@@ -1,4 +1,5 @@
-'cls
+' Test de manejo de cadenas 
+
 ' 1. NOP como marcador de posición
 x = 10
 if x = 10 then
@@ -12,28 +13,28 @@ csv$ = "Madrid,Barcelona,Valencia,Sevilla"
 split csv$, ",", ciudades$()
 print "Ciudades encontradas: "; (ubound(ciudades$) + 1)
 for c$ in ciudades$
-    print " - "; c$
+    print " - " & c$
 next
 print
 
 ' 3. WORD$, REPLACE$ y SLICE$
 frase$ = "Aprender BASIC   educativo es divertido"
-print "3a palabra : "; word$(frase$, 3)
-print "2o campo   : "; word$(csv$, 2, ",")
-print "Replace$   : "; replace$(frase$, "divertido", "genial")
-print "Slice(1,8) : "; slice$("es>BASIC", 1, 8)
-print "Slice(-5)  : "; slice$("es>BASIC", -5)
+print "3a palabra : " & word$(frase$, 3)
+print "2o campo   : " & word$(csv$, 2, ",")
+print "Replace$   : " & replace$(frase$, "divertido", "genial")
+print "Slice(1,8) : " & slice$("es>BASIC", 1, 8)
+print "Slice(-5)  : " & slice$("es>BASIC", -5)
 
 ' 4. STRING$, SPACE$, RINSTR, LEFT$, MID$ y RIGHT$
 print string$(5, "ab")          ' -> ababababab
 print string$(4, 42)            ' -> **** (también soporta código ASCII)
 a$ = space$(6) & "es>BASIC"
-print "["; a$; "]"              ' -> [      es>BASIC]
+print "[" & a$ & "]"              ' -> [      es>BASIC]
 
 ruta$ = "C:\\proyectos\\esbasic\\test.ebs"    ' las barras invertidas siempre se duplican (\\)
 posUltimaBarra = rinstr(ruta$, "\\")
 print "Ultima barra en pos: "; posUltimaBarra       ' -> 21
-print "Archivo: "; mid$(ruta$, posUltimaBarra + 1)  ' -> test.ebs
+print "Archivo: " & mid$(ruta$, posUltimaBarra + 1)  ' -> test.ebs
 
 texto$ = "Hola Mundo"
 left$(texto$, 4)  = "Adio"

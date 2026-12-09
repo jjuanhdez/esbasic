@@ -29,6 +29,7 @@ Private Const CPLX_PI As Double = 3.1415926535897932
 
 ' --- Declaraciones anticipadas internas ---
 'Declare Function cEncode_(re As Double, im As Double) As String
+'Declare Function cIsNumeric_(s As String) As Boolean
 'Declare Function cDecode_(rawVal As String, Byref outRe As Double, Byref outIm As Double) As Boolean
 'Declare Function cFormat_(re As Double, im As Double) As String
 ' --- Operaciones aritméticas básicas ---
@@ -67,14 +68,76 @@ Function cEncode_(re As Double, im As Double) As String
     Return "CPLX:" & Trim(Str(re)) & "," & Trim(Str(im))
 End Function
 
+Private Function cIsNumeric_(s As String) As Boolean
+    Dim t As String = Trim(s)
+    If Len(t) = 0 Then Return False
+    
+    If Left(t, 1) = "-" Or Left(t, 1) = "+" Then t = Mid(t, 2)
+    If Len(t) = 0 Then Return False
+    
+    Dim hasDigit As Boolean = False
+    Dim hasDot As Boolean = False
+    Dim hasExp As Boolean = False
+    
+    /'
+    For k As Integer = 1 To Len(t)
+        Dim c As String = Mid(t, k, 1)
+        If c >= "0" Andalso c <= "9" Then
+            hasDigit = True
+        Elseif c = "." Andalso hasDot = False Then
+            hasDot = True
+        Elseif (c = "e" Orelse c = "E") Andalso hasDigit Andalso (hasExp = False) Then
+            hasExp = True
+        Elseif (c = "-" Orelse c = "+") Andalso hasExp Andalso (k > 1) Then
+            ' Signo tras E/e
+        Else
+            Return False
+        End If
+    Next
+    '/
+    For k As Integer = 1 To Len(t)
+        Dim c As String = Mid(t, k, 1)
+        
+        Dim isDigit   As Boolean = (c >= "0" Andalso c <= "9")
+        Dim isDot     As Boolean = (c = ".")
+        Dim isExpMark As Boolean = (c = "e") Orelse (c = "E")
+        Dim isSign    As Boolean = (c = "-") Orelse (c = "+")
+        
+        If isDigit Then
+            hasDigit = True
+        Elseif isDot Then
+            If hasDot Then Return False
+            hasDot = True
+        Elseif isExpMark Then
+            If (hasDigit = False) Orelse hasExp Then Return False
+            hasExp = True
+        Elseif isSign Then
+            If Not hasExp Then Return False
+        Else
+            Return False
+        End If
+    Next
+    
+    Return hasDigit
+End Function
+
 ' Intenta decodificar una cadena "CPLX:re,im"; devuelve True si es compleja
 Function cDecode_(rawVal As String, Byref outRe As Double, Byref outIm As Double) As Boolean
+    outRe = 0.0: outIm = 0.0
+    
     If Left(rawVal, 5) <> "CPLX:" Then Return False
+    
     Dim body As String = Mid(rawVal, 6)
     Dim commaPos As Integer = Instr(body, ",")
-    If commaPos <= 0 Then Return False
-    outRe = Val(Left(body, commaPos - 1))
-    outIm = Val(Mid(body, commaPos + 1))
+    If commaPos <= 1 Or commaPos = Len(body) Then Return False
+    
+    Dim rePart As String = Left(body, commaPos - 1)
+    Dim imPart As String = Mid(body, commaPos + 1)
+    If Not cIsNumeric_(rePart) Orelse Not cIsNumeric_(imPart) Then Return False
+    
+    outRe = Val(rePart)
+    outIm = Val(imPart)
+    
     Return True
 End Function
 
@@ -82,7 +145,6 @@ End Function
 Function cFormat_(re As Double, im As Double) As String
     Dim r As Double = Iif(Abs(re) < 1e-15, 0.0, re)
     Dim m As Double = Iif(Abs(im) < 1e-15, 0.0, im)
-    
     If m = 0.0 Then Return Trim(Str(r))
     
     Dim imStr As String
@@ -95,12 +157,12 @@ Function cFormat_(re As Double, im As Double) As String
     End If
     
     If r = 0.0 Then Return imStr
-    If m > 0.0 Then
-        Return Trim(Str(r)) & " + " & imStr
-    Else
-        Dim absImStr As String = Iif(m = -1.0, "i", Trim(Str(Abs(m))) & "i")
-        Return Trim(Str(r)) & " - " & absImStr
-    End If
+    If m > 0.0 Then Return Trim(Str(r)) & " + " & imStr
+    
+    Dim absIm As Double = Abs(m)
+    Dim absImStr As String = Iif(m = -1.0, "i", Trim(Str(Abs(absIm))) & "i")
+    
+    Return Trim(Str(r)) & " - " & absImStr
 End Function
 
 
@@ -139,8 +201,10 @@ End Sub
 
 ' División compleja estable mediante el algoritmo de escalado de Smith
 Sub cDiv_(r1 As Double, i1 As Double, r2 As Double, i2 As Double, Byref outRe As Double, Byref outIm As Double)
+    outRe = 0.0 : outIm = 0.0
+    
     If r2 = 0.0 Andalso i2 = 0.0 Then
-        Print "Division by zero in complex arithmetic"
+        evalError_("Division by zero in complex arithmetic")
         outRe = 0.0: outIm = 0.0
         Exit Sub
     End If
@@ -159,13 +223,65 @@ End Sub
 
 ' Potencia compleja general: z1 ^ z2 = exp(z2 * ln(z1))
 Sub cPow_(r1 As Double, i1 As Double, r2 As Double, i2 As Double, Byref outRe As Double, Byref outIm As Double)
+    outRe = 0.0 : outIm = 0.0
+    
+    ' 0 ^ 0 = 1 por convención de esBASIC
     If r1 = 0.0 Andalso i1 = 0.0 Then
         outRe = Iif(r2 = 0.0 Andalso i2 = 0.0, 1.0, 0.0)
         outIm = 0.0
         Exit Sub
     End If
+    
+    ' Exponente entero: potencia binaria exacta
+    If i2 = 0.0 Andalso r2 = Fix(r2) Andalso Abs(r2) <= 1024.0 Then
+        Dim n As Longint = Clngint(r2)
+        Dim negExp As Boolean = (n < 0)
+        
+        If negExp Then n = -n
+        
+        Dim baseRe As Double = r1
+        Dim baseIm As Double = i1
+        Dim resRe As Double = 1.0
+        Dim resIm As Double = 0.0
+        
+        While n > 0
+            If (n And 1) <> 0 Then
+                Dim tmpRe As Double = resRe * baseRe - resIm * baseIm
+                Dim tmpIm As Double = resRe * baseIm + resIm * baseRe
+                
+                resRe = tmpRe
+                resIm = tmpIm
+            End If
+            
+            n Shr= 1
+            
+            If n > 0 Then
+                Dim bRe As Double = baseRe * baseRe - baseIm * baseIm
+                Dim bIm As Double = 2.0 * baseRe * baseIm
+                
+                baseRe = bRe
+                baseIm = bIm
+            End If
+        Wend
+        
+        If negExp Then
+            Dim invRe As Double, invIm As Double
+            cDiv_(1.0, 0.0, resRe, resIm, invRe, invIm)
+            
+            outRe = invRe
+            outIm = invIm
+        Else
+            outRe = resRe
+            outIm = resIm
+        End If
+        
+        Exit Sub
+    End If
+    
+    ' Exponente complejo o no entero: fórmula general
     Dim lnRe As Double, lnIm As Double
     Dim prodRe As Double, prodIm As Double
+    
     cLog_(r1, i1, lnRe, lnIm)
     cMul_(r2, i2, lnRe, lnIm, prodRe, prodIm)
     cExp_(prodRe, prodIm, outRe, outIm)
@@ -183,11 +299,11 @@ End Sub
 ' Logaritmo natural complejo (rama principal): ln(z) = ln(|z|) + i*atan2(im, re)
 Sub cLog_(re As Double, im As Double, Byref outRe As Double, Byref outIm As Double)
     If re = 0.0 Andalso im = 0.0 Then
-        Print "Domain error in CLOG(0)"
-        outRe = -mathInf_()
-        outIm = 0.0
+        outRe = -mathInf_() : outIm = 0.0
+        evalError_("Domain error in CLOG(0)")
         Exit Sub
     End If
+    
     outRe = Log(cAbs_(re, im))
     outIm = Atan2(im, re)
 End Sub
