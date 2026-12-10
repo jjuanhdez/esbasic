@@ -28,6 +28,9 @@ Key Features:
 - Structured and functional programming (SUB/FUNCTION with LOCAL scope,
   SELECT CASE, DO/LOOP, @func, LAMBDA, MAP, FILTER, REDUCE) plus classic
   GOTO/GOSUB and DATA/READ/RESTORE
+- Numeric output formatting with PRINT USING and FORMAT$ templates
+  (# optional digit, 0 zero padding, thousands separator, ^^^^ 
+  scientific notation)
 - Standalone executable bundler (--bind) with recursive IMPORT resolution
   and normalized CLI argument functions (argc, argv$(), command$)
 - Clean console interface with 16-color ANSI support
@@ -58,6 +61,15 @@ Installation:
   On MorphOS, you can also run the included Install_MorphOS script.
 
 History:
+  0.9.4 - Completed numeric output formatting in FORMAT$ and PRINT USING
+          (0 as mandatory digit with zero padding, thousands separator,
+          ^^^^ scientific notation) and fixed # field spacing. STRING$
+          now repeats the full pattern instead of its first character.
+          MXINV and MXSOLVE return 0 on singular matrices or inconsistent
+          systems instead of aborting. Fixed array capacity allocation,
+          numeric UNIQUE validation, lexer short-circuit conditions and
+          memory checks, malformed exponent detection, label recognition
+          after THEN/ELSE, and complex-module warnings.
   0.9.2 - Added MML music synthesizer (PLAY) with background playback (MB /
           "async") and Web Audio API support, OS command execution and stdout
           capture (SHELL, EXEC$), environment variable access (ENVIRON,
@@ -66,10 +78,10 @@ History:
   0.9.1 - Added standalone executable bundler (--bind) with recursive IMPORT
           resolution, CLI argument functions (argc, argv$(), command$), native
           Linux .deb/.rpm packaging, and a full scientific & statistical suite:
-          mean, median, stdev, var, mode, percentile, quartile, iqr, fact, perm,
-          comb, polyval, linreg_m/b/r/y, gcd, lcm, isprime, nextprime, modpow,
-          totient, deriv, trapz, root, dist, angle, normalize, gamma, lgamma,
-          erf, erfc, normpdf, normcdf and norminv.
+          MEAN, MEDIAN, STDEV, VAR, MODE, PERCENTILE, QUARTILE, IQR, FACT, PERM,
+          COMB, POLYVAL, LINREG_M/B/R/Y, GCD, LCM, ISPRIME, NEXTPRIME, MODPOW,
+          TOTIENT, DERIV, TRAPZ, ROOT, DIST, ANGLE, NORMALIZE, GAMMA, LGAMMA,
+          ERF, ERFC, NORMPDF, NORMCDF and NORMINV.
   0.9.0 - Added first-class functions (@func, LAMBDA, CALLFUNC, MAP, FILTER,
           REDUCE), 1D/2D complex & rational arrays (AS COMPLEX / AS RATIONAL),
           64-bit bitwise operators and functions (SHL/<<, SHR/>>, BAND, BOR,

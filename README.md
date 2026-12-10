@@ -1177,7 +1177,7 @@ Para reportar un error, incluye el script `.ebs` mínimo que lo reproduce, la ve
 - A los probadores que reportan fallos en las plataformas menos habituales: MS-DOS, AmigaOS, MorphOS, RISC OS y Haiku.
 - A todos los que han contribuido con tests, ejemplos y correcciones al manual.
 
---
+---
 
 ## Citación
 
@@ -1193,7 +1193,7 @@ Si usas es>BASIC en un trabajo académico o docente, puedes citarlo así:
 }
 ```
 
---
+---
 
 ## Aviso
 
