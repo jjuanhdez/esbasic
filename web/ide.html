@@ -65,18 +65,13 @@
           <option value="cientifica">Demo 12: Estadistica, regresion, calculo y probabilidad</option>
           <option value="music">Demo 13: Sintetizador Music Macro Language (PLAY)</option </optgroup>
       </select>
-      <button type="button" id="btnRun" class="run" onclick="runBasic()" disabled>
-        ▶ Ejecutar (F5)
-      </button>
+      <button type="button" id="btnRun" class="run" onclick="runBasic()" disabled>▶ Ejecutar (F5)</button>
       <!-- <button type="button" id="btnManual" class="btn-doc-mobile-hide" onclick="openDocModal('manual')">📖 Manual</button>
       <button type="button" id="btnEbnf" class="btn-doc-mobile-hide" onclick="openDocModal('ebnf')">📐 EBNF</button>  -->
     </div>
     <div class="wasm-right-group">
       <span id="status" class="status loading">Cargando WASM...</span>
-      <span class="wasm-brand">
-        <img src="favicon.svg" alt="" width="22" height="22" aria-hidden="true" />
-        <span>es&gt;BASIC</span>
-      </span>
+      <span class="wasm-brand"><img src="favicon.svg" alt="" width="22" height="22" aria-hidden="true" /><span>es&gt;BASIC</span></span>
     </div>
   </header>
   <div class="workspace">
@@ -110,14 +105,16 @@
   </div>
   <script src="esbasic.js?v=0.9.4"></script>
   <script src="app.js?v=0.9.4"></script>
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/esbasic/sw.js', { scope: '/esbasic/' })
-        .catch(err => console.error('Error SW:', err));
-    });
-  }
-</script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/esbasic/sw.js', {
+            scope: '/esbasic/'
+          })
+          .catch(err => console.error('Error SW:', err));
+      });
+    }
+  </script>
 </body>
 
 </html>
