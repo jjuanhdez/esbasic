@@ -23,7 +23,7 @@ esbasic/
 +-- e_error.bi   <-- Manejo centralizado de errores en tiempo de ejecución.
 '/
 
-Const APP_VERSION = "0.9.4"
+Const APP_VERSION = "0.9.5"
 
 ' - Perfiles de Compilación Multiplataforma y Retro
 ' Definir modo consola pura (sin fbgfx) para WebAssembly, MS-DOS y AmigaOS
@@ -2489,16 +2489,21 @@ fk>
 
 ' Arrancamos v0.10.0 con el Punto 1: Modo Interactivo (REPL) para que al ejecutar esBASIC sin argumentos tengas consola interactiva inmediata con evaluación directa (? expr), historial de variables y comandos LIST / RUN / CLEAR
 ' Seguimos con la Programación por Contratos / Aserciones (ASSERT) para validar precondiciones e invariantes (ASSERT cond [, msg$]).
-
 /'
-Queda revisar con Perplexity:
-esBASIC
-HECHO parser -> revisarlo
-HECHO arrays
-HECHO matrix
-math -> revisarlo
+4. Programación por Contratos y Aserciones (Enfoque Educativo)
+Dado el carácter educativo y científico del lenguaje, añadir herramientas de verificación formal en tiempo de ejecución aporta mucho valor sin afectar el rendimiento si se pueden desactivar:
+• Aserciones nativas (ASSERT): ASSERT x <> 0, "División por cero evitada", que detiene el programa mostrando la línea exacta y el estado de las variables si falla.
+• Precondiciones y postcondiciones: Palabras clave REQUIRE (al inicio de una función) y ENSURE (antes de END FUNCTION) para validar rangos matemáticos o dimensiones de matrices automáticamente.
 
-cambiar Print " -> evalError_("
+5. Metaprogramación ligera y evaluación dinámica
+Al ser un intérprete escrito en FreeBASIC, ya tienes acceso al parser y al evaluador de expresiones en tiempo de ejecución:
+• Evaluación de expresiones (EVAL): Una función eval("2 * pi * r") que compile y evalúe una cadena usando el ámbito de variables actual. Esto es sumamente útil en aplicaciones científicas para graficar funciones introducidas por el usuario o resolver ecuaciones simbólicas simples.
+• Macros de texto o constantes computadas: Permitir definir alias de expresiones en tiempo de carga antes de ejecutar el programa.
+
+6. Manejo estructurado de errores (TRY / CATCH / DEFER)
+El BASIC clásico depende de ON ERROR GOTO, que rompe el flujo estructurado. Puedes modernizarlo manteniendo la simplicidad:
+• Bloques TRY ... CATCH err$ ... END TRY: Captura errores en tiempo de ejecución (como matriz singular, archivo no encontrado o desbordamiento) sin abortar el programa.
+• Limpieza garantizada (DEFER): Inspirado en Calibre y Go, una sentencia DEFER CLOSE #ch dentro de una subrutina asegura que los archivos o recursos se liberen automáticamente al salir de la función, sin importar por qué EXIT SUB o RETURN salga.
 '/
 
 /'
@@ -2510,15 +2515,6 @@ Reglas aplicadas:
 - Comprobar siempre el resultado de Callocate/Reallocate.
 - En expansiones, reservar con newCap, no con la capacidad antigua.
 - Validar rangos antes de convertir Double a Longint/Integer.
-
-Estado:
-- e_complx.bi: corregido.
-- e_lexer.bi: corregido.
-- e_math.bi: corregido (mathIsFinite_, NaN/Inf).
-- e_matrix.bi: corregido.
-- e_sound.bi: revisado, pendiente AndAlso/OrElse y doble puntillo.
-- e_parser.bi: en revisión.
-- esBASIC.bas: revisado; corregir Iif con división por cero, Iif con strData en SORT, precedencia en límites de array, Callocate checks.
 
 Próximo paso: continuar con el archivo que pegues a continuación.
 '/

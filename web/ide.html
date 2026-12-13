@@ -9,7 +9,11 @@
   <meta name="theme-color" content="#0d1117" />
   <!-- URL Canónica y Favicon -->
   <link rel="canonical" href="https://aquiesta.org/esbasic" />
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/esbasic/web/favicon.svg">
+  <!--  -->
+  <link rel="manifest" href="/esbasic/chrome/manifest.json">
+  <meta name="theme-color" content="#1e1e1e">
+  <link rel="apple-touch-icon" href="/esbasic/chrome/icon-192.png">
   <!-- Open Graph / Redes Sociales -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="es>BASIC" />
@@ -23,7 +27,7 @@
   <meta name="twitter:description" content="Prueba es>BASIC (Educative & Scientific BASIC) directamente en tu navegador sin instalación." />
   <meta name="twitter:image" content="https://aquiesta.org/esbasic" />
   <!-- Estilos -->
-  <link rel="stylesheet" href="style.css?v=0.9.2" />
+  <link rel="stylesheet" href="style.css?v=0.9.4" />
 </head>
 
 <body class="ide-page">
@@ -97,15 +101,23 @@
   <div id="docModal" class="modal-backdrop" onclick="if(event.target===this) closeDocModal()">
     <div class="modal-box">
       <div class="modal-header">
-        <strong id="modalTitle">Manual Rápido de es&gt;BASIC v0.9.2</strong>
+        <strong id="modalTitle">Manual Rápido de es&gt;BASIC v0.9.4</strong>
         <button type="button" onclick="closeDocModal()">✕ Cerrar</button>
       </div>
       <div id="modalBody" class="modal-content">
       </div>
     </div>
   </div>
-  <script src="esbasic.js?v=0.9.2"></script>
-  <script src="app.js?v=0.9.2"></script>
+  <script src="esbasic.js?v=0.9.4"></script>
+  <script src="app.js?v=0.9.4"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/esbasic/sw.js', { scope: '/esbasic/' })
+        .catch(err => console.error('Error SW:', err));
+    });
+  }
+</script>
 </body>
 
 </html>

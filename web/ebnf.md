@@ -303,7 +303,7 @@ boolean_literal ::= "true" | "false" ;
 
 constant_literal ::= "pi" | "tau" | "euler" | "epsilon" | "null"
                    | "inf" | "nan" | "phi" | "sqrt2" | "ln2" | "ln10"
-                   | "clight" | "gearth" ;
+                   | "c_light" | "g_earth" ;
 
 identifier      ::= letter { letter | digit | "_" } [ "$" ] ;
 type_name       ::= "integer" | "double" | "single" | "string"

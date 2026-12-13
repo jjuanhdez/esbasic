@@ -2,7 +2,7 @@ Short:        Educative & Scientific BASIC interpreter
 Author:       J.Juan Hdez.
 Uploader:     J.Juan Hdez.
 Type:         dev/basic
-Version:      0.9.4
+Version:      0.9.5
 Architecture: m68k-amigaos; ppc-morphos
 URL:          https://aquiesta.org
 Distribution: Aminet
@@ -20,7 +20,7 @@ line-numbered BASIC programs.
 Key Features:
 - Native Matrix Algebra (MXSOLVE, MXINV, MXDET, LU/QR, Cholesky, Jacobi
   eigenvalues/eigenvectors, Vandermonde, MXLINSPACE, MAT PRINT)
-- Native Complex Numbers arithmetic and transcendental functions
+- Native Complex Number arithmetic and transcendental functions
 - Native 64-bit Rational Numbers (exact fraction arithmetic without
   precision loss, plus continued fraction approximation)
 - Dynamic 1D/2D arrays, lists (PUSH/POP/UNSHIFT/SHIFT/SORT/SPLIT),
@@ -28,9 +28,9 @@ Key Features:
 - Structured and functional programming (SUB/FUNCTION with LOCAL scope,
   SELECT CASE, DO/LOOP, @func, LAMBDA, MAP, FILTER, REDUCE) plus classic
   GOTO/GOSUB and DATA/READ/RESTORE
-- Numeric output formatting with PRINT USING and FORMAT$ templates
-  (# optional digit, 0 zero padding, thousands separator, ^^^^ 
-  scientific notation)
+- Numeric output formatting with PRINT USING and FORMAT$ templates:
+  optional digit (#), zero padding (0), thousands separator and
+  scientific notation (^^^^)
 - Standalone executable bundler (--bind) with recursive IMPORT resolution
   and normalized CLI argument functions (argc, argv$(), command$)
 - Clean console interface with 16-color ANSI support
@@ -70,6 +70,7 @@ History:
           numeric UNIQUE validation, lexer short-circuit conditions and
           memory checks, malformed exponent detection, label recognition
           after THEN/ELSE, and complex-module warnings.
+  0.9.3 - Internal maintenance build. Not publicly released.
   0.9.2 - Added MML music synthesizer (PLAY) with background playback (MB /
           "async") and Web Audio API support, OS command execution and stdout
           capture (SHELL, EXEC$), environment variable access (ENVIRON,

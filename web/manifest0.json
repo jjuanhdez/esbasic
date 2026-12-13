@@ -1,0 +1,82 @@
+{
+  "id": "/esbasic/",
+  "name": "es>BASIC - Educative & Scientific BASIC",
+  "short_name": "es>BASIC",
+  "description": "Interprete de scripts BASIC moderno, multiplataforma y cientifico en WebAssembly.",
+  "start_url": "/esbasic/web/ide.html",
+  "scope": "/esbasic/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1e1e1e",
+  "theme_color": "#1e1e1e",
+  "lang": "es",
+  "categories": [
+    "education",
+    "developer",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/esbasic/chrome/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/esbasic/chrome/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/esbasic/chrome/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/esbasic/chrome/screenshot-desktop.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "IDE WebAssembly de es>BASIC en escritorio"
+    },
+    {
+      "src": "/esbasic/chrome/screenshot-mobile.png",
+      "sizes": "540x720",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Consola es>BASIC en dispositivo movil"
+    }
+  ],
+  "dir": "ltr",
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "shortcuts": [
+    {
+      "name": "Abrir IDE WebAssembly",
+      "short_name": "IDE",
+      "url": "/esbasic/web/ide.html",
+      "icons": [
+        {
+          "src": "/esbasic/chrome/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "/esbasic/web/ide.html",
+      "accept": {
+        "text/plain": [
+          ".ebs",
+          ".bas"
+        ]
+      }
+    }
+  ]
+}

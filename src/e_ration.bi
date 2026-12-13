@@ -47,22 +47,25 @@ End Function
 Sub rNormalize_(Byref num As Longint, Byref den As Longint)
     If den = 0 Then
         evalError_("Division by zero in rational number (denominator = 0)")
-        num = 0: den = 1
+        num = 0 : den = 1
         Exit Sub
     End If
-    If num = 0 Then
-        den = 1
-        Exit Sub
-    End If
+    
+    If num = 0 Then den = 1 : Exit Sub
+    
     If den < 0 Then
+        If num = -9223372036854775807LL - 1 Then
+            ' No se puede negar el mínimo de Longint
+            num = 9223372036854775807LL
+            den = 1
+            Exit Sub
+        End If
         num = -num
         den = -den
     End If
-    Dim g As Longint = rGcd_(num, den)
-    If g > 1 Then
-        num \= g
-        den \= g
-    End If
+    
+    Dim g As Longint = rGcd_(Abs(num), den)
+    If g > 1 Then num \= g : den \= g
 End Sub
 /' PAra cuando esté TRY/CATCH
 Function rNormalize_(Byref num As Longint, Byref den As Longint) As Boolean
@@ -156,18 +159,23 @@ End Function
 Sub rFromDouble_(x As Double, Byref outNum As Longint, Byref outDen As Longint, tol As Double = 1e-12)
     outNum = 0: outDen = 1
     
-    ' Valores no finitos no se pueden representar como racional exacto
-    If x <> x Then Exit Sub                 ' NaN
-    If x = 1.0 / 0.0 Or x = -1.0 / 0.0 Then Exit Sub ' Infinito
-    
-    If x = 0.0 Then outNum = 0 : outDen = 1 : Exit Sub
+    If mathIsNan_(x) Orelse mathIsInf_(x) Then Exit Sub
+    If x = 0.0 Then Exit Sub
     
     Dim neg As Boolean = (x < 0.0)
     Dim v As Double = Abs(x)
     
     Const MAX_DEN As Longint = 1000000000LL
-    Const MAX_COEF As Longint = 1000000LL
-    Const MAX_ABS_NUM As Longint = 9223372036854775807LL
+    Const MAX_ABS As Longint = 9223372036854775807LL
+    
+    ' Entero exacto: evita que valores como 1234567 terminen en 0/1
+    If v = Fix(v) Then
+        If v > 9.2e18 Then Exit Sub
+        outNum = Iif(neg, -Clngint(v), Clngint(v))
+        outDen = 1
+        rNormalize_(outNum, outDen)
+        Exit Sub
+    End If
     
     Dim epsVal As Double = Iif(tol > 0.0, tol, 1e-12)
     
@@ -177,20 +185,25 @@ Sub rFromDouble_(x As Double, Byref outNum As Longint, Byref outDen As Longint, 
     
     For iter As Integer = 1 To 64
         ' Evita desbordamiento si b es demasiado grande
-        If Abs(b) > 1.0E+18 Then Exit For
+        If b > 9.0e18 Then Exit For
         
         Dim a As Longint = Clngint(Fix(b))
         
-        ' El cociente parcial no debe ser excesivamente grande
-        If Abs(a) > MAX_COEF Then Exit For
+        ' Comprobación previa: a * h1 + h2 no debe desbordar
+        If h1 <> 0 Then
+            If Abs(a) > (MAX_ABS - Abs(h2)) \ Abs(h1) Then Exit For
+        End If
+        
+        ' Comprobación previa: a * k1 + k2 no debe desbordar
+        If k1 <> 0 Then
+            If Abs(a) > (MAX_ABS - Abs(k2)) \ Abs(k1) Then Exit For
+        End If
         
         Dim nextH As Longint = a * h1 + h2
         Dim nextK As Longint = a * k1 + k2
         
-        ' Protección frente a desbordamiento de numerador o denominador
+        If nextK <= 0 Then Exit For
         If nextK > MAX_DEN Then Exit For
-        If Abs(nextH) > MAX_ABS_NUM Then Exit For
-        If Abs(nextK) > MAX_ABS_NUM Then Exit For
         
         h2 = h1 : h1 = nextH
         k2 = k1 : k1 = nextK

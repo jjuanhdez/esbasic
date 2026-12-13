@@ -326,17 +326,49 @@ Private Function atomic(p As ParserT Ptr) As Any Ptr
             Dim slashPos As Integer = Instr(body, "/")
             Dim re As RationalExpr Ptr = Callocate(Sizeof(RationalExpr))
             re->bbase.typ = 7
+            
             If slashPos > 0 Then
-                re->num = Clngint(Val(Left(body, slashPos - 1)))
-                re->den = Clngint(Val(Mid(body, slashPos + 1)))
+                Dim nD As Double = Val(Left(body, slashPos - 1))
+                Dim dD As Double = Val(Mid(body, slashPos + 1))
+                
+                If mathIsNan_(nD) Orelse mathIsInf_(nD) Orelse mathIsNan_(dD) Orelse mathIsInf_(dD) Then
+                    evalError_("Invalid rational literal: " & numTxt)
+                    re->num = 0 : re->den = 1
+                    Return re
+                End If
+                
+                If dD = 0.0 Then
+                    evalError_("Division by zero in rational literal: " & numTxt)
+                    re->num = 0 : re->den = 1
+                    Return re
+                End If
+                
+                If Abs(nD) > 9.2e18 Orelse Abs(dD) > 9.2e18 Then
+                    evalError_("Rational literal out of range: " & numTxt)
+                    re->num = 0 : re->den = 1
+                    Return re
+                End If
+                
+                re->num = Clngint(nD)
+                re->den = Clngint(dD)
                 rNormalize_(re->num, re->den)
+                
             Elseif Instr(body, ".") > 0 Orelse Instr(body, "e") > 0 Then
                 rFromDouble_(Val(body), re->num, re->den)
+                
             Else
-                re->num = Clngint(Val(body))
+                Dim iD As Double = Val(body)
+                If mathIsNan_(iD) Orelse mathIsInf_(iD) Orelse Abs(iD) > 9.2e18 Then
+                    evalError_("Rational literal out of range: " & numTxt)
+                    re->num = 0 : re->den = 1
+                    Return re
+                End If
+                
+                re->num = Clngint(iD)
                 re->den = 1
                 rNormalize_(re->num, re->den)
             End If
+            
             Return re
         Elseif Right(numTxt, 1) = "i" Or Right(numTxt, 1) = "j" Then
             Dim ce As ComplexExpr Ptr = Callocate(Sizeof(ComplexExpr))
@@ -889,6 +921,7 @@ Private Function parseSingleStmt(p As ParserT Ptr) As Any Ptr
             consume(p, TK_COMMA)
         End If
         If matchWord(p, "using") Then
+            ' NOTA : USING solo formatea un campo numérico por llamada
             stmt->usingExpr = expression(p)
             consume(p, TK_SEMICOLON)
         End If

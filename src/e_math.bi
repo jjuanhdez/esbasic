@@ -21,8 +21,8 @@ y POISSCDF.
 '#include once "e_types.bi"
 
 ' --- DECLARACIONES ANTICIPADAS OBLIGATORIAS ---
-'Declare Function mathInf_() As Double
-'Declare Function mathNan_() As Double
+Declare Function mathInf_() As Double
+Declare Function mathNan_() As Double
 'Declare Function mathAbs_(x As Double) As Double
 'Declare Function mathSgn_(x As Double) As Double
 'Declare Function mathSqrt_(x As Double) As Double
@@ -49,8 +49,9 @@ y POISSCDF.
 'Declare Function mathSinh_(x As Double) As Double
 'Declare Function mathCosh_(x As Double) As Double
 'Declare Function mathTanh_(x As Double) As Double
-'Declare Function mathIsNan_(x As Double) As Boolean 
-'Declare Function mathIsInf_(x As Double) As Double
+Declare Function mathIsNan_(x As Double) As Boolean 
+Declare Function mathIsInf_(x As Double) As Boolean
+Declare Function mathIsFinite_(x As Double) As Boolean
 
 'Declare Private Sub mathSortPtr_(arr As Double Ptr, cnt As Integer)
 'Declare Function mathMean_(vals As Double Ptr, cnt As Integer) As Double
@@ -86,29 +87,6 @@ y POISSCDF.
 
 
 ' 1. FUNCIONES ARITMÉTICAS, REDONDEO Y EXTREMOS (MIN / MAX)
-Function mathInf_() As Double
-    Dim bits As Ulongint = &H7FF0000000000000ULL
-    Return *Cast(Double Ptr, @bits)
-End Function
-
-'Function mathNan_() As Double
-'    Dim z As Double = 0.0
-'    Return 0.0 / z
-'End Function
-' En IEEE 754 (Double de 64 bits), un valor es NaN cuando los 11 bits de exponente están a 
-' 1 (&H7FF0000000000000ULL) y la mantisa de 52 bits es distinta de 0 (&H000FFFFFFFFFFFFFULL)
-' Union IEEE 754 de 64 bits (portable entre Little-Endian y Big-Endian)
-Private Union IeeeDouble64
-d As Double
-u As Ulongint
-End Union
-
-' Genera un Quiet NaN estándar IEEE 754 sin provocar división por cero
-Function mathNan_() As Double
-    Dim conv As IeeeDouble64
-    conv.u = &H7FF8000000000000ULL
-    Return conv.d
-End Function
 
 Function mathAbs_(x As Double) As Double
     Return Abs(x)
@@ -119,66 +97,91 @@ Function mathSgn_(x As Double) As Double
 End Function
 
 Function mathSqrt_(x As Double) As Double
+    If Not mathIsFinite_(x) Then
+        If mathIsInf_(x) Andalso x > 0.0 Then Return x
+        Return mathNan_()
+    End If
+    
     If x < 0 Then
         'Print "Domain error in SQR/SQRT (negative argument)"
-        Return 0.0
+        Return mathNan_()  '0.0
     End If
     Return Sqr(x)
 End Function
 
 ' Mayor entero <= x (piso matemático)
 Function mathFloor_(x As Double) As Double
+    If mathIsNan_(x) Orelse mathIsInf_(x) Then Return x
     Return Int(x)
 End Function
 
 ' Menor entero >= x (techo matemático)
 Function mathCeil_(x As Double) As Double
+    If mathIsNan_(x) Orelse mathIsInf_(x) Then Return x
     Dim f As Double = Int(x)
     Return Iif(f < x, f + 1.0, f)
 End Function
 
 ' Truncamiento hacia cero (parte entera)
 Function mathFix_(x As Double) As Double
+    If mathIsNan_(x) Orelse mathIsInf_(x) Then Return x
     Return Fix(x)
 End Function
 
 ' Parte fraccionaria con el signo de x: frac(x) = x - fix(x)
 Function mathFrac_(x As Double) As Double
+    If mathIsNan_(x) Orelse mathIsInf_(x) Then Return x
     Return x - Fix(x)
 End Function
 
 ' Resto en punto flotante: x - y * fix(x / y)
 Function mathRemainder_(x As Double, y As Double) As Double
-    If y = 0.0 Then
-        'Print "Division by zero in REMAINDER"
-        Return mathNan_()
-    End If
+    If y = 0.0 Then Return mathNan_()
     Return x - y * Fix(x / y)
 End Function
 
 ' Redondeo simétrico a decPlaces decimales (por defecto 0)
 '' Redondeo simétrico alejando de cero en .5 (estilo BASIC estándar)
 Function mathRound_(x As Double, decPlaces As Integer = 0) As Double
-    If decPlaces <= 0 Then Return Fix(x + Sgn(x) * 0.5)
+    If Not mathIsFinite_(x) Then
+        If mathIsInf_(x) Then Return x
+        Return mathNan_()
+    End If
+    
+    If decPlaces < 0 Then Return mathNan_()
+    If decPlaces > 15 Then Return x  ' En Double no hay precisión real más allá de 15-17 dígitos decimales.
+    If decPlaces = 0 Then Return Fix(x + Sgn(x) * 0.5)
+    
     Dim scalePow As Double = 10.0 ^ decPlaces
-    Return Fix(x * scalePow + Sgn(x) * 0.5) / scalePow
+    Dim scaled As Double = x * scalePow
+    If Not mathIsFinite_(scaled) Then Return x
+    
+    Dim eps As Double = Abs(scaled) * 2.220446049250313e-16
+    Dim rounded As Double = Fix(scaled)
+    
+    If Abs(scaled - rounded) >= 0.5 - eps Then rounded += Sgn(scaled)
+    Return rounded / scalePow
 End Function
 
 Function mathMin_(vals() As Double, cnt As Integer) As Double
     If cnt <= 0 Then Return 0.0
+    
     Dim best As Double = vals(0)
     For i As Integer = 1 To cnt - 1
         If vals(i) < best Then best = vals(i)
     Next
+    
     Return best
 End Function
 
 Function mathMax_(vals() As Double, cnt As Integer) As Double
     If cnt <= 0 Then Return 0.0
+    
     Dim best As Double = vals(0)
     For i As Integer = 1 To cnt - 1
         If vals(i) > best Then best = vals(i)
     Next
+    
     Return best
 End Function
 
@@ -198,18 +201,12 @@ Function mathTan_(x As Double) As Double
 End Function
 
 Function mathAsin_(x As Double) As Double
-    If x < -1.0 Or x > 1.0 Then
-        'Print "Domain error in ASIN (must be between -1 and 1)"
-        Return mathNan_()
-    End If
+    If x < -1.0 Or x > 1.0 Then Return mathNan_()
     Return Asin(x)
 End Function
 
 Function mathAcos_(x As Double) As Double
-    If x < -1.0 Or x > 1.0 Then
-        'Print "Domain error in ACOS (must be between -1 and 1)"
-        Return mathNan_()
-    End If
+    If x < -1.0 Or x > 1.0 Then Return mathNan_()
     Return Acos(x)
 End Function
 
@@ -230,24 +227,15 @@ End Function
 
 ' Logaritmo natural ln(x) o en base arbitraria log_b(x) = ln(x) / ln(b)
 Function mathLog_(x As Double, baseVal As Double = 0.0, hasBase As Boolean = False) As Double
-    If x <= 0.0 Then
-        'Print "Domain error in LOG/LN (argument must be > 0)"
-        Return mathNan_()
-    End If
+    If x <= 0.0 Then Return mathNan_()
     If Not hasBase Then Return Log(x)
-    If baseVal <= 0.0 Or baseVal = 1.0 Then
-        'Print "Domain error in LOG base (must be > 0 and <> 1)"
-        Return mathNan_()
-    End If
+    If baseVal <= 0.0 Or baseVal = 1.0 Then Return mathNan_()
     Return Log(x) / Log(baseVal)
 End Function
 
 Function mathLog10_(x As Double) As Double
     Const INV_LN10 As Double = 0.43429448190325182765
-    If x <= 0.0 Then
-        'Print "Domain error in LOG10 (argument must be > 0)"
-        Return mathNan_()
-    End If
+    If x <= 0.0 Then Return mathNan_()
     Return Log(x) * INV_LN10
 End Function
 
@@ -260,13 +248,29 @@ Function mathTanh_(x As Double) As Double
 End Function
 
 
-' 4. INSPECCIÓN IEEE 754 (ISNAN / ISINF)
-'' --- Comprobación de valores especiales IEEE 754 (NaN / Inf) ---
-'Function mathIsNan_(x As Double) As Double
-'    ' En IEEE 754, NaN es el único valor distinto de sí mismo (x <> x)
-'    Return Iif(x <> x, 1.0, 0.0)
-'End Function
-' Comprueba si un Double es NaN inspeccionando sus bits (inmune a optimizaciones)
+' 4. Comprobación de valores especiales IEEE 754 (NaN / Inf) (ISNAN / ISINF)
+' En IEEE 754 (Double de 64 bits), un valor es NaN cuando los 11 bits de exponente están a 
+' 1 (&H7FF0000000000000ULL) y la mantisa de 52 bits es distinta de 0 (&H000FFFFFFFFFFFFFULL)
+' Union IEEE 754 de 64 bits (portable entre Little-Endian y Big-Endian)
+Private Union IeeeDouble64
+d As Double
+u As Ulongint
+End Union
+
+Function mathInf_() As Double
+    Dim conv As IeeeDouble64
+    conv.u = &H7FF0000000000000ULL
+    Return conv.d
+End Function
+
+' Genera un Quiet NaN estándar IEEE 754 sin provocar división por cero
+Function mathNan_() As Double
+    Dim conv As IeeeDouble64
+    conv.u = &H7FF8000000000000ULL
+    Return conv.d
+End Function
+
+'' Comprueba si un Double es NaN inspeccionando sus bits (inmune a optimizaciones)
 Function mathIsNan_(x As Double) As Boolean
     Dim conv As IeeeDouble64
     conv.d = x
@@ -278,19 +282,26 @@ Function mathIsNan_(x As Double) As Boolean
     Return False ' 0 False en BASIC
 End Function
 
-Function mathIsInf_(x As Double) As Double
-    Const MAX_FINITE_DBL As Double = 1.7976931348623157e308
-    If x <> x Then Return 0.0
-	' Si x es infinito, x - x produce NaN (que no es igual a 0)
-    Return Iif(Abs(x) > MAX_FINITE_DBL, 1.0, 0.0)
+Function mathIsInf_(x As Double) As Boolean
+    Dim conv As IeeeDouble64
+    conv.d = x
+    
+    Dim expBits As Ulongint = conv.u And &H7FF0000000000000ULL
+    Dim mantBits As Ulongint = conv.u And &H000FFFFFFFFFFFFFULL
+    
+    Return (expBits = &H7FF0000000000000ULL) Andalso (mantBits = 0ULL)
 End Function
 
+Function mathIsFinite_(x As Double) As Boolean
+    Return (Not mathIsNan_(x)) Andalso (Not mathIsInf_(x))
+End Function
 
 ' 5. ESTADÍSTICA, COMBINATORIA y POLINOMIOS
 ' Ordenación iterativa ligera (Shell Sort) sobre puntero para evitar recursión y copias extra
 Private Sub mathSortPtr_(arr As Double Ptr, cnt As Integer)
     Dim As Integer gap = cnt \ 2, i, j
     Dim As Double temp
+    
     While gap > 0
         For i = gap To cnt - 1
             temp = arr[i]
@@ -307,27 +318,25 @@ End Sub
 
 ' --- Media aritmética: MEAN(x1, x2, ...) o sobre array ---
 Function mathMean_(vals As Double Ptr, cnt As Integer) As Double
-    If cnt <= 0 Then
-        'Print "Domain error in MEAN (empty dataset)"
-        Return mathNan_()
-    End If
+    If vals = 0 Orelse cnt <= 0 Then Return mathNan_()
+    If cnt <= 0 Then Return mathNan_()
+    
     Dim suma As Double = 0.0
     For i As Integer = 0 To cnt - 1
         suma += vals[i]
     Next
+    
     Return suma / Cdbl(cnt)
 End Function
 
 ' --- Mediana: median(x1, x2, ...) o median(array) (trabaja sobre copia temporal) ---
 Function mathMedian_(vals As Double Ptr, cnt As Integer) As Double
-    If vals = 0 Or cnt <= 0 Then
-        'Print "Domain error in MEDIAN (empty dataset)"
-        Return mathNan_()
-    End If
+    If vals = 0 Or cnt <= 0 Then Return mathNan_()
     If cnt = 1 Then Return vals[0]
     
     Dim copia As Double Ptr = Callocate(cnt * Sizeof(Double))
     If copia = 0 Then Return mathNan_()
+    
     For i As Integer = 0 To cnt - 1
         copia[i] = vals[i]
     Next
@@ -348,10 +357,9 @@ End Function
 
 ' --- Desviación estándar muestral (n - 1): STDEV(x1, x2, ...) ---
 Function mathStdev_(vals As Double Ptr, cnt As Integer) As Double
-    If cnt <= 1 Then
-        'Print "Domain error in STDEV (requires at least 2 values)"
-        Return mathNan_()
-    End If
+    If vals = 0 Orelse cnt <= 1 Then Return mathNan_()
+    If cnt <= 1 Then Return mathNan_()
+    
     Dim media As Double = mathMean_(vals, cnt)
     Dim sumaCuad As Double = 0.0
     Dim diff As Double
@@ -359,18 +367,20 @@ Function mathStdev_(vals As Double Ptr, cnt As Integer) As Double
         diff = vals[i] - media
         sumaCuad += diff * diff
     Next
+    
     Return Sqr(sumaCuad / Cdbl(cnt - 1))
 End Function
 
-' --- Factorial iterativo: FACT(n) (soporta hasta n = 170 sin overflow IEEE 754) ---
+' --- Factorial iterativo: FACT(n) ---
+' Soporta hasta n = 170 sin overflow IEEE 754.
+' Para n > 170 devuelve +Infinito.
 Function mathFact_(nVal As Double) As Double
+    If mathIsNan_(nVal) Orelse mathIsInf_(nVal) Then Return mathNan_()
+    If nVal < 0.0 Orelse nVal <> Int(nVal) Then Return mathNan_()
+    If nVal > 170.0 Then Return mathInf_()  '1.0 / 0.0 ' +Inf IEEE 754
+    
     Dim n As Integer = Int(nVal)
-    If n < 0 Or n <> nVal Then
-        'Print "Domain error in FACT (argument must be a non-negative integer)"
-        Return mathNan_()
-    End If
     If n <= 1 Then Return 1.0
-    If n > 170 Then Return 1.0 / 0.0 ' +Inf IEEE 754
     
     Dim res As Double = 1.0
     For i As Integer = 2 To n
@@ -381,35 +391,44 @@ End Function
 
 ' --- Permutaciones nPr: PERM(n, r) ---
 Function mathPerm_(nVal As Double, rVal As Double) As Double
-    Dim n As Integer = Int(nVal)
-    Dim r As Integer = Int(rVal)
-    If n < 0 Or r < 0 Or r > n Or n <> nVal Or r <> rVal Then
-        'Print "Domain error in PERM (requires integers 0 <= r <= n)"
-        Return mathNan_()
-    End If
-    If r = 0 Then Return 1.0
+    If mathIsNan_(nVal) Orelse mathIsInf_(nVal) Then Return mathNan_()
+    If mathIsNan_(rVal) Orelse mathIsInf_(rVal) Then Return mathNan_()
     
+    If nVal < 0.0 Orelse rVal < 0.0 Orelse rVal > nVal Then Return mathNan_()
+    If nVal <> Int(nVal) Orelse rVal <> Int(rVal) Then Return mathNan_()
+    
+    If rVal = 0.0 Then Return 1.0
+    If rVal > 170.0 Then Return mathInf_()
+    
+    Dim r As Integer = Int(rVal)
     Dim res As Double = 1.0
     For i As Integer = 0 To r - 1
-        res *= Cdbl(n - i)
+        res *= (nVal - Cdbl(i))
+        If mathIsInf_(res) Then Return res
     Next
     Return res
 End Function
 
 ' --- Combinaciones nCr: COMB(n, r) (algoritmo multiplicativo sin desbordamiento intermedio) ---
 Function mathComb_(nVal As Double, rVal As Double) As Double
-    Dim n As Integer = Int(nVal)
-    Dim r As Integer = Int(rVal)
-    If n < 0 Or r < 0 Or r > n Or n <> nVal Or r <> rVal Then
-        'Print "Domain error in COMB (requires integers 0 <= r <= n)"
-        Return mathNan_()
-    End If
-    If r = 0 Or r = n Then Return 1.0
-    If r > n \ 2 Then r = n - r
+    If mathIsNan_(nVal) Orelse mathIsInf_(nVal) Then Return mathNan_()
+    If mathIsNan_(rVal) Orelse mathIsInf_(rVal) Then Return mathNan_()
     
+    If nVal < 0.0 Orelse rVal < 0.0 Orelse rVal > nVal Then Return mathNan_()
+    If nVal <> Int(nVal) Orelse rVal <> Int(rVal) Then Return mathNan_()
+    
+    If rVal = 0.0 Orelse rVal = nVal Then Return 1.0
+    
+    ' C(n, r) = C(n, n - r)
+    If rVal > nVal / 2.0 Then rVal = nVal - rVal
+    If rVal > 514.0 Then Return mathInf_()
+    
+    Dim r As Integer = Int(rVal)
     Dim res As Double = 1.0
+    
     For i As Integer = 1 To r
-        res = res * Cdbl(n - i + 1) / Cdbl(i)
+        res = res * (nVal - Cdbl(i) + 1.0) / Cdbl(i)
+        If mathIsInf_(res) Then Return res
     Next
     Return res
 End Function
@@ -417,37 +436,37 @@ End Function
 ' --- Evaluación de polinomio por Método de Horner: POLYVAL(x, c0, c1, ..., cn) ---
 ' c(0) es el coeficiente de mayor grado: c0*x^n + c1*x^(n-1) + ... + cn
 Function mathPolyval_(x As Double, coefs As Double Ptr, cnt As Integer) As Double
+    If coefs = 0 Orelse cnt <= 0 Then Return mathNan_()
     If cnt <= 0 Then Return 0.0
+    
     Dim res As Double = coefs[0]
     For i As Integer = 1 To cnt - 1
         res = res * x + coefs[i]
     Next
+    
     Return res
 End Function
 
 ' --- Varianza muestral (n - 1): var(x1, x2, ...) o var(array) ---
 Function mathVar_(vals As Double Ptr, cnt As Integer) As Double
-    If vals = 0 Or cnt <= 1 Then
-        'Print "Domain error in VAR (requires at least 2 values)"
-        Return mathNan_()
-    End If
+    If vals = 0 Or cnt <= 1 Then Return mathNan_()
+    
     Dim media As Double = mathMean_(vals, cnt)
     Dim sumaCuad As Double = 0.0
     Dim diff As Double
+    
     For i As Integer = 0 To cnt - 1
         diff = vals[i] - media
         sumaCuad += diff * diff
     Next
+    
     Return sumaCuad / Cdbl(cnt - 1)
 End Function
 
 ' --- Moda estadística: mode(x1, x2, ...) o mode(array) ---
 ' Ordena una copia temporal en O(n log n) para contar frecuencias sin usar memoria extra
 Function mathMode_(vals As Double Ptr, cnt As Integer) As Double
-    If vals = 0 Or cnt <= 0 Then
-        'Print "Domain error in MODE (empty dataset)"
-        Return mathNan_()
-    End If
+    If vals = 0 Or cnt <= 0 Then Return mathNan_()
     If cnt = 1 Then Return vals[0]
     
     Dim copia As Double Ptr = Callocate(cnt * Sizeof(Double))
@@ -488,7 +507,8 @@ End Function
 
 ' --- Percentil p (0 <= p <= 100) mediante interpolación lineal estándar (R-7 / NumPy) ---
 Function mathPercentile_(p As Double, vals As Double Ptr, cnt As Integer) As Double
-    If vals = 0 Or cnt <= 0 Or mathIsNan_(p) <> 0 Then Return mathNan_()
+    If vals = 0 Orelse cnt <= 0 Then Return mathNan_()
+    If mathIsNan_(p) Orelse mathIsInf_(p) Then Return mathNan_()
     If p < 0.0 Or p > 100.0 Then Return mathNan_()
     If cnt = 1 Then Return vals[0]
     
@@ -518,8 +538,10 @@ End Function
 
 ' --- Cuartil q (0 = Min, 1 = Q1, 2 = Mediana, 3 = Q3, 4 = Max) ---
 Function mathQuartile_(qVal As Double, vals As Double Ptr, cnt As Integer) As Double
+    If mathIsNan_(qVal) Orelse mathIsInf_(qVal) Then Return mathNan_()
+    If qVal < 0.0 Orelse qVal > 4.0 Orelse qVal <> Int(qVal) Then Return mathNan_()
+    
     Dim q As Integer = Int(qVal)
-    If q < 0 Or q > 4 Or q <> qVal Then Return mathNan_()
     Return mathPercentile_(Cdbl(q) * 25.0, vals, cnt)
 End Function
 
@@ -528,7 +550,7 @@ Function mathIqr_(vals As Double Ptr, cnt As Integer) As Double
     If vals = 0 Or cnt <= 0 Then Return mathNan_()
     Dim q1 As Double = mathPercentile_(25.0, vals, cnt)
     Dim q3 As Double = mathPercentile_(75.0, vals, cnt)
-    If mathIsNan_(q1) <> 0 Or mathIsNan_(q3) <> 0 Then Return mathNan_()
+    If mathIsInf_(q1) <> 0 Or mathIsInf_(q3) <> 0 Then Return mathNan_()
     Return q3 - q1
 End Function
 
@@ -559,18 +581,17 @@ Private Sub mathLinRegCore_(xs As Double Ptr, ys As Double Ptr, cnt As Integer, 
         sxy += dx * dy
     Next
     
-    ' Si todas las X son iguales (sxx = 0), la recta es vertical (pendiente indefinida)
-    If sxx <= 1e-15 Then Exit Sub
+    If sxx = 0.0 Then Exit Sub
     
     mOut = sxy / sxx
     bOut = meanY - mOut * meanX
     
-    If syy <= 1e-15 Then
-        rOut = 1.0 ' Y constante sobre recta horizontal perfecta
+    If syy = 0.0 Then
+        rOut = mathNan_()   ' correlación indefinida por varianza nula en Y
     Else
         rOut = sxy / Sqr(sxx * syy)
         ' Acotar errores de redondeo flotante dentro de [-1, 1]
-        If rOut > 1.0 Then rOut = 1.0
+        If rOut > 1.0  Then rOut = 1.0
         If rOut < -1.0 Then rOut = -1.0
     End If
 End Sub
@@ -596,7 +617,7 @@ End Function
 Function mathLinRegY_(xPred As Double, xs As Double Ptr, ys As Double Ptr, cnt As Integer) As Double
     Dim As Double m, b, r
     mathLinRegCore_(xs, ys, cnt, m, b, r)
-    If mathIsNan_(m) <> 0 Then Return mathNan_()
+    If Not mathIsFinite_(m) Then Return mathNan_()
     Return m * xPred + b
 End Function
 
@@ -626,73 +647,108 @@ End Function
 
 ' --- GCD sobre lista o array: gcd(a, b, ...) o gcd(arr()) ---
 Function mathGcd_(vals As Double Ptr, cnt As Integer) As Double
-    If vals = 0 Or cnt < 2 Then Return mathNan_()
+    If vals = 0 Orelse cnt < 2 Then Return mathNan_()
+    
     For i As Integer = 0 To cnt - 1
-        If mathIsNan_(vals[i]) <> 0 Or vals[i] <> Int(vals[i]) Then Return mathNan_()
+        If mathIsNan_(vals[i]) Orelse mathIsInf_(vals[i]) Then Return mathNan_()
+        If vals[i] <> Int(vals[i]) Then Return mathNan_()
+        If Abs(vals[i]) > 9.2e18 Then Return mathNan_()
     Next
     
     Dim acc As Longint = Abs(Clngint(vals[0]))
+    
     For i As Integer = 1 To cnt - 1
         acc = mathGcd2_(acc, Clngint(vals[i]))
         If acc = 1 Then Exit For
     Next
+    
     Return Cdbl(acc)
 End Function
 
 ' --- LCM sobre lista o array: lcm(a, b, ...) o lcm(arr()) ---
 Function mathLcm_(vals As Double Ptr, cnt As Integer) As Double
-    If vals = 0 Or cnt < 2 Then Return mathNan_()
+    If vals = 0 Orelse cnt < 2 Then Return mathNan_()
+    
     For i As Integer = 0 To cnt - 1
-        If mathIsNan_(vals[i]) <> 0 Or vals[i] <> Int(vals[i]) Then Return mathNan_()
+        If mathIsNan_(vals[i]) Orelse mathIsInf_(vals[i]) Then Return mathNan_()
+        If vals[i] <> Int(vals[i]) Then Return mathNan_()
+        If Abs(vals[i]) > 9.2e18 Then Return mathNan_()
     Next
     
     Dim acc As Longint = Abs(Clngint(vals[0]))
+    
     For i As Integer = 1 To cnt - 1
-        acc = mathLcm2_(acc, Clngint(vals[i]))
-        If acc = 0 Then Exit For
+        Dim b As Longint = Abs(Clngint(vals[i]))
+        If acc = 0 Orelse b = 0 Then Return 0.0
+        
+        Dim g As Longint = mathGcd2_(acc, b)
+        Dim factor As Longint = b \ g
+        
+        If acc > 9223372036854775807LL \ factor Then Return mathNan_()
+        acc *= factor
     Next
+    
     Return Cdbl(acc)
 End Function
 
 ' --- Test de primalidad determinista mediante rueda 6k +/- 1 ---
 Function mathIsPrime_(nVal As Double) As Boolean
-    If mathIsNan_(nVal) Or nVal <> Int(nVal) Then Return False
-    If nVal < 2.0 Then Return False
+    If mathIsNan_(nVal) Orelse mathIsInf_(nVal) Then Return False
+    If nVal <> Int(nVal) Then Return False
+    If nVal < 2.0 Orelse nVal > 9.2e18 Then Return False
     
     Dim n As Longint = Clngint(nVal)
-    If n = 2 Or n = 3 Then Return True
-    If (n Mod 2) = 0 Or (n Mod 3) = 0 Then Return False
+    
+    If n = 2 Orelse n = 3 Then Return True
+    If (n Mod 2) = 0 Orelse (n Mod 3) = 0 Then Return False
     
     Dim i As Longint = 5
-    While i * i <= n
-        If (n Mod i) = 0 Or (n Mod (i + 2)) = 0 Then Return False
+    While i <= n \ i
+        If (n Mod i) = 0 Then Return False
+        If (n Mod (i + 2)) = 0 Then Return False
         i += 6
     Wend
+    
     Return True
 End Function
 
 ' --- Siguiente primo mayor que n: nextprime(n) ---
 Function mathNextPrime_(nVal As Double) As Double
-    If mathIsNan_(nVal) <> 0 Or nVal <> Int(nVal) Then Return mathNan_()
+    If mathIsNan_(nVal) Orelse mathIsInf_(nVal) Then Return mathNan_()
+    If nVal <> Int(nVal) Then Return mathNan_()
+    If nVal > 9.2e18 Then Return mathNan_()
     If nVal < 2.0 Then Return 2.0
     
     Dim cand As Longint = Clngint(nVal) + 1
     If (cand And 1) = 0 Then cand += 1
     
     While Not mathIsPrime_(Cdbl(cand))
+        If cand > 9200000000000000000LL Then Return mathNan_()
         cand += 2
     Wend
+    
     Return Cdbl(cand)
 End Function
 
 ' --- Exponenciación modular rápida: (base ^ exp) mod m ---
 Function mathModPow_(baseVal As Double, expVal As Double, modVal As Double) As Double
-    If mathIsNan_(baseVal) <> 0 Or mathIsNan_(expVal) <> 0 Or mathIsNan_(modVal) <> 0 Then Return mathNan_()
-    If baseVal <> Int(baseVal) Or expVal <> Int(expVal) Or modVal <> Int(modVal) Then Return mathNan_()
+    If mathIsNan_(baseVal) Orelse mathIsInf_(baseVal) Then Return mathNan_()
+    If mathIsNan_(expVal) Orelse mathIsInf_(expVal) Then Return mathNan_()
+    If mathIsNan_(modVal) Orelse mathIsInf_(modVal) Then Return mathNan_()
+    
+    If baseVal <> Int(baseVal) Then Return mathNan_()
+    If expVal <> Int(expVal) Then Return mathNan_()
+    If modVal <> Int(modVal) Then Return mathNan_()
+    
+    If Abs(baseVal) > 9.2e18 Then Return mathNan_()
+    If expVal > 9.2e18 Orelse expVal < 0.0 Then Return mathNan_()
+    If modVal > 9.2e18 Orelse modVal <= 0.0 Then Return mathNan_()
     
     Dim m As Longint = Clngint(modVal)
     Dim e As Longint = Clngint(expVal)
-    If m <= 0 Or e < 0 Then Return mathNan_()
+    
+    ' Protección frente a desbordamiento en (res * b) Mod m
+    If m > 3037000499LL Then Return mathNan_()
     If m = 1 Then Return 0.0
     
     Dim b As Longint = Clngint(baseVal) Mod m
@@ -704,12 +760,16 @@ Function mathModPow_(baseVal As Double, expVal As Double, modVal As Double) As D
         e Shr= 1
         b = (b * b) Mod m
     Wend
+    
     Return Cdbl(res)
 End Function
 
 ' --- Función Totiente de Euler phi(n): cantidad de coprimos con n en [1, n] ---
 Function mathTotient_(nVal As Double) As Double
-    If mathIsNan_(nVal) <> 0 Or nVal <> Int(nVal) Or nVal < 1.0 Then Return mathNan_()
+    If mathIsNan_(nVal) Orelse mathIsInf_(nVal) Then Return mathNan_()
+    If nVal <> Int(nVal) Then Return mathNan_()
+    If nVal < 1.0 Orelse nVal > 9.2e18 Then Return mathNan_()
+    
     Dim n As Longint = Clngint(nVal)
     If n = 1 Then Return 1.0
     
@@ -717,7 +777,7 @@ Function mathTotient_(nVal As Double) As Double
     Dim temp As Longint = n
     Dim p As Longint = 2
     
-    While p * p <= temp
+    While p <= temp \ p
         If (temp Mod p) = 0 Then
             While (temp Mod p) = 0
                 temp \= p
@@ -726,40 +786,54 @@ Function mathTotient_(nVal As Double) As Double
         End If
         p += Iif(p = 2, 1, 2)
     Wend
+    
     If temp > 1 Then res -= res \ temp
     Return Cdbl(res)
 End Function
 
 ' --- Inverso modular: a^(-1) mod m (Algoritmo Extendido de Euclides) ---
 Function mathModInv_(aDbl As Double, mDbl As Double) As Double
-    If mathIsNan_(aDbl) Or mathIsNan_(mDbl) Or mathIsInf_(aDbl) <> 0 Or mathIsInf_(mDbl) <> 0 Then Return mathNan_()
-    Dim m As Longint = Clngint(Int(mDbl))
+    If mathIsNan_(aDbl) Orelse mathIsInf_(aDbl) Then Return mathNan_()
+    If mathIsNan_(mDbl) Orelse mathIsInf_(mDbl) Then Return mathNan_()
+    
+    If aDbl <> Int(aDbl) Orelse mDbl <> Int(mDbl) Then Return mathNan_()
+    If Abs(aDbl) > 9.2e18 Orelse Abs(mDbl) > 9.2e18 Then Return mathNan_()
+    
+    Dim m As Longint = Clngint(mDbl)
     If m <= 1 Then Return mathNan_()
     
-    Dim a As Longint = Clngint(Int(aDbl)) Mod m
+    Dim a As Longint = Clngint(aDbl) Mod m
     If a < 0 Then a += m
     If a = 0 Then Return mathNan_()
     
     Dim As Longint t = 0, newT = 1
     Dim As Longint r = m, newR = a
+    
     While newR <> 0
         Dim q As Longint = r \ newR
+        
         Dim tmpT As Longint = t - q * newT
-        t = newT : newT = tmpT
+        t = newT
+        newT = tmpT
+        
         Dim tmpR As Longint = r - q * newR
-        r = newR : newR = tmpR
+        r = newR
+        newR = tmpR
     Wend
     
     If r > 1 Then Return mathNan_() ' No son coprimos (no existe inverso)
+    
+    t = t Mod m
     If t < 0 Then t += m
     Return Cdbl(t)
 End Function
 
 ' --- Enésimo número de Fibonacci iterativo: fib(n) ---
 Function mathFib_(nDbl As Double) As Double
-    If mathIsNan_(nDbl) Or mathIsInf_(nDbl) <> 0 Then Return mathNan_()
-    Dim n As Longint = Clngint(Int(nDbl))
-    If n < 0 Or n > 1476 Then Return mathNan_()
+    If mathIsNan_(nDbl) Orelse mathIsInf_(nDbl) Then Return mathNan_()
+    If nDbl < 0.0 Orelse nDbl > 1476.0 Orelse nDbl <> Int(nDbl) Then Return mathNan_()
+    
+    Dim n As Longint = Clngint(nDbl)
     If n = 0 Then Return 0.0
     If n = 1 Then Return 1.0
     
@@ -785,22 +859,26 @@ End Function
 
 ' --- Descomposición en factores primos: devuelve cantidad de factores y los guarda en outFactors() ---
 Function mathPrimeFactorsRaw_(nDbl As Double, outFactors() As Double) As Integer
-    If mathIsNan_(nDbl) Or mathIsInf_(nDbl) <> 0 Then Return -1
-    Dim n As Longint = Clngint(Int(nDbl))
-    If n < 2 Then Return -1
+    If mathIsNan_(nDbl) Orelse mathIsInf_(nDbl) Then Return -1
+    If nDbl <> Int(nDbl) Then Return -1
+    If nDbl < 2.0 Orelse nDbl > 9.2e18 Then Return -1
     
+    Dim n As Longint = Clngint(nDbl)
     Dim cnt As Integer = 0
+    
     While (n And 1) = 0
         Redim Preserve outFactors(0 To cnt)
-        outFactors(cnt) = 2.0 : cnt += 1
+        outFactors(cnt) = 2.0
+        cnt += 1
         n \= 2
     Wend
     
     Dim d As Longint = 3
-    While d * d <= n
+    While d <= n \ d
         While (n Mod d) = 0
             Redim Preserve outFactors(0 To cnt)
-            outFactors(cnt) = Cdbl(d) : cnt += 1
+            outFactors(cnt) = Cdbl(d)
+            cnt += 1
             n \= d
         Wend
         d += 2
@@ -808,7 +886,8 @@ Function mathPrimeFactorsRaw_(nDbl As Double, outFactors() As Double) As Integer
     
     If n > 1 Then
         Redim Preserve outFactors(0 To cnt)
-        outFactors(cnt) = Cdbl(n) : cnt += 1
+        outFactors(cnt) = Cdbl(n)
+        cnt += 1
     End If
     
     Return cnt
@@ -819,11 +898,14 @@ End Function
 
 ' Regla del trapecio con paso uniforme dx: trapz(ys(), dx)
 Function mathTrapzUniform_(ys As Double Ptr, cnt As Integer, dx As Double) As Double
-    If ys = 0 Or cnt < 2 Or mathIsNan_(dx) <> 0 Then Return mathNan_()
+    If ys = 0 Orelse cnt < 2 Then Return mathNan_()
+    If mathIsNan_(dx) Orelse mathIsInf_(dx) Then Return mathNan_()
+    
     Dim suma As Double = 0.5 * (ys[0] + ys[cnt - 1])
     For i As Integer = 1 To cnt - 2
         suma += ys[i]
     Next
+    
     Return suma * dx
 End Function
 
@@ -843,9 +925,13 @@ End Function
 ' Logaritmo natural de |Gamma(x)|: lgamma(x)
 Function mathLGamma_(x As Double) As Double
     If mathIsNan_(x) Then Return mathNan_()
-    ' Polos en 0 y enteros negativos
+    
+    If mathIsInf_(x) Then
+        If x > 0.0 Then Return mathInf_()
+        Return mathNan_()
+    End If
+    
     If x <= 0.0 Andalso x = Int(x) Then Return mathNan_()
-    If mathIsInf_(x) <> 0 Then Return Iif(x > 0.0, 1.0 / 0.0, mathNan_())
     
     Const PI_LANCZOS As Double = 3.14159265358979323846
     Const LOG_SQRT_2PI As Double = 0.91893853320467274178
@@ -876,8 +962,14 @@ End Function
 ' Función Gamma de Euler: gamma(x)
 Function mathGamma_(x As Double) As Double
     If mathIsNan_(x) Then Return mathNan_()
+    
+    If mathIsInf_(x) Then
+        If x > 0.0 Then Return mathInf_()
+        Return mathNan_()
+    End If
+    
     If x <= 0.0 Andalso x = Int(x) Then Return mathNan_()
-    If x > 171.624 Then Return 1.0 / 0.0 ' +Inf IEEE 754
+    If x > 171.624 Then Return mathInf_()  '1.0 / 0.0 ' +Inf IEEE 754
     
     ' Valores exactos rápidos para enteros positivos pequeños (1..20)
     If x = Int(x) Andalso x >= 1.0 Andalso x <= 21.0 Then
@@ -885,7 +977,7 @@ Function mathGamma_(x As Double) As Double
     End If
     
     Dim lg As Double = mathLGamma_(x)
-    If mathIsNan_(lg) Then Return mathNan_()
+    If mathIsInf_(lg) Then Return mathNan_()
     
     Dim res As Double = Exp(lg)
     ' Determinar signo para x < 0 (negativo cuando Int(x) es impar, ej. -0.5, -2.5)
@@ -893,6 +985,7 @@ Function mathGamma_(x As Double) As Double
         Dim k As Longint = Clngint(Int(x))
         If (Abs(k) And 1) = 1 Then res = -res
     End If
+    
     Return res
 End Function
 
@@ -902,7 +995,8 @@ End Function
 ' Función error de Gauss: erf(x) (Abramowitz & Stegun 7.1.26, error < 1.5e-7, refinable)
 Function mathErf_(x As Double) As Double
     If mathIsNan_(x) Then Return mathNan_()
-    If mathIsInf_(x) <> 0 Then Return Iif(x > 0.0, 1.0, -1.0)
+    
+    If mathIsInf_(x) Then Return Iif(x > 0.0, 1.0, -1.0)
     If x = 0.0 Then Return 0.0
     
     Dim sgnX As Double = Iif(x < 0.0, -1.0, 1.0)
@@ -926,12 +1020,29 @@ End Function
 ' Función error complementaria: erfc(x) = 1 - erf(x)
 Function mathErfc_(x As Double) As Double
     If mathIsNan_(x) Then Return mathNan_()
-    Return 1.0 - mathErf_(x)
+    
+    If mathIsInf_(x) Then
+        If x > 0.0 Then Return 0.0
+        Return 2.0
+    End If
+    
+    If x < 0.0 Then Return 2.0 - mathErfc_(-x)
+    
+    Const P_ERF As Double = 0.3275911
+    Const A1 As Double =  0.254829592
+    Const A2 As Double = -0.284496736
+    Const A3 As Double =  1.421413741
+    Const A4 As Double = -1.453152027
+    Const A5 As Double =  1.061405429
+    
+    Dim t As Double = 1.0 / (1.0 + P_ERF * x)
+    Dim poly As Double = (((((A5 * t + A4) * t + A3) * t + A2) * t + A1) * t)
+    Return poly * Exp(-x * x)
 End Function
 
 ' Densidad de probabilidad normal: normpdf(x, [mu=0], [sigma=1])
 Function mathNormPdf_(x As Double, mu As Double = 0.0, sigma As Double = 1.0) As Double
-    If mathIsNan_(x) Or mathIsNan_(mu) Or mathIsNan_(sigma) Then Return mathNan_()
+    If mathIsInf_(x) Or mathIsInf_(mu) Or mathIsInf_(sigma) Then Return mathNan_()
     If sigma <= 0.0 Then Return mathNan_()
     
     Const INV_SQRT_2PI As Double = 0.39894228040143267794
@@ -941,18 +1052,20 @@ End Function
 
 ' Distribución normal acumulada: normcdf(x, [mu=0], [sigma=1])
 Function mathNormCdf_(x As Double, mu As Double = 0.0, sigma As Double = 1.0) As Double
-    If mathIsNan_(x) Or mathIsNan_(mu) Or mathIsNan_(sigma) Then Return mathNan_()
+    If mathIsNan_(x) Orelse mathIsNan_(mu) Orelse mathIsNan_(sigma) Then Return mathNan_()
+    If mathIsInf_(x) Orelse mathIsInf_(mu) Orelse mathIsInf_(sigma) Then Return mathNan_()
     If sigma <= 0.0 Then Return mathNan_()
     
     Const INV_SQRT_2 As Double = 0.70710678118654752440
     Dim z As Double = (x - mu) / sigma
-    Return 0.5 * (1.0 + mathErf_(z * INV_SQRT_2))
+    Return 0.5 * mathErfc_(-z * INV_SQRT_2)
 End Function
 
 ' Inversa de la normal acumulada (Algoritmo racional de Peter Acklam, precisión ~1e-9)
 Function mathNormInv_(p As Double, mu As Double = 0.0, sigma As Double = 1.0) As Double
-    If mathIsNan_(p) Or mathIsNan_(mu) Or mathIsNan_(sigma) Then Return mathNan_()
-    If sigma <= 0.0 Or p <= 0.0 Or p >= 1.0 Then Return mathNan_()
+    If mathIsNan_(p) Orelse mathIsNan_(mu) Orelse mathIsNan_(sigma) Then Return mathNan_()
+    If mathIsInf_(p) Orelse mathIsInf_(mu) Orelse mathIsInf_(sigma) Then Return mathNan_()
+    If sigma <= 0.0 Orelse p <= 0.0 Orelse p >= 1.0 Then Return mathNan_()
     
     Const A1 As Double = -3.969683028665376e+01
     Const A2 As Double =  2.209460984245205e+02
@@ -983,6 +1096,7 @@ Function mathNormInv_(p As Double, mu As Double = 0.0, sigma As Double = 1.0) As
     Const P_HIGH As Double = 1.0 - P_LOW
     
     Dim As Double q, r, z
+    
     If p < P_LOW Then
         q = Sqr(-2.0 * Log(p))
         z = (((((C1 * q + C2) * q + C3) * q + C4) * q + C5) * q + C6) / _
@@ -1004,24 +1118,31 @@ End Function
 ' --- Probabilidad Discreta y Función Beta ---
 ' --- Función Log-Beta y Beta de Euler: lbeta(x, y), beta(x, y) ---
 Function mathLBeta_(x As Double, y As Double) As Double
-    If mathIsNan_(x) Or mathIsNan_(y) Or x <= 0.0 Or y <= 0.0 Then Return mathNan_()
-    If mathIsInf_(x) <> 0 Or mathIsInf_(y) <> 0 Then Return mathNan_()
+    If mathIsNan_(x) Orelse mathIsNan_(y) Then Return mathNan_()
+    If mathIsInf_(x) Orelse mathIsInf_(y) Then Return mathNan_()
+    If x <= 0.0 Orelse y <= 0.0 Then Return mathNan_()
+    
     Return mathLGamma_(x) + mathLGamma_(y) - mathLGamma_(x + y)
 End Function
 
 Function mathBeta_(x As Double, y As Double) As Double
     Dim lb As Double = mathLBeta_(x, y)
-    If mathIsNan_(lb) Then Return mathNan_()
     Return Exp(lb)
 End Function
 
 ' --- Distribución Binomial: binompdf(k, n, p), binomcdf(k, n, p) ---
 Function mathBinomPdf_(kDbl As Double, nDbl As Double, p As Double) As Double
-    If mathIsNan_(kDbl) Or mathIsNan_(nDbl) Or mathIsNan_(p) Then Return mathNan_()
-    If p < 0.0 Or p > 1.0 Then Return mathNan_()
-    Dim n As Longint = Clngint(Int(nDbl))
-    Dim k As Longint = Clngint(Int(kDbl))
-    If n < 0 Or k < 0 Or k > n Then Return mathNan_()
+    If mathIsNan_(kDbl) Orelse mathIsInf_(kDbl) Then Return mathNan_()
+    If mathIsNan_(nDbl) Orelse mathIsInf_(nDbl) Then Return mathNan_()
+    If mathIsNan_(p) Orelse mathIsInf_(p) Then Return mathNan_()
+    
+    If kDbl <> Int(kDbl) Orelse nDbl <> Int(nDbl) Then Return mathNan_()
+    If kDbl < 0.0 Orelse nDbl < 0.0 Orelse kDbl > nDbl Then Return mathNan_()
+    If nDbl > 9.2e18 Then Return mathNan_()
+    If p < 0.0 Orelse p > 1.0 Then Return mathNan_()
+    
+    Dim n As Longint = Clngint(nDbl)
+    Dim k As Longint = Clngint(kDbl)
     
     If p = 0.0 Then Return Iif(k = 0, 1.0, 0.0)
     If p = 1.0 Then Return Iif(k = n, 1.0, 0.0)
@@ -1035,11 +1156,17 @@ Function mathBinomPdf_(kDbl As Double, nDbl As Double, p As Double) As Double
 End Function
 
 Function mathBinomCdf_(kDbl As Double, nDbl As Double, p As Double) As Double
-    If mathIsNan_(kDbl) Or mathIsNan_(nDbl) Or mathIsNan_(p) Then Return mathNan_()
-    If p < 0.0 Or p > 1.0 Then Return mathNan_()
-    Dim n As Longint = Clngint(Int(nDbl))
-    Dim k As Longint = Clngint(Int(kDbl))
-    If n < 0 Then Return mathNan_()
+    If mathIsNan_(kDbl) Orelse mathIsInf_(kDbl) Then Return mathNan_()
+    If mathIsNan_(nDbl) Orelse mathIsInf_(nDbl) Then Return mathNan_()
+    If mathIsNan_(p) Orelse mathIsInf_(p) Then Return mathNan_()
+    
+    If kDbl <> Int(kDbl) Orelse nDbl <> Int(nDbl) Then Return mathNan_()
+    If nDbl < 0.0 Orelse nDbl > 9.2e18 Then Return mathNan_()
+    If p < 0.0 Orelse p > 1.0 Then Return mathNan_()
+    
+    Dim n As Longint = Clngint(nDbl)
+    Dim k As Longint = Clngint(kDbl)
+    
     If k < 0 Then Return 0.0
     If k >= n Then Return 1.0
     
@@ -1053,9 +1180,14 @@ End Function
 
 ' --- Distribución de Poisson: poisspdf(k, lambda), poisscdf(k, lambda) ---
 Function mathPoissPdf_(kDbl As Double, lam As Double) As Double
-    If mathIsNan_(kDbl) Or mathIsNan_(lam) Or lam < 0.0 Or mathIsInf_(lam) <> 0 Then Return mathNan_()
-    Dim k As Longint = Clngint(Int(kDbl))
-    If k < 0 Then Return mathNan_()
+    If mathIsNan_(kDbl) Orelse mathIsInf_(kDbl) Then Return mathNan_()
+    If mathIsNan_(lam) Orelse mathIsInf_(lam) Then Return mathNan_()
+    
+    If kDbl <> Int(kDbl) Then Return mathNan_()
+    If kDbl < 0.0 Orelse kDbl > 9.2e18 Then Return mathNan_()
+    If lam < 0.0 Then Return mathNan_()
+    
+    Dim k As Longint = Clngint(kDbl)
     
     If lam = 0.0 Then Return Iif(k = 0, 1.0, 0.0)
     If k = 0 Then Return Exp(-lam)
@@ -1066,11 +1198,16 @@ Function mathPoissPdf_(kDbl As Double, lam As Double) As Double
 End Function
 
 Function mathPoissCdf_(kDbl As Double, lam As Double) As Double
-    If mathIsNan_(kDbl) Or mathIsNan_(lam) Or lam < 0.0 Or mathIsInf_(lam) <> 0 Then Return mathNan_()
-    Dim k As Longint = Clngint(Int(kDbl))
-    If k < 0 Then Return 0.0
+    If mathIsNan_(kDbl) Orelse mathIsInf_(kDbl) Then Return mathNan_()
+    If mathIsNan_(lam) Orelse mathIsInf_(lam) Then Return mathNan_()
     
+    If kDbl <> Int(kDbl) Then Return mathNan_()
+    If kDbl < 0.0 Orelse kDbl > 9.2e18 Then Return mathNan_()
+    If lam < 0.0 Then Return mathNan_()
+    
+    Dim k As Longint = Clngint(kDbl)
     Dim acc As Double = 0.0
+    
     For i As Longint = 0 To k
         acc += mathPoissPdf_(Cdbl(i), lam)
     Next
@@ -1081,14 +1218,18 @@ End Function
 ' --- Álgebra Vectorial y Proyecciones ---
 ' --- Interpolación lineal: lerp(a, b, t) ---
 Function mathLerp_(a As Double, b As Double, t As Double) As Double
-    If mathIsNan_(a) Or mathIsNan_(b) Or mathIsNan_(t) Then Return mathNan_()
+    If mathIsNan_(a) Orelse mathIsNan_(b) Orelse mathIsNan_(t) Then Return mathNan_()
+    If mathIsInf_(a) Orelse mathIsInf_(b) Orelse mathIsInf_(t) Then Return mathNan_()
+    
     Return a + t * (b - a)
 End Function
 
 ' --- Acotación de rango: clamp(x, minVal, maxVal) ---
 Function mathClamp_(x As Double, minVal As Double, maxVal As Double) As Double
-    If mathIsNan_(x) Or mathIsNan_(minVal) Or mathIsNan_(maxVal) Then Return mathNan_()
+    If mathIsNan_(x) Orelse mathIsNan_(minVal) Orelse mathIsNan_(maxVal) Then Return mathNan_()
+    If mathIsInf_(x) Orelse mathIsInf_(minVal) Orelse mathIsInf_(maxVal) Then Return mathNan_()
     If minVal > maxVal Then Return mathNan_()
+    
     If x < minVal Then Return minVal
     If x > maxVal Then Return maxVal
     Return x

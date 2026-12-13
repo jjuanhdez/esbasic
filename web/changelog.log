@@ -1,4 +1,15 @@
-Version 0.9.4 (2026-12-09)
+Version 0.9.4 (2026-12-13)
+[Aplicación Web Progresiva (PWA) y Modo Offline]
+  - Añadido soporte completo como Progressive Web App (manifest.json + Service
+    Worker sw.js) para instalar el IDE WebAssembly de es>BASIC como aplicación
+    independiente en ChromeOS, Windows, macOS, Linux, Android e iOS.
+  - Implementado almacenamiento en caché local (esbasic.js, esbasic.wasm,
+    ide.html, referencia.html y respaldo offline.html) que permite ejecutar y
+    depurar programas BASIC 100 % sin conexión a internet.
+  - Añadida integración de escritorio web con iconos adaptativos (any/maskable),
+    accesos directos (shortcuts), instancia única (launch_handler) y apertura
+    directa de ficheros locales .ebs y .bas mediante file_handlers.
+
 [Formateo numérico y cadenas]
   - PRINT USING / strFormat_: corregido el espaciado de los campos con "#"
     (por ejemplo "####"), que producía separaciones incorrectas.
@@ -19,7 +30,7 @@ Version 0.9.4 (2026-12-09)
     y no dentro de If src->isStr Then.
 
 Version 0.9.3 (2026-12-08)
-
+  - Internal maintenance build. Not publicly released.
 
 Version 0.9.2 (2026-12-07)
 [Nuevas funcionalidades]

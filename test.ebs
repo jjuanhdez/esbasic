@@ -1,0 +1,25 @@
+
+'randomize timer
+
+dim lookup(0 to 511)
+
+function qsm(a, b)
+    return lookup(abs(a + b)) - lookup(abs(a - b))
+end function
+
+for n = 0 to 511
+    'lookup(n) = (n * n) \ 4
+    lookup(n) = (n * n) Shr 2
+next
+
+for i = 1 to 10
+    a = int(rnd * 256)
+    b = int(rnd * 256)
+    
+    'print a; " * "; b; " = "; qsm(a, b); ", "; (a * b)
+    'print using "### * ### = #####, #####"; a; b; qsm(a, b);  (a * b)
+	' En es>BASIC: USING solo formatea un campo numérico por llamada
+	print using "###"; a; : print " * "; : print using "###"; b; : print " = ";
+    print using "#####"; qsm(a, b); : print ", "; : print using "#####"; a * b
+	'print format$(a, "###"); " * "; format$(b, "###"); " = "; format$(qsm(a, b), "#####"); ", "; format$(a * b, "#####")
+next

@@ -26,28 +26,51 @@ definidas por el usuario.
 #include once "e_ration.bi"
 
 Private Function strIsNumeric_(s As String) As Boolean
+    ' Acepta "123", "-1.5", ".5", "1e3" o "2.5E-4"
     Dim t As String = Trim(s)
-    If Len(t) = 0 Then Return False
+    Dim ln As Integer = Len(t)
+    If ln = 0 Then Return False
     
-    ' Permite signo inicial
-    If Left(t, 1) = "+" Or Left(t, 1) = "-" Then t = Mid(t, 2)
-    If Len(t) = 0 Then Return False
+    Dim p As Integer = 1
+    If Mid(t, 1, 1) = "+" Orelse Mid(t, 1, 1) = "-" Then p = 2
+    If p > ln Then Return False
     
-    Dim tieneDigito As Boolean = False
-    Dim tienePunto As Boolean = False
+    Dim mantDigits As Integer = 0
+    Dim expDigits As Integer = 0
+    Dim hasDot As Boolean = False
+    Dim hasExp As Boolean = False
     
-    For k As Integer = 1 To Len(t)
-        Dim c As String = Mid(t, k, 1)
+    While p <= ln
+        Dim c As String = Mid(t, p, 1)
+        
         If c >= "0" Andalso c <= "9" Then
-            tieneDigito = True
-        Elseif c = "." Andalso tienePunto = False Then
-            tienePunto = True
+            If hasExp Then
+                expDigits += 1
+            Else
+                mantDigits += 1
+            End If
+            p += 1
+        Elseif c = "." Then
+            If hasDot And hasExp Then Return False
+            hasDot = True
+            p += 1
+        Elseif c = "e" Orelse c = "E" Then
+            If hasExp Then Return False
+            If mantDigits = 0 Then Return False
+            hasExp = True
+            p += 1
+            If p <= ln Then
+                If Mid(t, p, 1) = "+" Orelse Mid(t, p, 1) = "-" Then p += 1
+            End If
         Else
             Return False
         End If
-    Next
+    Wend
     
-    Return tieneDigito
+    If mantDigits = 0 Then Return False
+    If hasExp Andalso expDigits = 0 Then Return False
+    
+    Return True
 End Function
 
 ' --- Declaraciones anticipadas ---
@@ -67,8 +90,13 @@ Function evalCondition(expr As Any Ptr) As Boolean
         Return False
     End If
     
-    If cond->isNum Then Return (cond->numVal <> 0)
-    Return (Len(cond->strVal) > 0)
+    If cond->isNum Then
+        Return (cond->numVal <> 0)
+    Else
+        Return (Len(cond->strVal) > 0)
+    End If
+    
+    Return False
 End Function
 
 Declare Sub freeExpr_(expr As Any Ptr)
@@ -78,17 +106,14 @@ Function evalFuncRef_(fnRefStr As String, argPtrs As ValueT Ptr Ptr, argCnt As I
     ' Si ya hay un error activo, devolver un resultado neutro sin evaluar.
     If g_evalError Then
         Dim errResult As ValueT Ptr = Callocate(Sizeof(ValueT))
-        errResult->isNum = True
-        errResult->numVal = 0
-        Return errResult
+        If errResult <> 0 Then errResult->isNum = True : errResult->numVal = 0
     End If
     
     Dim fnName As String = Lcase(Trim(fnRefStr))
     If Len(fnName) = 0 Then
         evalError_("Empty function reference in FN call")
         Dim errResult As ValueT Ptr = Callocate(Sizeof(ValueT))
-        errResult->isNum = True
-        errResult->numVal = 0
+        If errResult <> 0 Then errResult->isNum = True : errResult->numVal = 0
         Return errResult
     End If
     If Left(fnName, 5) = "__fn:" Then fnName = Mid(fnName, 6)
@@ -99,12 +124,24 @@ Function evalFuncRef_(fnRefStr As String, argPtrs As ValueT Ptr Ptr, argCnt As I
     
     ' 2. Si es una función integrada estándar (sin, cos, abs, sqr, cabs, etc.), delegar en evaluate()
     Dim fakeCall As FuncExpr Ptr = Callocate(Sizeof(FuncExpr))
+    If fakeCall = 0 Then
+        evalError_("Out of memory in function reference call")
+        Dim errRes As ValueT Ptr = Callocate(Sizeof(ValueT))
+        If errRes <> 0 Then errRes->isNum = True : errRes->numVal = 0
+        Return errRes
+    End If
     fakeCall->bbase.typ = 4
     fakeCall->nombre = fnName
     ''fakeCall->argCnt = Iif(argCnt > 16, 16, argCnt) 'eliminamos el límite de 16 argumentos
     fakeCall->argCnt = argCnt
     If argCnt > 0 Then
         fakeCall->args = Callocate(argCnt * Sizeof(Any Ptr))
+        If fakeCall->args = 0 Then
+            fakeCall->nombre = ""
+            Deallocate(fakeCall)
+            evalError_("Out of memory allocating function arguments")
+            Return 0
+        End If
         fakeCall->argCap = argCnt
     End If
     
@@ -112,28 +149,67 @@ Function evalFuncRef_(fnRefStr As String, argPtrs As ValueT Ptr Ptr, argCnt As I
         Dim v As ValueT Ptr = argPtrs[k]
         If v = 0 Then
             Dim ne As NumberExpr Ptr = Callocate(Sizeof(NumberExpr))
+            If ne = 0 Then evalError_("Out of memory in function reference argument"): Exit For
             ne->bbase.typ = 0: ne->valor = 0
             fakeCall->args[k] = ne
         Elseif v->isRational Then
             Dim re As RationalExpr Ptr = Callocate(Sizeof(RationalExpr))
+            If re = 0 Then evalError_("Out of memory in function reference argument"): Exit For
             re->bbase.typ = 7: re->num = v->ratNum: re->den = v->ratDen
             fakeCall->args[k] = re
         Elseif v->isComplex Then
             Dim ce As ComplexExpr Ptr = Callocate(Sizeof(ComplexExpr))
+            If ce = 0 Then evalError_("Out of memory in function reference argument"): Exit For
             ce->bbase.typ = 6: ce->re = v->numVal: ce->im = v->imagVal
             fakeCall->args[k] = ce
         Elseif v->isNum Then
             Dim ne As NumberExpr Ptr = Callocate(Sizeof(NumberExpr))
+            If ne = 0 Then evalError_("Out of memory in function reference argument"): Exit For
             ne->bbase.typ = 0: ne->valor = v->numVal
             fakeCall->args[k] = ne
         Else
             Dim se As StringExpr Ptr = Callocate(Sizeof(StringExpr))
+            If se = 0 Then evalError_("Out of memory in function reference argument"): Exit For
             se->bbase.typ = 1: se->valor = v->strVal
             fakeCall->args[k] = se
         End If
     Next
+    
+    If g_evalError Then
+        For k As Integer = 0 To fakeCall->argCnt - 1
+            If fakeCall->args[k] <> 0 Then
+                If Cast(ExprTyp Ptr, fakeCall->args[k])->typ = 1 Then
+                    Cast(StringExpr Ptr, fakeCall->args[k])->valor = ""
+                End If
+                Deallocate(fakeCall->args[k])
+            End If
+        Next
+        If fakeCall->args <> 0 Then Deallocate(fakeCall->args)
+        fakeCall->nombre = ""
+        Deallocate(fakeCall)
+        Return 0
+    End If
+    
     Dim evalRes As ValueT Ptr = evaluate(fakeCall)
+    
     Dim heapRes As ValueT Ptr = Callocate(Sizeof(ValueT))
+    If heapRes = 0 Then
+        For k As Integer = 0 To fakeCall->argCnt - 1
+            If fakeCall->args[k] <> 0 Then
+                If Cast(ExprTyp Ptr, fakeCall->args[k])->typ = 1 Then
+                    Cast(StringExpr Ptr, fakeCall->args[k])->valor = ""
+                End If
+                Deallocate(fakeCall->args[k])
+            End If
+        Next
+        If fakeCall->args <> 0 Then Deallocate(fakeCall->args)
+        fakeCall->nombre = ""
+        Deallocate(fakeCall)
+        ' Liberar fakeCall y sus argumentos antes de salir
+        evalError_("Out of memory copying function result")
+        Return 0
+    End If
+    
     If evalRes <> 0 Then
         heapRes->isNum      = evalRes->isNum
         heapRes->isBool     = evalRes->isBool
@@ -144,7 +220,11 @@ Function evalFuncRef_(fnRefStr As String, argPtrs As ValueT Ptr Ptr, argCnt As I
         heapRes->ratNum     = evalRes->ratNum
         heapRes->ratDen     = evalRes->ratDen
         heapRes->strVal     = evalRes->strVal
+    Else
+        heapRes->isNum = True
+        heapRes->numVal = 0
     End If
+    
     For k As Integer = 0 To fakeCall->argCnt - 1
         If fakeCall->args[k] <> 0 Then
             If Cast(ExprTyp Ptr, fakeCall->args[k])->typ = 1 Then
@@ -159,6 +239,7 @@ Function evalFuncRef_(fnRefStr As String, argPtrs As ValueT Ptr Ptr, argCnt As I
         fakeCall->args = 0
     End If
     Deallocate(fakeCall)
+    
     Return heapRes
 End Function
 
@@ -166,10 +247,17 @@ End Function
 ' Se utiliza en TRAPZ, DERIV, ROOT y SIMPSON.
 ' Devuelve NaN si f(x) no produce un número o si ocurre un error.
 Private Function evalMathCallback1D(fnRef As String, x As Double) As Double
-    ' Crear el argumento x como ValueT numérico
     Dim argVal As ValueT
-    argVal.isNum = True
-    argVal.numVal = x
+    
+    argVal.isNum      = True
+    argVal.isBool     = False
+    argVal.isComplex  = False
+    argVal.isRational = False
+    argVal.numVal     = x
+    argVal.imagVal    = 0.0
+    argVal.ratNum     = 1
+    argVal.ratDen     = 1
+    argVal.strVal     = ""
     
     Dim argPtr As ValueT Ptr = @argVal
     ' Invocar la función, lambda o referencia FN indicada
@@ -177,7 +265,7 @@ Private Function evalMathCallback1D(fnRef As String, x As Double) As Double
     
     ' Si la función callback produjo un error, no continuar la integración
     If evalHasError_() Then
-        If resPtr <> 0 Then resPtr->strVal = "": Deallocate(resPtr)
+        If resPtr <> 0 Then resPtr->strVal = "" : Deallocate(resPtr)
         Return mathNan_()
     End If
     
@@ -213,11 +301,11 @@ Private Function dictArgName_(v As ValueT Ptr, expr As Any Ptr) As String
 End Function
 
 ' evaluate: Evaluador principal del AST de expresiones.
-' Utiliza un pool circular de 512 slots ValueT para evitar fragmentación de
-' memoria en subexpresiones anidadas y recursividad profunda.
+' Utiliza un pool circular de 4093 slots ValueT para evitar fragmentación
+' de memoria en subexpresiones anidadas y recursividad profunda.
 Function evaluate(expr As Any Ptr) As ValueT Ptr
-    Static pool(0 To 4095) As ValueT ' 511
-    Static idx As Integer: idx = (idx + 1) And 4095 ' 511
+    Static pool(0 To 4095) As ValueT
+    Static idx As Integer: idx = (idx + 1) And 4095
     
     Dim result As ValueT Ptr = @pool(idx)   
     ' Reinicio completo del slot reutilizado
@@ -278,6 +366,11 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         
     Case 7 ' Rational
         Dim re As RationalExpr Ptr = Cast(RationalExpr Ptr, expr)
+        If re->den = 0 Then
+            evalError_("Division by zero in rational literal")
+            Return result
+        End If
+        
         result->isNum = True
         result->isRational = True
         result->ratNum = re->num
@@ -410,8 +503,8 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         Case "brightwhite"  : result->isNum = True : result->numVal = 15 : Return result
         
         Case "null"
-            result->isNum = True
-            result->numVal = 0
+            result->isNum = False  ' True
+            'result->numVal = 0
             result->strVal = ""
             Return result
             
@@ -531,6 +624,11 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         ' Operador unario bit a bit BNOT (complemento a 1 en 64 bits)
         If opStr = "bnot" Then
             Dim rightVal As ValueT Ptr = evaluate(op->dcha)
+            If Not rightVal->isNum Then
+                evalError_("Type mismatch: BNOT requires a numeric operand")
+                Return result
+            End If
+            
             result->isNum = True
             result->numVal = Cdbl(Not Clngint(Fix(rightVal->numVal)))
             Return result
@@ -540,15 +638,21 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         Dim rightVal As ValueT Ptr = evaluate(op->dcha)
         
         ' Operadores binarios a nivel de bits (64-bit Longint)
-        If opStr = "shl" Or opStr = "shr" Or opStr = "band" Or opStr = "bor" Or opStr = "bxor" Then
+        If opStr = "shl" Orelse opStr = "shr" Orelse opStr = "band" Orelse opStr = "bor" Orelse opStr = "bxor" Then
+            If (Not leftVal->isNum) Orelse (Not rightVal->isNum) Then
+                evalError_("Type mismatch: bitwise operators require numeric operands")
+                Return result
+            End If
             Dim aInt As Longint = Clngint(Fix(leftVal->numVal))
             Dim bInt As Longint = Clngint(Fix(rightVal->numVal))
+            
             result->isNum = True
+            
             Select Case opStr
             Case "shl"
-                If bInt < 0 Or bInt >= 64 Then result->numVal = 0 Else result->numVal = Cdbl(aInt Shl bInt)
+                If bInt < 0 Orelse bInt >= 64 Then result->numVal = 0 Else result->numVal = Cdbl(aInt Shl bInt)
             Case "shr"
-                If bInt < 0 Or bInt >= 64 Then result->numVal = 0 Else result->numVal = Cdbl(Culngint(aInt) Shr bInt)
+                If bInt < 0 Orelse bInt >= 64 Then result->numVal = 0 Else result->numVal = Cdbl(Culngint(aInt) Shr bInt)
             Case "band"
                 result->numVal = Cdbl(aInt And bInt)
             Case "bor"
@@ -606,6 +710,7 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             Case "="
                 result->isNum = True: result->isBool = True
                 result->numVal = Iif(p1 = p2 Andalso q1 = q2, -1.0, 0.0)
+                'result->numVal = Iif(Cdbl(p1) * Cdbl(q2) = Cdbl(p2) * Cdbl(q1), -1.0, 0.0)
                 Return result
             Case "<>"
                 result->isNum = True: result->isBool = True
@@ -669,7 +774,24 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         End If
         ' ---> FIN DEL BLOQUE COMPLEJO <---
         
+        If leftVal->isComplex Orelse rightVal->isComplex Then
+            evalError_("Type mismatch: operator '" & opStr & "' not supported for complex numbers")
+            Return result
+        End If
+        
         ' C) Operadores estándar sobre números reales y cadenas
+        Dim needsNumeric As Boolean = _
+        (opStr = "-" Orelse opStr = "*" Orelse opStr = "^" Orelse _
+        opStr = "\" Orelse opStr = "mod" Orelse _
+        opStr = "<" Orelse opStr = ">" Orelse opStr = "<=" Orelse opStr = ">=")
+        
+        If needsNumeric Then
+            If (Not leftVal->isNum) Orelse (Not rightVal->isNum) Then
+                evalError_("Type mismatch: numeric operands required for '" & opStr & "'")
+                Return result
+            End If
+        End If
+        
         Select Case opStr
         
         Case "&"
@@ -697,26 +819,18 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             result->isNum = True: result->isBool = False
             result->numVal = leftVal->numVal * rightVal->numVal
         Case "/"
-            'result->numVal = Iif(rightVal->numVal = 0, 0, leftVal->numVal / rightVal->numVal)
-            'If rightVal->numVal = 0 Then
-            '    evalError_("Division by zero in /")
-            '    result->numVal = 0
-            'Else
-            '    result->isNum = True
-            '    result->numVal = leftVal->numVal / rightVal->numVal
-            'End If
             result->isNum = True: result->isBool = False
             result->isComplex = False: result->isRational = False
             If rightVal->numVal = 0 Then
                 If leftVal->numVal = 0 Then
                     ' 0 / 0 -> NaN
-                    result->numVal = Sqr(-1)
+                    result->numVal = mathNan_()
                 Elseif leftVal->numVal > 0 Then
                     ' n / 0 -> +Inf
-                    result->numVal = 1e308 * 10
+                    result->numVal = mathInf_()
                 Else
                     ' n / 0 -> -Inf
-                    result->numVal = -(1e308 * 10)
+                    result->numVal = -mathInf_()
                 End If
             Else
                 result->numVal = leftVal->numVal / rightVal->numVal
@@ -725,22 +839,23 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             result->isNum = True
             result->numVal = leftVal->numVal ^ rightVal->numVal            
         Case "\"
-            Dim den As Long = Clng(rightVal->numVal)
+            Dim den As Longint = Clngint(Fix(rightVal->numVal))
             If den = 0 Then
                 evalError_("Division by zero in integer division (\)")
                 result->numVal = 0
             Else
                 result->isNum = True
-                result->numVal = Clng(leftVal->numVal) \ den
+                result->numVal = Cdbl(Clngint(Fix(leftVal->numVal)) \ den)
             End If
+            
         Case "mod"
-            Dim den As Long = Clng(rightVal->numVal)
+            Dim den As Longint = Clngint(Fix(rightVal->numVal))
             If den = 0 Then
                 evalError_("Division by zero in MOD")
                 result->numVal = 0
             Else
                 result->isNum = True
-                result->numVal = Clng(leftVal->numVal) Mod den
+                result->numVal = Cdbl(Clngint(Fix(leftVal->numVal)) Mod den)
             End If
         Case "<"
             result->isNum = True: result->isBool = True
@@ -793,8 +908,8 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             result->isNum = True: result->isBool = True
             result->numVal = Iif(bLeft Orelse bRight, -1.0, 0.0)
         Case "xor"
-            Dim bLeft  As Boolean = Iif(leftVal->isNum, leftVal->numVal <> 0, Len(leftVal->strVal) > 0)
-            Dim bRight As Boolean = Iif(rightVal->isNum, rightVal->numVal <> 0, Len(rightVal->strVal) > 0)
+            Dim bLeft  As Boolean = Iif(leftVal->isNum, leftVal->numVal <> 0, Len(Trim(leftVal->strVal)) > 0)
+            Dim bRight As Boolean = Iif(rightVal->isNum, rightVal->numVal <> 0, Len(Trim(rightVal->strVal)) > 0)
             result->isNum = True: result->isBool = True
             result->numVal = Iif(bLeft Xor bRight, -1.0, 0.0)
         End Select
@@ -836,20 +951,56 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             
             ' --- A) Procesamiento de cadenas ---
         Case "len"
-            result->isNum = True
-            If a0 <> 0 Then result->numVal = Len(a0->strVal)
+            result->isNum = True : result->isBool = False
+            If a0 = 0 Then
+                evalError_("LEN requires one argument")
+            Elseif a0->isNum Then
+                evalError_("Type mismatch: LEN requires a string")
+            Else
+                result->numVal = Len(a0->strVal)
+            End If
         Case "left$"
             result->isNum = False
-            If a0 <> 0 Andalso a1 <> 0 Then result->strVal = strLeft_(a0->strVal, Int(a1->numVal))
+            If a0 = 0 Orelse a1 = 0 Then
+                evalError_("LEFT$ requires two arguments")
+                Return result
+            End If
+            If a0->isNum Orelse (Not a1->isNum) Then
+                evalError_("Type mismatch: LEFT$(string$, count)")
+                Return result
+            End If
+            result->strVal = strLeft_(a0->strVal, Int(a1->numVal))
         Case "right$"
             result->isNum = False
-            If a0 <> 0 Andalso a1 <> 0 Then result->strVal = strRight_(a0->strVal, Int(a1->numVal))
+            If a0 = 0 Orelse a1 = 0 Then
+                evalError_("RIGHT$ requires two arguments")
+                Return result
+            End If
+            If a0->isNum Orelse (Not a1->isNum) Then
+                evalError_("Type mismatch: RIGHT$(string$, count)")
+                Return result
+            End If
+            result->strVal = strRight_(a0->strVal, Int(a1->numVal))
         Case "mid$"
             result->isNum = False
-            If a0 <> 0 Andalso a1 <> 0 Then
-                Dim lengthVal As Integer = Iif(a2 <> 0, Int(a2->numVal), -1)
-                result->strVal = strMid_(a0->strVal, Int(a1->numVal), lengthVal)
+            If a0 = 0 Orelse a1 = 0 Then
+                evalError_("MID$ requires at least two arguments")
+                Return result
             End If
+            If a0->isNum Orelse (Not a1->isNum) Then
+                evalError_("Type mismatch: MID$(string$, start [, length])")
+                Return result
+            End If
+            Dim lengthVal As Integer = -1
+            If a2 <> 0 Then
+                If Not a2->isNum Then
+                    evalError_("MID$ length must be numeric")
+                    Return result
+                End If
+                lengthVal = Int(a2->numVal)
+            End If
+            result->strVal = strMid_(a0->strVal, Int(a1->numVal), lengthVal)
+            
             ' Procesamiento avanzado de cadenas: WORD$, REPLACE$, SLICE$
         Case "slice$"  ' slice$(texto$, inicio [, fin]) -> base 1, admite índices negativos desde el final
             result->isNum = False
@@ -872,17 +1023,33 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             End If
         Case "word$", "token$"  ' word$(texto$, n [, separador$]) -> base 1; separador por defecto " "
             result->isNum = False
-            If a0 <> 0 Andalso a1 <> 0 Then
-                Dim sep As String = Iif(a2 <> 0 Andalso Len(a2->strVal) > 0, a2->strVal, " ")
-                result->strVal = strWord_(a0->strVal, Int(a1->numVal), sep)
+            If a0 = 0 Orelse a1 = 0 Then evalError_("WORD$ requires a string and an index"): Return result
+            If a0->isNum Orelse (Not a1->isNum) Then evalError_("Type mismatch: WORD$(string$, index [, separator$])"): Return result
+            Dim sep As String = " "
+            If a2 <> 0 Then
+                If a2->isNum Then evalError_("WORD$ separator must be a string"): Return result
+                If Len(a2->strVal) > 0 Then sep = a2->strVal
             End If
+            result->strVal = strWord_(a0->strVal, Int(a1->numVal), sep)
         Case "join$"  ' Une elementos de un array en una cadena: JOIN$(array [, sep$])
             result->isNum = False
-            If fe->argCnt >= 1 Andalso a0 <> 0 Then
-                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
-                Dim sep As String = Iif(a1 <> 0, a1->strVal, "")
-                result->strVal = strJoin_(arrN, sep)
+            If fe->argCnt < 1 Orelse a0 = 0 Then evalError_("JOIN$ requires an array and an optional separator"): Return result
+            Dim arrName As String
+            If Cast(ExprTyp Ptr, fe->args[0])->typ = 2 Then
+                arrName = Trim(Cast(VarExpr Ptr, fe->args[0])->nombre)
+            Else
+                If a0->isNum Then evalError_("JOIN$ requires an array name or a string"): 
+                arrName = Trim(a0->strVal)
             End If
+            If Len(arrName) = 0 Then evalError_("JOIN$ received an empty array name"): Return result
+            If arrayFind_(g_arrays, arrName) = 0 Then evalError_("JOIN$: array not found: " & arrName): Return result
+            Dim sep As String = ""
+            If a1 <> 0 Then
+                If a1->isNum Then evalError_("JOIN$ separator must be a string"): Return result
+                sep = a1->strVal
+            End If
+            result->strVal = strJoin_(arrName, sep)
+            
         Case "format$"
             ' Formateo de valores como cadena: FORMAT$(valor, plantilla$)
             ' Usa los mismos especificadores que PRINT USING, pero devuelve un String
@@ -908,19 +1075,50 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             End If
         Case "ucase$"
             result->isNum = False
-            If a0 <> 0 Then result->strVal = Ucase(a0->strVal)
+            If a0 = 0 Then
+                evalError_("UCASE$ requires one argument")
+            Elseif a0->isNum Then
+                evalError_("Type mismatch: UCASE$ requires a string")
+            Else
+                result->strVal = Ucase(a0->strVal)
+            End If
         Case "lcase$"
             result->isNum = False
-            If a0 <> 0 Then result->strVal = Lcase(a0->strVal)
+            If a0 = 0 Then
+                evalError_("LCASE$ requires one argument")
+            Elseif a0->isNum Then
+                evalError_("Type mismatch: LCASE$ requires a string")
+            Else
+                result->strVal = Lcase(a0->strVal)
+            End If
         Case "trim$"
             result->isNum = False
-            If a0 <> 0 Then result->strVal = Trim(a0->strVal)
+            If a0 = 0 Then
+                evalError_("TRIM$ requires one argument")
+            Elseif a0->isNum Then
+                evalError_("Type mismatch: TRIM$ requires a string")
+            Else
+                result->strVal = Trim(a0->strVal)
+            End If
         Case "ltrim$"
             result->isNum = False
-            If a0 <> 0 Then result->strVal = Ltrim(a0->strVal)
+            If a0 = 0 Then
+                evalError_("LTRIM$ requires one argument")
+            Elseif a0->isNum Then
+                evalError_("Type mismatch: LTRIM$ requires a string")
+            Else
+                result->strVal = Ltrim(a0->strVal)
+            End If
         Case "rtrim$"
             result->isNum = False
-            If a0 <> 0 Then result->strVal = Rtrim(a0->strVal)
+            If a0 = 0 Then
+                evalError_("RTRIM$ requires one argument")
+            Elseif a0->isNum Then
+                evalError_("Type mismatch: RTRIM$ requires a string")
+            Else
+                result->strVal = Rtrim(a0->strVal)
+            End If
+            
         Case "chr$"
             result->isNum = False
             If a0 <> 0 Then
@@ -948,7 +1146,13 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         Case "str$"
             result->isNum = False
             ' En BASIC clásico, Str$ deja un espacio delante si el número es >= 0
-            If a0 <> 0 Then result->strVal = Str(a0->numVal)                  
+            If a0 = 0 Then
+                evalError_("STR$ requires one argument")
+            Elseif Not a0->isNum Then
+                result->strVal = a0->strVal
+            Else
+                result->strVal = Str(a0->numVal)
+            End If                
         Case "string$"  ' STRING(n, patron)
             result->isNum = False
             If a0 <> 0 Andalso a1 <> 0 Then
@@ -974,49 +1178,123 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             ' --- B) Conversión de bases numéricas ---
         Case "bin$", "bin"
             result->isNum = False
-            If a0 <> 0 Then
-                Dim n As Longint = Clngint(a0->numVal)
-                If a1 <> 0 Andalso Int(a1->numVal) > 0 Then
-                    result->strVal = Bin(n, Int(a1->numVal))
-                Else
-                    result->strVal = Bin(n)
-                End If
+            If a0 = 0 Orelse (Not a0->isNum) Then evalError_("BIN$ requires a numeric argument"): Return result
+            If mathIsNan_(a0->numVal) Orelse mathIsInf_(a0->numVal) Then evalError_("BIN$ cannot convert NaN or Inf"): Return result
+            If Abs(a0->numVal) > 9.2e18 Then evalError_("BIN$ argument out of range"): Return result
+            Dim n As Longint = Clngint(Fix(a0->numVal))
+            If a1 <> 0 Then
+                If Not a1->isNum Then evalError_("BIN$ width must be numeric"): Return result
+                Dim digits As Integer = Int(a1->numVal)
+                If digits > 64 Then evalError_("BIN$ width must be between 1 and 64"): Return result
+                result->strVal = Iif(digits > 0, Bin(n, digits), Bin(n))
+            Else
+                result->strVal = Bin(n)
             End If
         Case "hex$", "hex"
             result->isNum = False
-            If a0 <> 0 Then
-                Dim n As Longint = Clngint(a0->numVal)
-                If a1 <> 0 Andalso Int(a1->numVal) > 0 Then
-                    result->strVal = Hex(n, Int(a1->numVal))
+            If a0 = 0 Orelse (Not a0->isNum) Then
+                evalError_("HEX$ requires a numeric argument")
+                Return result
+            End If
+            If mathIsNan_(a0->numVal) Orelse mathIsInf_(a0->numVal) Then
+                evalError_("HEX$ cannot convert NaN or Inf")
+                Return result
+            End If
+            If Abs(a0->numVal) > 9.2e18 Then
+                evalError_("HEX$ argument out of range")
+                Return result
+            End If
+            Dim n As Longint = Clngint(Fix(a0->numVal))
+            If a1 <> 0 Then
+                If Not a1->isNum Then
+                    evalError_("HEX$ width must be numeric")
+                    Return result
+                End If
+                Dim digits As Integer = Int(a1->numVal)
+                If digits > 16 Then
+                    evalError_("HEX$ width must be between 1 and 16")
+                    Return result
+                End If
+                If digits > 0 Then
+                    result->strVal = Hex(n, digits)
                 Else
                     result->strVal = Hex(n)
                 End If
+            Else
+                result->strVal = Hex(n)
             End If
         Case "oct$", "oct"
             result->isNum = False
-            If a0 <> 0 Then
-                Dim n As Longint = Clngint(a0->numVal)
-                If a1 <> 0 Andalso Int(a1->numVal) > 0 Then
-                    result->strVal = Oct(n, Int(a1->numVal))
+            If a0 = 0 Orelse (Not a0->isNum) Then
+                evalError_("OCT$ requires a numeric argument")
+                Return result
+            End If
+            If mathIsNan_(a0->numVal) Orelse mathIsInf_(a0->numVal) Then
+                evalError_("OCT$ cannot convert NaN or Inf")
+                Return result
+            End If
+            If Abs(a0->numVal) > 9.2e18 Then
+                evalError_("OCT$ argument out of range")
+                Return result
+            End If
+            Dim n As Longint = Clngint(Fix(a0->numVal))
+            If a1 <> 0 Then
+                If Not a1->isNum Then
+                    evalError_("OCT$ width must be numeric")
+                    Return result
+                End If
+                Dim digits As Integer = Int(a1->numVal)
+                If digits > 22 Then
+                    evalError_("OCT$ width must be between 1 and 22")
+                    Return result
+                End If
+                If digits > 0 Then
+                    result->strVal = Oct(n, digits)
                 Else
                     result->strVal = Oct(n)
                 End If
+            Else
+                result->strVal = Oct(n)
             End If
         Case "base$"
             result->isNum = False
-            If a0 <> 0 Andalso a1 <> 0 Then
-                Dim minDigits As Integer = Iif(a2 <> 0, Int(a2->numVal), 0)
-                result->strVal = strToBase_(a0->numVal, Int(a1->numVal), minDigits)
+            If a0 = 0 Orelse a1 = 0 Then
+                evalError_("BASE$ requires a number and a base")
+                Return result
             End If
+            If (Not a0->isNum) Orelse (Not a1->isNum) Then
+                evalError_("Type mismatch: BASE$(number, base [, minDigits])")
+                Return result
+            End If
+            If mathIsNan_(a0->numVal) Orelse mathIsInf_(a0->numVal) Then
+                evalError_("BASE$ cannot convert NaN or Inf")
+                Return result
+            End If
+            Dim baseVal As Integer = Int(a1->numVal)
+            If baseVal < 2 Orelse baseVal > 36 Then
+                evalError_("BASE$ base must be between 2 and 36")
+                Return result
+            End If
+            Dim minDigits As Integer = 0
+            If a2 <> 0 Then
+                If Not a2->isNum Then
+                    evalError_("BASE$ minDigits must be numeric")
+                    Return result
+                End If
+                
+                minDigits = Int(a2->numVal)
+                If minDigits < 0 Then minDigits = 0
+            End If
+            result->strVal = strToBase_(a0->numVal, baseVal, minDigits)
             
             ' --- C) Matemáticas, trigonometría, hiperbólicas e IEEE 754 ---
         Case "rnd"
             If a0 <> 0 Andalso a0->numVal < 0 Then Randomize a0->numVal
             result->isNum = True: result->numVal = Rnd()
         Case "abs"
-            'If a0 <> 0 Then result->isNum = True: result->numVal = mathAbs_(a0->numVal)
             result->isNum = True: result->isBool = False
             result->isRational = False: result->isComplex = False
+            If a0 = 0 Then evalError_("ABS requires one argument"): Return result
             If a0->isComplex Then
                 Dim re As Double = a0->numVal
                 Dim im As Double = a0->imagVal
@@ -1024,7 +1302,7 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             Elseif a0->isRational Then
                 Dim rn As Longint = a0->ratNum
                 Dim rd As Longint = a0->ratDen
-                If rd < 0 Then rn = -rn: rd = -rd
+                If rd < 0 Then rn = -rn : rd = -rd
                 result->numVal = Abs(Cdbl(rn) / Cdbl(rd))
             Else
                 result->numVal = Abs(a0->numVal)
@@ -1045,13 +1323,13 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             ' int(3.7) = 3 y floor(3.7) = 3
             ' int(-3.7) = -4 y floor(-3.7) = -4
             If a0 <> 0 Then result->numVal = mathFloor_(a0->numVal)
-        Case "ceil"  ' entero menor o igual a x
-            ' ceil(3.7) = 4 y ceil(-3.7) = 0
+        Case "ceil"  ' menor entero mayor o igual a x a x
+            ' ceil(3.7) = 4 y ceil(-3.7) = -3
             result->isNum = True
             If a0 <> 0 Then result->numVal = mathCeil_(a0->numVal)
         Case "fix"
             ' Trunca hacia cero (diferencia con floor/int: fix(-3.9) = -3, floor(-3.9) = -4)
-            ' fix(3.7) = 3 y fix(-3.7) = 0
+            ' fix(3.7) = 3 y fix(-3.7) = -3
             result->isNum = True
             If a0 <> 0 Then result->numVal = mathFix_(a0->numVal)
         Case "frac"
@@ -1071,47 +1349,76 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             End If
         Case "min", "max"
             ' min(a, b, c, ...) / max(a, b, c, ...) hasta 8 argumentos
+            If fe->argCnt = 0 Then
+                evalError_(Ucase(fn) & " requires at least one argument")
+                Return result
+            End If
             Dim bestVal As Double = 0
-            If fe->argCnt = 1 Andalso a0 <> 0 And (Not a0->isNum) Then
+            Dim haveBest As Boolean = False
+            
+            If fe->argCnt = 1 Andalso a0 <> 0 Andalso (a0->isNum = 0) Then
                 Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, a0->strVal)
-                If arr <> 0 And arr->isStr = 0 And arr->upperBound >= arr->lowerBound Then
-                    Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
-                    Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
-                    Dim totalElems As Integer = d1 * d2
-                    If totalElems > 0 Then
-                        bestVal = arr->numData[0]
-                        For k As Integer = 1 To totalElems - 1
-                            If fn = "min" Then
-                                If arr->numData[k] < bestVal Then bestVal = arr->numData[k]
-                            Else
-                                If arr->numData[k] > bestVal Then bestVal = arr->numData[k]
-                            End If
-                        Next
-                    End If
+                If arr = 0 Then
+                    evalError_(Ucase(fn) & ": array not found: " & a0->strVal)
+                    Return result
                 End If
-            Elseif fe->argCnt > 0 Then
-                'bestVal = evaluate(fe->args[0])->numVal
-                'For k As Integer = 1 To fe->argCnt - 1
-                '    Dim v As Double = evaluate(fe->args[k])->numVal
-                '    If fn = "min" Then
-                '        If v < bestVal Then bestVal = v
-                '    Else
-                '        If v > bestVal Then bestVal = v
-                '    End If
-                'Next
-                If a0 <> 0 Then bestVal = a0->numVal
+                If arr->isStr <> 0 Then
+                    evalError_(Ucase(fn) & ": string arrays are not supported")
+                    Return result
+                End If
+                
+                Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
+                Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
+                Dim totalElems As Integer = d1 * d2
+                
+                If totalElems <= 0 Then
+                    evalError_(Ucase(fn) & ": empty array")
+                    Return result
+                End If
+                
+                bestVal = arr->numData[0]
+                haveBest = True
+                
+                For k As Integer = 1 To totalElems - 1
+                    If fn = "min" Then
+                        If arr->numData[k] < bestVal Then bestVal = arr->numData[k]
+                    Else
+                        If arr->numData[k] > bestVal Then bestVal = arr->numData[k]
+                    End If
+                Next
+                
+            Else
+                If a0 = 0 Orelse (a0->isNum = 0) Then
+                    evalError_(Ucase(fn) & " requires numeric arguments")
+                    Return result
+                End If
+                
+                bestVal = a0->numVal
+                haveBest = True
+                
                 For k As Integer = 1 To fe->argCnt - 1
                     Dim v As ValueT Ptr = evaluate(fe->args[k])
-                    If v <> 0 Then
-                        If fn = "min" Then
-                            If v->numVal < bestVal Then bestVal = v->numVal
-                        Else
-                            If v->numVal > bestVal Then bestVal = v->numVal
-                        End If
+                    If v = 0 Orelse (Not v->isNum) Then
+                        evalError_(Ucase(fn) & " requires numeric arguments")
+                        Return result
+                    End If
+                    
+                    If fn = "min" Then
+                        If v->numVal < bestVal Then bestVal = v->numVal
+                    Else
+                        If v->numVal > bestVal Then bestVal = v->numVal
                     End If
                 Next
             End If
-            result->isNum = True: result->numVal = bestVal
+            
+            If Not haveBest Then
+                evalError_(Ucase(fn) & ": no valid values")
+                Return result
+            End If
+            
+            result->isNum = True
+            result->numVal = bestVal
+            
             ' Funciones trigonométricas (en radianes), exponencial y logarítmicas
         Case "sin"  : result->isNum = True: If a0 <> 0 Then result->numVal = mathSin_(a0->numVal)
         Case "cos"  : result->isNum = True: If a0 <> 0 Then result->numVal = mathCos_(a0->numVal)
@@ -1158,72 +1465,125 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
         Case "timer" : result->isNum = True : result->numVal = Timer()
         
         ' --- E) Arrays, listas, estadísticas y operador ternario IIF ---    
-        Case "ubound"
-            If fe->argCnt >= 1 Andalso a0 <> 0 Then
-                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
-                Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
-                If arr <> 0 Then
-                    Dim dimNum As Integer = Iif(a1 <> 0, Int(a1->numVal), 1)
-                    If dimNum = 1 Then
-                        result->isNum = True: result->numVal = arr->upperBound
-                    Elseif dimNum = 2 And arr->dims = 2 Then
-                        result->isNum = True: result->numVal = arr->upperBound2
-                    Else
-                        evalError_("Invalid dimension in UBOUND: " & dimNum)
-                    End If
-                Else
-                    evalError_("Array not found in UBOUND: " & arrN)
-                End If
+        Case "ubound", "lbound"
+            result->isNum = True
+            If fe->argCnt < 1 Orelse a0 = 0 Then
+                evalError_(Ucase(fn) & " requires an array")
+                result->numVal = mathNan_()
+                Return result
             End If
-        Case "lbound"
-            If fe->argCnt >= 1 Andalso a0 <> 0 Then
-                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
-                Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
-                If arr <> 0 Then
-                    Dim dimNum As Integer = Iif(a1 <> 0, Int(a1->numVal), 1)
-                    If dimNum = 1 Then
-                        result->isNum = True: result->numVal = arr->lowerBound
-                    Elseif dimNum = 2 And arr->dims = 2 Then
-                        result->isNum = True: result->numVal = arr->lowerBound2
-                    Else
-                        evalError_("Invalid dimension in LBOUND: " & dimNum)
-                    End If
-                Else
-                    evalError_("Array not found in LBOUND: " & arrN)
+            Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+            Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
+            If arr = 0 Then
+                evalError_(Ucase(fn) & ": array not found: " & arrN)
+                result->numVal = mathNan_()
+                Return result
+            End If
+            Dim dimNum As Integer = 1
+            If a1 <> 0 Then
+                If Not a1->isNum Then
+                    evalError_(Ucase(fn) & " dimension must be numeric")
+                    result->numVal = mathNan_()
+                    Return result
                 End If
+                dimNum = Int(a1->numVal)
+            End If
+            If dimNum = 1 Then
+                result->numVal = Iif(fn = "ubound", arr->upperBound, arr->lowerBound)
+            Elseif dimNum = 2 Andalso arr->dims = 2 Then
+                result->numVal = Iif(fn = "ubound", arr->upperBound2, arr->lowerBound2)
+            Else
+                evalError_("Invalid dimension in " & Ucase(fn) & ": " & dimNum)
+                result->numVal = mathNan_()
             End If
             
         Case "sum", "avg"
             ' Suma o media aritmética (Average) de una lista de valores o de los elementos de un array/matriz
+            If fe->argCnt = 0 Then
+                evalError_(Ucase(fn) & " requires at least one argument")
+                result->isNum = True
+                result->numVal = mathNan_()
+                Return result
+            End If
+            
             Dim totalSum As Double = 0
             Dim totalElems As Integer = 0
-            If fe->argCnt = 1 Andalso a0 <> 0 And (Not a0->isNum) Then
+            If fe->argCnt = 1 Andalso a0 <> 0 And (a0->isNum = 0) Then
                 ' Suma de todos los elementos de un array (1D o 2D)
                 ' Media aritmética de todos los elementos de un array (1D o 2D)
-                Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, a0->strVal)
-                If arr <> 0 And arr->isStr = 0 And arr->upperBound >= arr->lowerBound Then
-                    Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
-                    Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
-                    totalElems = d1 * d2
-                    For k As Integer = 0 To totalElems - 1
-                        totalSum += arr->numData[k]
-                    Next
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
+                Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
+                
+                If arr = 0 Then
+                    evalError_(Ucase(fn) & ": array not found: " & arrN)
+                    result->isNum = True
+                    result->numVal = mathNan_()
+                    Return result
                 End If
+                
+                If arr->isStr <> 0 Then
+                    evalError_(Ucase(fn) & ": string arrays are not supported")
+                    result->isNum = True
+                    result->numVal = mathNan_()
+                    Return result
+                End If
+                
+                Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
+                Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
+                totalElems = d1 * d2
+                
+                If totalElems <= 0 Then
+                    evalError_(Ucase(fn) & ": empty array")
+                    result->isNum = True
+                    result->numVal = mathNan_()
+                    Return result
+                End If
+                
+                For k As Integer = 0 To totalElems - 1
+                    totalSum += arr->numData[k]
+                Next
             Else
                 ' Suma de una lista de argumentos: sum(10, 20, 30)
                 ' Media de una lista de argumentos: avg(10, 20, 30)
-                totalElems = fe->argCnt
                 For k As Integer = 0 To fe->argCnt - 1
-                    totalSum += evaluate(fe->args[k])->numVal
+                    Dim v As ValueT Ptr
+                    
+                    If k = 0 Then
+                        v = a0
+                    Elseif k = 1 Then
+                        v = a1
+                    Elseif k = 2 Then
+                        v = a2
+                    Else
+                        v = evaluate(fe->args[k])
+                    End If
+                    
+                    If v = 0 Orelse (Not v->isNum) Then
+                        evalError_(Ucase(fn) & " requires numeric arguments")
+                        result->isNum = True
+                        result->numVal = mathNan_()
+                        Return result
+                    End If
+                    
+                    totalSum += v->numVal
                 Next
+                
+                totalElems = fe->argCnt
             End If
+            
             result->isNum = True
-            result->numVal = Iif(fn = "avg", Iif(totalElems > 0, totalSum / totalElems, 0), totalSum)
+            'result->numVal = Iif(fn = "avg", Iif(totalElems > 0, totalSum / totalElems, 0), totalSum)
+            If fn = "avg" Then
+                result->numVal = totalSum / Cdbl(totalElems)
+            Else
+                result->numVal = totalSum
+            End If
             
         Case "iif"
             If fe->argCnt >= 3 Then
                 Dim condVal As Boolean = evalCondition(fe->args[0])
                 Dim chosenVal As ValueT Ptr = evaluate(Iif(condVal, fe->args[1], fe->args[2]))
+                If chosenVal = 0 Then evalError_("IIF: invalid branch"): Return result
                 *result = *chosenVal
                 '
                 result->isNum = chosenVal->isNum
@@ -1283,13 +1643,29 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             If isTempAlloc Andalso dataPtr <> 0 Then Deallocate(dataPtr)
         Case "fact"
             result->isNum = True
-            If a0 <> 0 Then result->numVal = mathFact_(a0->numVal)
+            If a0 = 0 Orelse (a0->isNum = 0) Then
+                evalError_("FACT requires a numeric argument")
+                result->numVal = mathNan_()
+            Else
+                result->numVal = mathFact_(a0->numVal)
+            End If
         Case "perm"
             result->isNum = True
-            If a0 <> 0 Andalso a1 <> 0 Then result->numVal = mathPerm_(a0->numVal, a1->numVal)
+            If a0 = 0 Orelse a1 = 0 Orelse (a0->isNum = 0) Orelse (a1->isNum = 0) Then
+                evalError_("PERM requires two numeric arguments")
+                result->numVal = mathNan_()
+            Else
+                result->numVal = mathPerm_(a0->numVal, a1->numVal)
+            End If
         Case "comb"
             result->isNum = True
-            If a0 <> 0 Andalso a1 <> 0 Then result->numVal = mathComb_(a0->numVal, a1->numVal)
+            If a0 = 0 Orelse a1 = 0 Orelse (a0->isNum = 0) Orelse (a1->isNum = 0) Then
+                evalError_("COMB requires two numeric arguments")
+                result->numVal = mathNan_()
+            Else
+                result->numVal = mathComb_(a0->numVal, a1->numVal)
+            End If
+            
         Case "gamma"
             result->isNum = True
             If a0 <> 0 Andalso a0->isNum <> 0 Then
@@ -1304,80 +1680,148 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             Else
                 result->numVal = mathNan_()
             End If
+            
         Case "polyval"  ' POLYVAL(x, coeficientes) o POLYVAL(x, c0, c1, c2, ...)
             result->isNum = True: result->numVal = mathNan_()
-            If fe->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
-                Dim xVal As Double = a0->numVal
-                If fe->argCnt = 2 Andalso a1->isNum = 0 Then
-                    Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
-                    Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
-                    If arr <> 0 Andalso arr->isStr = 0 Andalso arr->upperBound >= arr->lowerBound Then
-                        Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
-                        Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
-                        result->numVal = mathPolyval_(xVal, arr->numData, d1 * d2)
-                    End If
-                Else
-                    Dim nCoefs As Integer = fe->argCnt - 1
-                    Dim coefPtr As Double Ptr = Callocate(nCoefs * Sizeof(Double))
-                    If coefPtr <> 0 Then
-                        coefPtr[0] = a1->numVal
-                        If fe->argCnt >= 3 Andalso a2 <> 0 Then coefPtr[1] = a2->numVal
-                        For k As Integer = 3 To fe->argCnt - 1
-                            'coefPtr[k - 1] = evaluate(fe->args[k])->numVal
-                            Dim v As ValueT Ptr = evaluate(fe->args[k])
-                            If v <> 0 Then coefPtr[k - 1] = v->numVal
-                        Next
-                        result->numVal = mathPolyval_(xVal, coefPtr, nCoefs)
-                        Deallocate(coefPtr)
-                    End If
-                End If
+            If fe->argCnt < 2 Orelse a0 = 0 Orelse a1 = 0 Then
+                evalError_("POLYVAL requires x and at least one coefficient")
+                Return result
             End If
+            If Not a0->isNum Then
+                evalError_("POLYVAL x must be numeric")
+                Return result
+            End If
+            Dim xVal As Double = a0->numVal
+            ' Forma de array: POLYVAL(x, coefs())
+            If fe->argCnt = 2 Andalso (a1->isNum = 0) Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
+                If arr = 0 Then
+                    evalError_("POLYVAL: array not found: " & arrN)
+                    Return result
+                End If
+                If arr->isStr <> 0 Then
+                    evalError_("POLYVAL: string arrays are not supported")
+                    Return result
+                End If
+                Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
+                Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
+                Dim totalCoefs As Integer = d1 * d2
+                If totalCoefs <= 0 Then
+                    evalError_("POLYVAL: empty coefficient array")
+                    Return result
+                End If
+                result->numVal = mathPolyval_(xVal, arr->numData, totalCoefs)
+                Return result
+            End If
+            ' Forma de lista: POLYVAL(x, c0, c1, c2, ...)
+            Dim nCoefs As Integer = fe->argCnt - 1
+            If Not a1->isNum Then
+                evalError_("POLYVAL coefficients must be numeric")
+                Return result
+            End If
+            If fe->argCnt >= 3 Andalso a2 <> 0 Andalso (a2->isNum = 0) Then
+                evalError_("POLYVAL coefficients must be numeric")
+                Return result
+            End If
+            For k As Integer = 3 To fe->argCnt - 1
+                Dim v As ValueT Ptr = evaluate(fe->args[k])
+                If v = 0 Orelse (Not v->isNum) Then
+                    evalError_("POLYVAL coefficients must be numeric")
+                    Return result
+                End If
+            Next
+            Dim coefPtr As Double Ptr = Callocate(nCoefs * Sizeof(Double))
+            If coefPtr = 0 Then
+                evalError_("Out of memory in POLYVAL")
+                Return result
+            End If
+            coefPtr[0] = a1->numVal
+            If fe->argCnt >= 3 Andalso a2 <> 0 Then coefPtr[1] = a2->numVal
+            For k As Integer = 3 To fe->argCnt - 1
+                Dim v As ValueT Ptr = evaluate(fe->args[k])
+                coefPtr[k - 1] = v->numVal
+            Next
+            result->numVal = mathPolyval_(xVal, coefPtr, nCoefs)
+            Deallocate(coefPtr)
             
             ' Percentiles, Cuartiles y Regresion Lineal
         Case "percentile", "quartile"
             ' Sintaxis: PERCENTILE(p, arr()) o PERCENTILE(p, v1, v2, ...)
             ' Sintaxis: QUARTILE(p, array) o QUARTILE(p, v1, v2, ...)
             result->isNum = True: result->numVal = mathNan_()
-            If fe->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
-                Dim param0 As Double = a0->numVal
-                Dim dataPtr As Double Ptr = 0
-                Dim totalElems As Integer = 0
-                Dim isTempAlloc As Boolean = False
-                
-                If fe->argCnt = 2 Andalso a1->isNum = 0 Then
-                    Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
-                    Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
-                    If arr <> 0 Andalso arr->isStr = 0 Andalso arr->upperBound >= arr->lowerBound Then
-                        Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
-                        Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
-                        totalElems = d1 * d2
-                        dataPtr = arr->numData
-                    End If
-                Else
-                    totalElems = fe->argCnt - 1
-                    dataPtr = Callocate(totalElems * Sizeof(Double))
-                    isTempAlloc = True
-                    If dataPtr <> 0 Then
-                        dataPtr[0] = a1->numVal
-                        If fe->argCnt >= 3 Andalso a2 <> 0 Then dataPtr[1] = a2->numVal
-                        For k As Integer = 3 To fe->argCnt - 1
-                            'dataPtr[k - 1] = evaluate(fe->args[k])->numVal
-                            Dim v As ValueT Ptr = evaluate(fe->args[k])
-                            If v <> 0 Then dataPtr[k - 1] = v->numVal
-                        Next
-                    End If
-                End If
-                
-                If fn = "percentile" Then
-                    result->numVal = mathPercentile_(param0, dataPtr, totalElems)
-                Else
-                    result->numVal = mathQuartile_(param0, dataPtr, totalElems)
-                End If
-                
-                If isTempAlloc Andalso dataPtr <> 0 Then Deallocate(dataPtr)
-            Else
-                result->numVal = mathNan_()
+            If fe->argCnt < 2 Orelse a0 = 0 Orelse a1 = 0 Then
+                evalError_(Ucase(fn) & " requires a parameter and data")
+                Return result
             End If
+            If Not a0->isNum Then
+                evalError_(Ucase(fn) & " parameter must be numeric")
+                Return result
+            End If
+            Dim param0 As Double = a0->numVal
+            Dim dataPtr As Double Ptr = 0
+            Dim totalElems As Integer = 0
+            Dim isTempAlloc As Boolean = False
+            
+            ' Forma de array: PERCENTILE(p, arr()) / QUARTILE(q, arr())
+            If fe->argCnt = 2 Andalso (a1->isNum = 0) Then
+                Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[1])->typ = 2, Cast(VarExpr Ptr, fe->args[1])->nombre, a1->strVal)
+                Dim arr As ArrayItemT Ptr = arrayFind_(g_arrays, arrN)
+                If arr = 0 Then
+                    evalError_(Ucase(fn) & ": array not found: " & arrN)
+                    Return result
+                End If
+                If arr->isStr <> 0 Then
+                    evalError_(Ucase(fn) & ": string arrays are not supported")
+                    Return result
+                End If
+                Dim d1 As Integer = arr->upperBound - arr->lowerBound + 1
+                Dim d2 As Integer = Iif(arr->dims = 2, arr->upperBound2 - arr->lowerBound2 + 1, 1)
+                totalElems = d1 * d2
+                If totalElems <= 0 Then
+                    evalError_(Ucase(fn) & ": empty array")
+                    Return result
+                End If
+                dataPtr = arr->numData
+                
+                ' Forma de lista: PERCENTILE(p, v1, v2, ...) / QUARTILE(q, v1, v2, ...)
+            Else
+                totalElems = fe->argCnt - 1
+                If Not a1->isNum Then
+                    evalError_(Ucase(fn) & " data values must be numeric")
+                    Return result
+                End If
+                If fe->argCnt >= 3 Andalso a2 <> 0 Andalso (a2->isNum = 0) Then
+                    evalError_(Ucase(fn) & " data values must be numeric")
+                    Return result
+                End If
+                For k As Integer = 3 To fe->argCnt - 1
+                    Dim v As ValueT Ptr = evaluate(fe->args[k])
+                    If v = 0 Orelse (Not v->isNum) Then
+                        evalError_(Ucase(fn) & " data values must be numeric")
+                        Return result
+                    End If
+                Next
+                dataPtr = Callocate(totalElems * Sizeof(Double))
+                If dataPtr = 0 Then
+                    evalError_("Out of memory in " & Ucase(fn))
+                    Return result
+                End If
+                isTempAlloc = True
+                dataPtr[0] = a1->numVal
+                If fe->argCnt >= 3 Andalso a2 <> 0 Then dataPtr[1] = a2->numVal
+                For k As Integer = 3 To fe->argCnt - 1
+                    Dim v As ValueT Ptr = evaluate(fe->args[k])
+                    dataPtr[k - 1] = v->numVal
+                Next
+            End If
+            If fn = "percentile" Then
+                result->numVal = mathPercentile_(param0, dataPtr, totalElems)
+            Else
+                result->numVal = mathQuartile_(param0, dataPtr, totalElems)
+            End If
+            If isTempAlloc Andalso dataPtr <> 0 Then Deallocate(dataPtr)
+            
         Case "iqr"
             ' Sintaxis: IQR(arr()) o IQR(v1, v2, ...)
             result->isNum = True: result->numVal = mathNan_()
@@ -1860,7 +2304,7 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
             result->numVal = 0
             If fe->argCnt >= 2 Andalso a0 <> 0 Andalso a1 <> 0 Then
                 Dim arrN As String = Iif(Cast(ExprTyp Ptr, fe->args[0])->typ = 2, Cast(VarExpr Ptr, fe->args[0])->nombre, a0->strVal)
-                result->numVal = arrayCount_(g_arrays, arrN, (Not a1->isNum), a1->numVal, a1->strVal)
+                result->numVal = arrayCount_(g_arrays, arrN, (a1->isNum = 0), a1->numVal, a1->strVal)
             End If
             
             ' --- Operaciones a nivel de bits (bitwise) ---

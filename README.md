@@ -808,7 +808,7 @@ rational    ::= number "r"
 string      ::= '"' { any-character-except-quote | '""' | "\" escape } '"'
 boolean     ::= "true" | "false"
 constant    ::= "pi" | "tau" | "euler" | "epsilon" | "null" | "inf" | "nan"
-              | "phi" | "sqrt2" | "ln2" | "ln10" | "clight" | "gearth"
+              | "phi" | "sqrt2" | "ln2" | "ln10" | "c_light" | "g_earth"
 identifier  ::= letter { letter | digit | "_" } ["$"]
 label       ::= ( letter { letter | digit | "_" } ":" ) | number
 
@@ -1124,6 +1124,7 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 * `m64k_ppc/`: Documentación AmigaGuide, iconos `.info` e instaladores para AmigaOS 3.x y MorphOS (`esBASIC.guide`, `Install_MorphOS`, `Uninstall_MorphOS`, `favicon.png`).
 * `riscos/` y `riscv64/`: Scripts de construcción cruzada e instalación para RISC OS y Linux RISC-V 64-bit (`install_riscos.sh`, `install_riscv64.sh`).
 * `web/`: Puente de entrada C estándar (`wasm_entry.c`) para la compilación hacia WebAssembly (`esbasic.js` + `esbasic.wasm`).
+* `chrome/`: Manifiesto de Aplicación Web Progresiva (`manifest.json`), iconos adaptativos y capturas para instalación como app nativa / PWA en ChromeOS, escritorio y móvil (junto con el Service Worker `sw.js` en la raíz web).
 
 ---
 
@@ -1144,6 +1145,20 @@ ppc-morphos-gcc -noixemul -O2 m64k_ppc/main_mos.c src/esbasic.c -L/opt/fbc-ng/li
 * **MS-DOS / FreeDOS:** Descomprime `esBASIC_v0.9.4_DOS.zip` y ejecuta `ESBASIC.EXE programa.ebs` (requiere `CWSDPMI.EXE`).
 * **AmigaOS 3.x / MorphOS:** Extrae `esBASIC_v0.9.4_amiga68k.lha` (o `morphos.lha`) con `lha x` y ejecuta `esBASIC` desde Shell/CLI (en MorphOS puedes usar `Install_MorphOS`).
 * **RISC OS (ARM):** Descomprime `esBASIC_v0.9.4_riscos.zip` y ejecuta `!esBASIC` (`esBASIC,ff8`).
+* **Navegador Web y App PWA (ChromeOS, Escritorio y Móvil):** Ejecuta el IDE WebAssembly directamente en [aquiesta.org/esbasic](https://aquiesta.org/esbasic) sin instalar nada, o instálalo como aplicación independiente (*Instalar aplicación* en Chrome/Edge o *Añadir a pantalla de inicio* en móvil) para usarlo **100 % sin conexión (*offline*)** y abrir ficheros `.ebs` / `.bas` locales.
+
+### Aplicación Web Progresiva (PWA) — ChromeOS, Escritorio y Móvil
+
+El entorno WebAssembly de **es>BASIC** está configurado como una **Progressive Web App (PWA)** con soporte completo sin conexión (*offline*) y asociación de archivos `.ebs` y `.bas`.
+
+* **ChromeOS, Windows, macOS y Linux (Chrome / Edge):** Entra en [aquiesta.org/esbasic](https://aquiesta.org/esbasic) y haz clic en el icono **Instalar aplicación** en la barra de direcciones (o en el menú del navegador → *Guardar y compartir* → *Instalar página como aplicación*).
+* **Android (Chrome):** Abre la web y selecciona **Instalar aplicación** o **Añadir a pantalla de inicio** en el menú `⋮`.
+* **iPhone y iPad (Safari):** Abre la web, pulsa **Compartir** y selecciona **Añadir a pantalla de inicio**.
+
+**Ventajas de la versión PWA instalada:**
+* Ejecución 100 % local en el navegador sin necesidad de conexión a internet tras la primera carga.
+* Ventana independiente sin barras de navegación, integrada en el lanzador de aplicaciones del sistema.
+* Apertura directa de scripts locales `.ebs` y `.bas` desde el explorador de archivos (en sistemas compatibles con *File Handling*).
 
 ### Uso desde línea de comandos y ejecutables autónomos (`--bind`)
 
@@ -1168,7 +1183,7 @@ Las contribuciones son bienvenidas, especialmente en forma de pruebas de regresi
 
 Para reportar un error, incluye el script `.ebs` mínimo que lo reproduce, la versión de es>BASIC, el sistema operativo y la salida exacta del intérprete.
 
---
+---
 
 ## Agradecimientos
 
@@ -1189,7 +1204,7 @@ Si usas es>BASIC en un trabajo académico o docente, puedes citarlo así:
   author = {The es>BASIC Development Team},
   year   = {2026},
   version = {0.9.4},
-  url    = {[https://www.aquiesta.org/esbasic](https://www.aquiesta.org/esbasic)}
+  url    = {https://www.aquiesta.org/esbasic}
 }
 ```
 

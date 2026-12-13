@@ -8,7 +8,10 @@
   <meta name="description" content="Indice completo de comandos, funciones integradas, sintaxis y ejemplos ejecutables de es&gt;BASIC (Educative &amp; Scientific BASIC)." />
   <meta name="theme-color" content="#0d1117" />
   <link rel="canonical" href="https://aquiesta.org/esbasic" />
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="/esbasic/web/favicon.svg">
+  <link rel="manifest" href="/esbasic/chrome/manifest.json">
+  <meta name="theme-color" content="#1e1e1e">
+  <link rel="apple-touch-icon" href="/esbasic/chrome/icon-192.png">
   <link rel="stylesheet" href="style.css?v=0.9.4" />
   <style>
     .filter-pills {
@@ -637,6 +640,14 @@
     }
     document.addEventListener("DOMContentLoaded", filterManual);
   </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/esbasic/sw.js', { scope: '/esbasic/' })
+        .catch(err => console.error('Error SW:', err));
+    });
+  }
+</script>
 </body>
 
 </html>

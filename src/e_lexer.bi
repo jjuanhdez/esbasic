@@ -11,6 +11,7 @@ octal &O), racionales (1/3r) e imaginarios (3+4i).
 '/
 
 #include once "e_types.bi"
+#include once "e_error.bi"
 
 ' --- DECLARACIONES ANTICIPADAS OBLIGATORIAS ---
 'Declare Function getDirPath_(filePath As String) As String
@@ -18,16 +19,16 @@ octal &O), racionales (1/3r) e imaginarios (3+4i).
 'Function preprocessIncludes_(src As String, baseDir As String, includedFiles() As String, Byref incCount As Integer) As String
 'Declare Sub addToken_(tl As TokenListT Ptr, typ As TokenType, txt As String)
 'Declare Sub freeTokenList_(tl As TokenListT Ptr)
-Declare Function isAlpha_(ch As String) As Boolean
-Declare Function isDigit_(ch As String) As Boolean
+'Declare Function isAlpha_(ch As String) As Boolean
+'Declare Function isDigit_(ch As String) As Boolean
 'Declare Function tokenize_(source As String) As TokenListT Ptr
 'Declare Function hashKey_(k As String, cap As Integer) As Integer
-Declare Function mapNew_() As MapT Ptr
-'Declare Sub mapResize_(m As MapT Ptr)
-Declare Sub mapPut_(m As MapT Ptr, key As String, valor As String)
-Declare Function mapGet_(m As MapT Ptr, key As String) As String
+'Declare Function mapNew_() As MapT Ptr
+'Declare Function mapResize_(m As MapT Ptr) As Boolean
+'Declare Sub mapPut_(m As MapT Ptr, key As String, valor As String)
+'Declare Function mapGet_(m As MapT Ptr, key As String) As String
 'Declare Function mapHasKey_(m As MapT Ptr, key As String) As Boolean
-Declare Sub mapDelete_(m As MapT Ptr)
+'Declare Sub mapDelete_(m As MapT Ptr)
 
 
 ' 1. UTILIDADES DE RUTAS, LECTURA DE FICHEROS Y PREPROCESADOR IMPORT
@@ -52,9 +53,12 @@ Function readFile_(filePath As String) As String
     If Open(filePath For Binary Access Read As #ff) <> 0 Then Return ""
     
     Dim fSize As Longint = Lof(ff)
-    If fSize <= 0 Then Close #ff: Return ""
+    If fSize <= 0 Orelse fSize > 2147483647 Then
+        Close #ff
+        Return ""
+    End If
     
-    Dim buf As String = Space(fSize)
+    Dim buf As String = Space(Cint(fSize))
     Get #ff, , buf
     Close #ff
     
@@ -93,10 +97,14 @@ Function preprocessIncludes_(src As String, baseDir As String, includedFiles() A
                 Next
                 
                 If Not alreadyInc Then
-                    If incCount <= Ubound(includedFiles) Then
-                        includedFiles(incCount) = lowPath
-                        incCount += 1
+                    If incCount > Ubound(includedFiles) Then
+                        evalError_("Import error: too many nested imports")
+                        Return result
                     End If
+                    
+                    includedFiles(incCount) = lowPath
+                    incCount += 1
+                    
                     Dim subSrc As String = readFile_(fullPath)
                     If Len(subSrc) = 0 Then
                         evalError_("Import error: Could not read file " & Chr(34) & fullPath & Chr(34))
@@ -179,10 +187,13 @@ End Function
 
 Function tokenize_(src As String) As TokenListT Ptr
     Dim tl As TokenListT Ptr = Callocate(Sizeof(TokenListT))
+    If tl = 0 Then Return 0
+    
     Dim state As TokenizeSt = ST_NORMAL
     Dim i As Integer = 1
     Dim n As Integer = Len(src)
     Dim atLineStart As Boolean = True
+    Dim atStmtStart As Boolean = True
     
     While i <= n
         Dim ch As String = Mid(src, i, 1)
@@ -195,7 +206,7 @@ Function tokenize_(src As String) As TokenListT Ptr
                 state = ST_NORMAL
                 i += 2
             Else
-                If ch = Chr(10) Then addToken_(tl, TK_LINE, "\n"): atLineStart = True
+                If ch = Chr(10) Then addToken_(tl, TK_LINE, "\n") : atLineStart = True : atStmtStart = True
                 i += 1
             End If
             
@@ -205,14 +216,18 @@ Function tokenize_(src As String) As TokenListT Ptr
                 state = ST_NORMAL
                 addToken_(tl, TK_LINE, "\n")
                 atLineStart = True
+                atStmtStart = True
             End If
             i += 1
             
             ' --- Estado: Literal de cadena "..." con escapes ---
         Case ST_IN_STRING
             Dim sBuf As String = ""
+            Dim closed As Boolean = False  ' protege de cadena sin cerrar
+            
             While i <= n
                 Dim sc As String = Mid(src, i, 1)
+                
                 If sc = """" Then
                     If i < n Andalso Mid(src, i + 1, 1) = """" Then
                         ' Doble comilla "" dentro de cadena -> insertar una comilla literal "
@@ -221,10 +236,12 @@ Function tokenize_(src As String) As TokenListT Ptr
                     Else
                         i += 1
                         state = ST_NORMAL
+                        closed = True
                         Exit While
                     End If
                 Elseif sc = "\" Andalso i < n Then
                     Dim esc As String = Mid(src, i + 1, 1)
+                    
                     Select Case esc
                     Case "n"  : sBuf &= Chr(10): i += 2 ' Salto de línea (LF)
                     Case "r"  : sBuf &= Chr(13): i += 2 ' Retorno de carro (CR)
@@ -237,18 +254,24 @@ Function tokenize_(src As String) As TokenListT Ptr
                             sBuf &= Chr(Val("&H" & Mid(src, i + 2, 2)))
                             i += 4
                         Else
-                            sBuf &= esc: i += 2
+                            sBuf &= "\x"
+                            i += 2
                         End If
                     Case Else
-                        sBuf &= esc: i += 2
+                        sBuf &= "\" & esc
+                        i += 2
                     End Select
                 Else            ' Conservar "\" si no es secuencia conocida
                     sBuf &= sc
                     i += 1
                 End If
             Wend
+            
+            If Not closed Then evalError_("Unterminated string literal")
+            
             addToken_(tl, TK_STRING, sBuf)
             atLineStart = False
+            atStmtStart = False
             
             ' --- Estado: Normal ---
         Case ST_NORMAL
@@ -257,6 +280,7 @@ Function tokenize_(src As String) As TokenListT Ptr
             Elseif ch = Chr(10) Then
                 addToken_(tl, TK_LINE, "\n")
                 atLineStart = True
+                atStmtStart = True
                 i += 1
             Elseif ch = " " Or ch = Chr(9) Then
                 i += 1
@@ -276,19 +300,25 @@ Function tokenize_(src As String) As TokenListT Ptr
                 Dim hasDot As Boolean = False
                 Dim hasExp As Boolean = False
                 Dim hasSlash As Boolean = False
+                Dim expDigits As Integer = 0
                 
                 While i <= n
                     Dim nc As String = Mid(src, i, 1)
                     Dim nNext As String = Iif(i < n, Mid(src, i + 1, 1), "")
+                    
                     If isDigit_(nc) Then
-                        numStr &= nc: i += 1
+                        numStr &= nc : i += 1
+                        If hasExp Then expDigits += 1
+                        
                     Elseif Cbool(nc = ".") And (Not hasDot) And (Not hasExp) And (Not hasSlash) Then
-                        hasDot = True: numStr &= nc: i += 1
+                        hasDot = True : numStr &= nc : i += 1
+                        
                     Elseif Cbool((Lcase(nc) = "e")) And (Not hasExp) And (Not hasSlash) Then
-                        hasExp = True: numStr &= nc: i += 1
+                        hasExp = True : expDigits = 0 : numStr &= nc : i += 1
                         If i <= n Andalso (Mid(src, i, 1) = "+" Or Mid(src, i, 1) = "-") Then
-                            numStr &= Mid(src, i, 1): i += 1
+                            numStr &= Mid(src, i, 1) : i += 1
                         End If
+                        
                     Elseif Cbool(nc = "/") And (Not hasDot) And (Not hasExp) And (Not hasSlash) And isDigit_(nNext) Then
                         ' Mirar adelante para comprobar si termina en sufijo racional 'r'/'R'
                         Dim look As Integer = i + 1
@@ -296,52 +326,58 @@ Function tokenize_(src As String) As TokenListT Ptr
                             look += 1
                         Wend
                         If look <= n Andalso Lcase(Mid(src, look, 1)) = "r" Then
-                            hasSlash = True: numStr &= nc: i += 1
+                            hasSlash = True : numStr &= nc : i += 1
                         Else
                             Exit While
                         End If
+                        
                     Elseif Lcase(nc) = "r" Or Lcase(nc) = "i" Or Lcase(nc) = "j" Then
-                        numStr &= nc: i += 1
+                        numStr &= nc : i += 1
                         Exit While
+                        
                     Else
                         Exit While
                     End If
                 Wend
                 
-                If Right(numStr, 1) = "e" Or Right(numStr, 1) = "E" Then
-                    evalError_("Malformed number: " & numStr)
-                End If
+                If hasExp Andalso expDigits = 0 Then evalError_("Malformed number: " & numStr)
                 
                 addToken_(tl, TK_NUMBER, numStr)
                 atLineStart = False
+                atStmtStart = False
                 
                 ' Identificadores, palabras clave, REM y etiquetas al inicio de línea
             Elseif isAlpha_(ch) Then
                 Dim wordStr As String = ""
+                
                 While i <= n
                     Dim wc As String = Mid(src, i, 1)
                     If isAlpha_(wc) Or isDigit_(wc) Or wc = "$" Then
-                        wordStr &= wc
-                        i += 1
+                        wordStr &= wc : i += 1
                         If wc = "$" Then Exit While
                     Else
                         Exit While
                     End If
                 Wend
                 
-                If Lcase(wordStr) = "rem" Then
+                If Lcase(wordStr) = "rem" Andalso atStmtStart Then
                     state = ST_IN_COMMENT
                     ' Etiqueta al inicio de línea: nombre_etiqueta:
                 Elseif atLineStart Andalso i <= n Andalso Mid(src, i, 1) = ":" Then
                     addToken_(tl, TK_LABEL, wordStr & ":")
                     i += 1
                     atLineStart = False
+                    atStmtStart = True
                 Else
                     addToken_(tl, TK_WORD, wordStr)
                     atLineStart = False
+                    atStmtStart = True
                 End If
+                
             Else
                 ' Delimitadores y operadores simples / compuestos
+                Dim opensStmt As Boolean = False
+                
                 Select Case ch
                 Case "(" : addToken_(tl, TK_LPAREN, "(")    : i += 1
                 Case ")" : addToken_(tl, TK_RPAREN, ")")    : i += 1
@@ -354,88 +390,89 @@ Function tokenize_(src As String) As TokenListT Ptr
                 Case "=" : addToken_(tl, TK_EQUALS, "=")    : i += 1
                 Case "+"
                     If nxt = "+" Then 
-                        addToken_(tl, TK_INCDEC, "++"): i += 2 
+                        addToken_(tl, TK_INCDEC, "++") : i += 2 
                     Elseif nxt = "=" Then 
-                        addToken_(tl, TK_COMPOUND_ASSIGN, "+="): i += 2 
+                        addToken_(tl, TK_COMPOUND_ASSIGN, "+=") : i += 2 
                     Else 
-                        addToken_(tl, TK_OPERATOR, "+"): i += 1
+                        addToken_(tl, TK_OPERATOR, "+") : i += 1
                     End If
                 Case "-"
                     If nxt = "-" Then 
-                        addToken_(tl, TK_INCDEC, "--"): i += 2 
+                        addToken_(tl, TK_INCDEC, "--") : i += 2 
                     Elseif nxt = "=" Then 
-                        addToken_(tl, TK_COMPOUND_ASSIGN, "-="): i += 2 
+                        addToken_(tl, TK_COMPOUND_ASSIGN, "-=") : i += 2 
                     Elseif nxt = ">" Then
-                        addToken_(tl, TK_OPERATOR, "->"): i += 2
+                        addToken_(tl, TK_OPERATOR, "->") : i += 2
                     Else
-                        addToken_(tl, TK_OPERATOR, "-"): i += 1
+                        addToken_(tl, TK_OPERATOR, "-") : i += 1
                     End If
                 Case "*"
                     If nxt = "*" Then 
-                        addToken_(tl, TK_OPERATOR, "**"): i += 2 
+                        addToken_(tl, TK_OPERATOR, "**") : i += 2 
                     Elseif nxt = "=" Then 
-                        addToken_(tl, TK_COMPOUND_ASSIGN, "*="): i += 2 
+                        addToken_(tl, TK_COMPOUND_ASSIGN, "*=") : i += 2 
                     Else
-                        addToken_(tl, TK_OPERATOR, "*"): i += 1
+                        addToken_(tl, TK_OPERATOR, "*") : i += 1
                     End If
                 Case "/"
                     If nxt = "=" Then 
-                        addToken_(tl, TK_COMPOUND_ASSIGN, "/="): i += 2 
+                        addToken_(tl, TK_COMPOUND_ASSIGN, "/=") : i += 2 
                     Else 
-                        addToken_(tl, TK_OPERATOR, "/"): i += 1
+                        addToken_(tl, TK_OPERATOR, "/") : i += 1
                     End If
                 Case "\"
                     If nxt = "=" Then 
-                        addToken_(tl, TK_COMPOUND_ASSIGN, "\="): i += 2 
+                        addToken_(tl, TK_COMPOUND_ASSIGN, "\=") : i += 2 
                     Else 
-                        addToken_(tl, TK_OPERATOR, "\"): i += 1
+                        addToken_(tl, TK_OPERATOR, "\") : i += 1
                     End If
                 Case "^"
                     If nxt = "=" Then 
-                        addToken_(tl, TK_COMPOUND_ASSIGN, "^="): i += 2 
+                        addToken_(tl, TK_COMPOUND_ASSIGN, "^=") : i += 2 
                     Else 
-                        addToken_(tl, TK_OPERATOR, "^"): i += 1
+                        addToken_(tl, TK_OPERATOR, "^") : i += 1
                     End If
                 Case "&"
                     If nxt = "=" Then 
-                        addToken_(tl, TK_COMPOUND_ASSIGN, "&="): i += 2 
+                        addToken_(tl, TK_COMPOUND_ASSIGN, "&=") : i += 2 
                     Else 
-                        addToken_(tl, TK_OPERATOR, "&"): i += 1
+                        addToken_(tl, TK_OPERATOR, "&") : i += 1
                     End If
                 Case "%"
-                    addToken_(tl, TK_OPERATOR, "%"): i += 1
+                    addToken_(tl, TK_OPERATOR, "%") : i += 1
                 Case "<"
                     If nxt = ">" Then
-                        addToken_(tl, TK_OPERATOR, "<>"): i += 2
+                        addToken_(tl, TK_OPERATOR, "<>") : i += 2
                     Elseif nxt = "=" Then
-                        addToken_(tl, TK_OPERATOR, "<="): i += 2
+                        addToken_(tl, TK_OPERATOR, "<=") : i += 2
                     Elseif nxt = "<" Then
-                        addToken_(tl, TK_OPERATOR, "<<"): i += 2
+                        addToken_(tl, TK_OPERATOR, "<<") : i += 2
                     Else
-                        addToken_(tl, TK_OPERATOR, "<"): i += 1
+                        addToken_(tl, TK_OPERATOR, "<") : i += 1
                     End If
                 Case ">"
                     If nxt = "=" Then
-                        addToken_(tl, TK_OPERATOR, ">="): i += 2
+                        addToken_(tl, TK_OPERATOR, ">=") : i += 2
                     Elseif nxt = ">" Then
-                        addToken_(tl, TK_OPERATOR, ">>"): i += 2
+                        addToken_(tl, TK_OPERATOR, ">>") : i += 2
                     Else
-                        addToken_(tl, TK_OPERATOR, ">"): i += 1
+                        addToken_(tl, TK_OPERATOR, ">") : i += 1
                     End If
                 Case "!"
                     If nxt = "=" Then
-                        addToken_(tl, TK_OPERATOR, "<>"): i += 2
+                        addToken_(tl, TK_OPERATOR, "<>") : i += 2
                     Elseif nxt = """" Then
                         i += 1
                     Else
-                        addToken_(tl, TK_OPERATOR, "!"): i += 1
+                        addToken_(tl, TK_OPERATOR, "!") : i += 1
                     End If
                 Case "."
-                    addToken_(tl, TK_OPERATOR, "."): i += 1
+                    addToken_(tl, TK_OPERATOR, ".") : i += 1
                 Case Else
-                    addToken_(tl, TK_OPERATOR, ch): i += 1
+                    addToken_(tl, TK_OPERATOR, ch) : i += 1
                 End Select
                 atLineStart = False
+                atStmtStart = opensStmt
             End If
         End Select
     Wend
@@ -448,10 +485,13 @@ End Function
 ' 3. TABLA HASH DE CACHÉ (MapT) CON SONDEO LINEAL Y REDIMENSIONAMIENTO
 '' Gestión tablas clave-valor
 Private Function hashKey_(k As String, cap As Integer) As Integer
+    If cap <= 0 Then Return 0
+    
     Dim h As Ulong = 2166136261UL
     For i As Integer = 1 To Len(k)
         h = (h Xor Asc(Mid(k, i, 1))) * 16777619UL
     Next
+    
     Return Int(h Mod Culng(cap))
 End Function
 
@@ -476,19 +516,15 @@ Function mapNew_() As MapT Ptr
     Return m
 End Function
 
-Private Sub mapResize_(m As MapT Ptr)
-    If m = 0 Then Exit Sub
+Private Function mapResize_(m As MapT Ptr) As Boolean
+    If m = 0 Orelse m->buckets = 0 Then Return False
     
     Dim oldCap As Integer = m->capacity
     Dim oldBuckets As MapEntryT Ptr = m->buckets
     Dim newCap As Integer = oldCap * 2
     
     Dim newBuckets As MapEntryT Ptr = Callocate(Sizeof(MapEntryT) * newCap)
-    
-    If newBuckets = 0 Then
-        evalError_("Out of memory resizing map")
-        Exit Sub
-    End If
+    If newBuckets = 0 Then Return False
     
     m->capacity = newCap
     m->cnt = 0
@@ -513,19 +549,40 @@ Private Sub mapResize_(m As MapT Ptr)
     Next
     
     Deallocate(oldBuckets)
-End Sub
+    Return True
+End Function
 
 Sub mapPut_(m As MapT Ptr, key As String, value As String)
-    If m = 0 Then Exit Sub
-    If m->cnt * 10 >= m->capacity * 7 Then mapResize_(m)
+    If m = 0 Orelse m->buckets = 0 Then Exit Sub
+    If m->capacity <= 0 Then Exit Sub
+    
+    If m->cnt * 10 >= m->capacity * 7 Then
+        If Not mapResize_(m) Then
+            If m->cnt >= m->capacity Then
+                evalError_("Map is full and resize failed")
+                Exit Sub
+            End If
+        End If
+    End If
+    
     Dim idx As Integer = hashKey_(key, m->capacity)
+    Dim probes As Integer = 0
+    
     While m->buckets[idx].inUse
         If m->buckets[idx].key = key Then
             m->buckets[idx].value = value
             Exit Sub
         End If
+        
         idx = (idx + 1) Mod m->capacity
+        probes += 1
+        
+        If probes >= m->capacity Then
+            evalError_("Map is full")
+            Exit Sub
+        End If
     Wend
+    
     m->buckets[idx].key = key
     m->buckets[idx].value = value
     m->buckets[idx].inUse = True
