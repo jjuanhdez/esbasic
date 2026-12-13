@@ -243,6 +243,27 @@ Function evalFuncRef_(fnRefStr As String, argPtrs As ValueT Ptr Ptr, argCnt As I
     Return heapRes
 End Function
 
+' evalFuncRef_ sí resuelve funciones de usuario y lambdas.
+Private Function evalDerivFn_(fnRef As String, x As Double) As Double
+    Dim arg As ValueT
+    arg.isNum = True
+    arg.isBool = False
+    arg.numVal = x
+    arg.strVal = ""
+    
+    Dim args(0 To 0) As ValueT Ptr
+    args(0) = @arg
+    
+    Dim r As ValueT Ptr = evalFuncRef_(fnRef, @args(0), 1)
+    If r = 0 Then Return mathNan_()
+    
+    If r->isNum Then
+        Return r->numVal
+    End If
+    
+    Return mathNan_()
+End Function
+
 ' evalMathCallback1D: Evalúa f(x) para funciones usadas en cálculo numérico.
 ' Se utiliza en TRAPZ, DERIV, ROOT y SIMPSON.
 ' Devuelve NaN si f(x) no produce un número o si ocurre un error.
@@ -265,7 +286,7 @@ Private Function evalMathCallback1D(fnRef As String, x As Double) As Double
     
     ' Si la función callback produjo un error, no continuar la integración
     If evalHasError_() Then
-        If resPtr <> 0 Then resPtr->strVal = "" : Deallocate(resPtr)
+        '''If resPtr <> 0 Then resPtr->strVal = "" : Deallocate(resPtr)
         Return mathNan_()
     End If
     
@@ -276,6 +297,7 @@ Private Function evalMathCallback1D(fnRef As String, x As Double) As Double
     '    If resPtr <> 0 Then Deallocate(resPtr)
     '    Return outVal
     'End If
+    Dim outVal As Double = mathNan_
     
     If resPtr <> 0 Then
         If resPtr->isNum Then
@@ -283,8 +305,8 @@ Private Function evalMathCallback1D(fnRef As String, x As Double) As Double
         Else
             evalError_("Callback function did not return a number: " & fnRef)
         End If
-        resPtr->strVal = ""
-        Deallocate(resPtr)
+        'resPtr->strVal = ""
+        'Deallocate(resPtr)
     Else
         evalError_("Callback function returned NULL: " & fnRef)
     End If
@@ -2082,6 +2104,10 @@ Function evaluate(expr As Any Ptr) As ValueT Ptr
                 Dim f_p1 As Double = evalMathCallback1D(fnRef, x0 + hStep)
                 Dim f_m1 As Double = evalMathCallback1D(fnRef, x0 - hStep)
                 Dim f_m2 As Double = evalMathCallback1D(fnRef, x0 - 2.0 * hStep)
+                'Dim f_p2 As Double = evalDerivFn_(fnRef, x0 + 2.0 * hStep)
+                'Dim f_p1 As Double = evalDerivFn_(fnRef, x0 + hStep)
+                'Dim f_m1 As Double = evalDerivFn_(fnRef, x0 - hStep)
+                'Dim f_m2 As Double = evalDerivFn_(fnRef, x0 - 2.0 * hStep)
                 If mathIsNan_(f_p2) = 0 Andalso mathIsNan_(f_p1) = 0 Andalso mathIsNan_(f_m1) = 0 Andalso mathIsNan_(f_m2) = 0 Then
                     result->numVal = (-f_p2 + 8.0 * f_p1 - 8.0 * f_m1 + f_m2) / (12.0 * hStep)
                 End If
