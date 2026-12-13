@@ -106,7 +106,11 @@ Function evalFuncRef_(fnRefStr As String, argPtrs As ValueT Ptr Ptr, argCnt As I
     ' Si ya hay un error activo, devolver un resultado neutro sin evaluar.
     If g_evalError Then
         Dim errResult As ValueT Ptr = Callocate(Sizeof(ValueT))
-        If errResult <> 0 Then errResult->isNum = True : errResult->numVal = 0
+        If errResult <> 0 Then
+            errResult->isNum = True
+            errResult->numVal = 0
+        End If
+        Return errResult
     End If
     
     Dim fnName As String = Lcase(Trim(fnRefStr))
@@ -120,7 +124,24 @@ Function evalFuncRef_(fnRefStr As String, argPtrs As ValueT Ptr Ptr, argCnt As I
     
     ' 1. Buscar en funciones de usuario y lambdas registradas (g_procs)
     Dim pIdx As Integer = procFind_(fnName)
-    If pIdx >= 0 Then Return callUserProc_(pIdx, argPtrs, argCnt)
+    If pIdx >= 0 Then
+        Dim ur As ValueT Ptr = callUserProc_(pIdx, argPtrs, argCnt)
+        If ur = 0 Then Return 0
+        
+        Dim hr As ValueT Ptr = Callocate(Sizeof(ValueT))
+        If hr = 0 Then Return ur
+        
+        hr->isNum      = ur->isNum
+        hr->isBool     = ur->isBool
+        hr->isComplex  = ur->isComplex
+        hr->isRational = ur->isRational
+        hr->numVal     = ur->numVal
+        hr->imagVal    = ur->imagVal
+        hr->ratNum     = ur->ratNum
+        hr->ratDen     = ur->ratDen
+        hr->strVal     = ur->strVal
+        Return hr
+    End If
     
     ' 2. Si es una función integrada estándar (sin, cos, abs, sqr, cabs, etc.), delegar en evaluate()
     Dim fakeCall As FuncExpr Ptr = Callocate(Sizeof(FuncExpr))
@@ -289,9 +310,6 @@ Private Function evalMathCallback1D(fnRef As String, x As Double) As Double
         '''If resPtr <> 0 Then resPtr->strVal = "" : Deallocate(resPtr)
         Return mathNan_()
     End If
-    
-    Dim outVal As Double = mathNan_
-    
     'If g_evalError Then
     '    ' Propagar el error sin intentar usar un resultado inválido.
     '    If resPtr <> 0 Then Deallocate(resPtr)
