@@ -8,11 +8,11 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 5
 
     steps:
-      - name: Descargar código fuente
+      - name: Descargar cÃ³digo fuente
         uses: actions/checkout@v5
 
       - name: Instalar dependencias de FreeBASIC en Ubuntu
@@ -34,7 +34,7 @@ jobs:
           /usr/local/bin/fbc -O 2 src/esBASIC.bas -x esbasic
           chmod +x esbasic
 
-      - name: Ejecutar batería de pruebas de regresión (--batch)
+      - name: Ejecutar baterÃ­a de pruebas de regresiÃ³n (--batch)
         run: |
           set -e
           for f in test/super_test_*.ebs; do
